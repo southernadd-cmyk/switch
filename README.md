@@ -49,3 +49,5 @@ Run npm run check and npm test for local syntax and unit checks. Browser audits 
 
 ### Managing local profiles
 Accessibility settings → Teachers and carers → Manage profiles lets a parent, teacher or carer clear a single saved player slot. The confirmation screen describes permanent loss of that player's hub preferences, history, milestones, game awards and cumulative progress. Cancel preserves all data. Clearing an inactive slot makes it available again; clearing the active slot resets it to default accessibility preferences and retains the active slot. Other player profiles and shared game saves remain untouched. This is a local management tool, not authenticated administrator access.
+
+Profile-aware game saves are being introduced through explicit manifest opt-in. Integrated games store separate progress for each local player; unintegrated games retain shared saves. Game information identifies which behaviour applies. Clearing a profile removes its namespaced game records and replaces its save identity. Original standalone saves remain separate and untouched.

@@ -9,3 +9,5 @@ Example:
 ```
 
 Image is optional; launchPath must be within the registered game directory. The switch flag controls this catalogue. The additional compatibility flag is retained for existing integrations and does not control this catalogue. Standalone is descriptive; the hub cannot prevent direct navigation. A missing (404) manifest retains legacy listings during migration; other errors disable launch for that entry. Remove the temporary 404 fallback after all five manifests are deployed. No GitHub credentials or API requests are needed at runtime. Game updates appear on hub reload after deployment. No game repository changes in HUB03; deployment of manifests follows integration stages.
+
+Optional `profileSaves: 1` opts in to the profile save contract in PROTOCOL.md. Omit it until the deployed game supports isolation; the hub will otherwise launch the legacy shared-save game without a profile query parameter.
