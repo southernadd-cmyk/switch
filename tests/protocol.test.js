@@ -20,3 +20,5 @@ test('achievement signals require active declared achievement and trusted frame'
  assert.equal(handleMessage(event({type:'hub-achievement-unlocked',achievementId:'unknown'}),frame,origin,defaults,g),null);
  assert.deepEqual(handleMessage(event({type:'hub-achievements-request'}),frame,origin,defaults,g),{achievementRequest:true});
 });
+
+test('progress messages require declared event and stable occurrence id',()=>{const g={id:'office',achievements:[{id:'ring-general',progress:{event:'match-complete',target:10}}]};const e=event({type:'hub-achievement-progress',eventId:'match-complete',occurrenceId:'match1'});assert.deepEqual(handleMessage(e,frame,origin,defaults,g),{progress:{eventId:'match-complete',occurrenceId:'match1'}});assert.equal(handleMessage({...e,source:{}},frame,origin,defaults,g),null);assert.equal(handleMessage(event({type:'hub-achievement-unlocked',achievementId:'ring-general'}),frame,origin,defaults,g),null)});

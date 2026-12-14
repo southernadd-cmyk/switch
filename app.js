@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -18,6 +18,7 @@ const autoMode=()=>panel===tutorial?lessonMode:prefs.autoScan;
 
 const achievementPanel=document.querySelector('#achievements'),achievementControls=document.querySelector('#achievement-controls'),achievementSummary=document.querySelector('#achievement-summary');
 let achievementPage=0,achievementGame=null,gameListPage=0;
+let gameProgress=progressState(null);try{gameProgress=progressState(JSON.parse(localStorage.getItem('switch-hub-game-progress-v1')))}catch{}
 let gameAwards=gameAwardsState(null);try{gameAwards=gameAwardsState(JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')))}catch{}
 let achievements=achievementState(null,history);
 try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
@@ -204,7 +205,11 @@ button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Swit
 renderCatalogue([]);
 loadCatalogue(location.origin).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});
-window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
+window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
+ gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);
+ for(const a of active.achievements??[])if(a.progress&&(gameProgress[profiles.selected][active.id+':'+a.progress.event]?.length??0)>=a.progress.target)gameAwards=unlockGameAward(gameAwards,profiles.selected,active,a.id);
+ try{localStorage.setItem('switch-hub-game-progress-v1',JSON.stringify(gameProgress));localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()
+ }else if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
 document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(autoMode()){if(prefs.spaceBrake||panel===tutorial){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(panel!==tutorial&&prefs.autoScan&&prefs.parking==='chosen'&&!active){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
 reset();
