@@ -1,5 +1,5 @@
 import {games,defaults,nextStop,preferences,trusted} from './core.js';
-import {handleMessage,messages} from './protocol.js';
+import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
@@ -12,11 +12,25 @@ function paint(){buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0)say(buttons()[index].dataset.speech||buttons()[index].textContent,schedule);else schedule()}
 function reset(){stop();index=-1;braked=false;paint();schedule()}
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=label;b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
-function persist(){try{localStorage.setItem('switch-hub-v1',JSON.stringify(prefs))}catch{}}
+const scanObservers=new Set(),voiceObservers=new Set();
+function persist(){
+ try{localStorage.setItem('switch-hub-v1',JSON.stringify(prefs));localStorage.setItem('narbe-scan-settings',JSON.stringify(scanState(prefs)));localStorage.setItem('narbe-voice-settings',JSON.stringify(voiceState(prefs)))}catch{}
+ for(const cb of scanObservers)cb(scanState(prefs));for(const cb of voiceObservers)cb(voiceState(prefs));
+}
+function updateShared(type,patch){
+ const result=handleMessage({source:frame.contentWindow,origin:location.origin,data:{type,settings:patch}},frame.contentWindow,location.origin,prefs);
+ if(!result?.prefs)return;prefs=result.prefs;persist();
+ if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);
+ else {if(panel===settings)renderSettings();reset()}
+}
+// Same-origin games detect a real hub by its public scan manager.
+window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>updateShared('narbe-scan-settings-changed',p),subscribe:cb=>scanObservers.add(cb),unsubscribe:cb=>scanObservers.delete(cb),setAutoScan:v=>updateShared('narbe-scan-settings-changed',{autoScan:v}),setScanSpeedIndex:v=>updateShared('narbe-scan-settings-changed',{scanSpeedIndex:v})};
+window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
+persist();
 function save(){persist();renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===4000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Back to games',()=>show(menu))}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Back to games',()=>show(menu))}
 function show(p){menu.hidden=p!==menu;settings.hidden=p!==settings;panel=p;reset()}
-function launch(g){stop();active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
+function launch(g){stop();persist();active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
 function renderCatalogue(list){menu.replaceChildren();for(const g of list){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}launch(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}

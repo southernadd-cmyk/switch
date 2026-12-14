@@ -1,1 +1,1 @@
-{"name":"switch-game-hub","private":true,"type":"module","scripts":{"test":"node --test","check":"node --check app.js && node --check core.js"}}
+{"name":"switch-game-hub","private":true,"type":"module","scripts":{"test":"node --test","check":"node --check app.js && node --check core.js && node --check scripts/audit-integration.mjs && node --check scripts/capture-previews.mjs"}}

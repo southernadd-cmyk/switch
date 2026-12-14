@@ -1,6 +1,6 @@
 import {trusted,preferences} from './core.js';
 export const SCAN='narbe-scan-settings',VOICE='narbe-voice-settings';
-export function scanState(p){return {autoScan:p.autoScan,scanInterval:p.scanInterval,scanSpeedIndex:[1000,2000,3000,4000].indexOf(p.scanInterval),inputSensitivity:p.inputSensitivity,inputSensitivityIndex:[50,100,200,300].indexOf(p.inputSensitivity),spaceBrake:p.spaceBrake,waitForSpeech:p.waitForSpeech,parking:p.parking,loopsBeforeParking:p.loopsBeforeParking}}
+export function scanState(p){return {autoScan:p.autoScan,scanInterval:p.scanInterval,scanSpeedIndex:[1000,2000,3000,4000,5000].indexOf(p.scanInterval),inputSensitivity:p.inputSensitivity,inputSensitivityIndex:[50,100,200,300].indexOf(p.inputSensitivity),spaceBrake:p.spaceBrake,waitForSpeech:p.waitForSpeech,parking:p.parking,loopsBeforeParking:p.loopsBeforeParking}}
 export function voiceState(p){return {ttsEnabled:p.ttsEnabled,voiceIndex:p.voiceIndex,voiceName:p.voiceName,rate:p.rate,pitch:p.pitch,volume:p.volume}}
 export function messages(p){return [{type:SCAN+'-changed',settings:scanState(p)},{type:VOICE+'-changed',settings:voiceState(p)}]}
 export function handleMessage(event,frame,origin,p){
@@ -13,6 +13,6 @@ export function handleMessage(event,frame,origin,p){
  const keys=type===SCAN+'-changed'?Object.keys(scanState(p)):type===VOICE+'-changed'?Object.keys(voiceState(p)):null;
  if(!keys)return null;
  const patch={};for(const key of keys)if(Object.hasOwn(settings,key))patch[key]=settings[key];
- if(type===SCAN+'-changed'){if(!Object.hasOwn(patch,'scanInterval')&&[0,1,2,3].includes(patch.scanSpeedIndex))patch.scanInterval=[1000,2000,3000,4000][patch.scanSpeedIndex];if(!Object.hasOwn(patch,'inputSensitivity')&&[0,1,2,3].includes(patch.inputSensitivityIndex))patch.inputSensitivity=[50,100,200,300][patch.inputSensitivityIndex]}
+ if(type===SCAN+'-changed'){if(!Object.hasOwn(patch,'scanInterval')&&[0,1,2,3,4].includes(patch.scanSpeedIndex))patch.scanInterval=[1000,2000,3000,4000,5000][patch.scanSpeedIndex];if(!Object.hasOwn(patch,'inputSensitivity')&&[0,1,2,3].includes(patch.inputSensitivityIndex))patch.inputSensitivity=[50,100,200,300][patch.inputSensitivityIndex]}
  return {prefs:preferences({...p,...patch})};
 }
