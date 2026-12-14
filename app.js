@@ -12,15 +12,19 @@ let history=recentState(null),catalogue=[];
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')))}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
 let advancedPage='display';
+const tutorial=document.querySelector('#tutorial'),tutorialControls=document.querySelector('#tutorial-controls'),tutorialTitle=document.querySelector('#tutorial-title'),tutorialText=document.querySelector('#tutorial-text'),tutorialProgress=document.querySelector('#tutorial-progress');
+let lesson=0,lessonMode=false;
+const autoMode=()=>panel===tutorial?lessonMode:prefs.autoScan;
+
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
 function say(text,done=()=>{}){const id=++epoch; if(!prefs.ttsEnabled||!window.speechSynthesis){done();return} speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);let ended=false;const finish=()=>{if(!ended&&id===epoch){ended=true;done()}};u.rate=prefs.rate;u.pitch=prefs.pitch;u.volume=prefs.volume;const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.name===prefs.voiceName);if(voice)u.voice=voice;u.onend=finish;u.onerror=finish;speechSynthesis.speak(u)}
 function stop(){clearTimeout(timer);timer=null;epoch++;window.speechSynthesis?.cancel()}
-function schedule(){clearTimeout(timer);if(prefs.autoScan&&!active&&!braked&&!parked)timer=setTimeout(advance,prefs.scanInterval)}
+function schedule(){clearTimeout(timer);if(autoMode()&&!active&&!braked&&!parked)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
-function paint(){buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(prefs.autoScan?'Ready to scan':'Space to scan'):buttons()[index]?.textContent.trim()||'';hint.textContent=prefs.autoScan?'Enter to select · Space to brake':'Space to scan · Enter to select'}
-function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;say(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(prefs.autoScan&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
+function paint(){buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.textContent.trim()||'';hint.textContent=autoMode()?'Enter to select · Space to brake':'Space to scan · Enter to select'}
+function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;say(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=label;b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
@@ -41,7 +45,7 @@ window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>upda
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
 function save(){persist();if(panel===calibration)renderCalibration();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Back to games',()=>show(menu))}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Back to games',()=>show(menu))}
 function updateReport(){
  report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -60,7 +64,7 @@ function renderProfiles(){
  button(profileControls,'Back to settings',()=>{renderSettings();show(settings)});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
+function show(p){tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
 function launch(g){infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
@@ -103,6 +107,35 @@ function renderAdvanced(){
  }
  button(advancedControls,'Back to settings',()=>{renderSettings();show(settings)});
 }
+function openTutorial(){
+ lesson=0;lessonMode=prefs.autoScan;renderTutorial();show(tutorial);readLesson();
+}
+function readLesson(){stop();say(tutorialTitle.textContent+'. '+tutorialText.textContent,schedule)}
+function goLesson(n){lesson=n;lastInput={};renderTutorial();reset();readLesson()}
+function renderTutorial(){
+ tutorialControls.replaceChildren();tutorialProgress.textContent=lesson===0?'Choose a practice mode':lesson===4?'Practice complete':'Step '+lesson+' of 3';
+ const add=(label,action,description='')=>button(tutorialControls,label,action,description);
+ if(lesson===0){
+  tutorialTitle.textContent='Learn your switches';tutorialText.textContent='Choose one-switch or two-switch practice. This tutorial does not change your saved controls. Your current mode is used to choose a practice mode.';
+  add('Practise one switch',()=>{lessonMode=true;goLesson(1)});
+  add('Practise two switches',()=>{lessonMode=false;goLesson(1)});
+ }else if(lesson===1){
+  tutorialTitle.textContent='Find the target';tutorialText.textContent=lessonMode?'Wait for the highlight to reach Select me, then press Enter.':'Press Space to move the highlight to Select me, then press Enter.';
+  add('Select me',()=>goLesson(2));
+ }else if(lesson===2){
+  tutorialTitle.textContent='Choose the correct item';tutorialText.textContent='Find and select the target labelled Star. '+(lessonMode?'Wait for the highlight to move.':'Press Space to move the highlight.')+' If you select another item, try again.';
+  const retry=()=>{stop();say('Try again. Select Star.',schedule)};
+  add('Circle',retry);add('Star',()=>goLesson(3));add('Square',retry);
+ }else if(lesson===3){
+  tutorialTitle.textContent='Return safely';tutorialText.textContent=lessonMode?'The highlight cycles through the choices, including a blank stop. Space pauses or resumes scanning in this tutorial. Select Finish practice when highlighted.':'The highlight cycles through the choices, including a blank stop. Press Space to continue past the blank stop. Select Finish practice when highlighted.';
+  add('Finish practice',()=>goLesson(4));
+ }else{
+  tutorialTitle.textContent='Well done!';tutorialText.textContent='You have practised finding and selecting targets. Your saved accessibility settings have not changed. You can practise again or return to the games.';
+  add('Practise again',()=>{lessonMode=prefs.autoScan;goLesson(0)});
+ }
+ add('Repeat instructions',readLesson);
+ add('Back to games',()=>show(menu));
+}
 function renderRecent(){
  recentControls.replaceChildren();
  const entries=history[profiles.selected].map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)).filter(Boolean);
@@ -117,6 +150,6 @@ renderCatalogue([]);
 loadCatalogue(location.origin).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin)});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs);if(!result)return;if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
-document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(prefs.autoScan){if(prefs.spaceBrake){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(prefs.autoScan&&prefs.parking==='chosen'&&!active){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
+document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(autoMode()){if(prefs.spaceBrake||panel===tutorial){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(panel!==tutorial&&prefs.autoScan&&prefs.parking==='chosen'&&!active){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
 reset();
