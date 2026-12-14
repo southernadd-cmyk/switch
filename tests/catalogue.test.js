@@ -6,3 +6,10 @@ test('reject invalid identity and external or sibling launch',()=>{for(const pat
 test('missing manifests retain legacy entries',async()=>assert.equal((await loadCatalogue(origin,async()=>({status:404}))).filter(g=>g.legacy).length,5));
 test('errors fail closed rather than launching stale entries',async()=>assert.ok((await loadCatalogue(origin,async()=>{throw Error('offline')})).every(g=>g.unavailable)));
 test('published opt-out hides game',async()=>{const list=await loadCatalogue(origin,async url=>url.pathname===entry.manifest?{ok:true,json:async()=>({...raw,hubs:{switch:false,benny:true}})}:{status:404});assert.equal(list.length,4)});
+
+test('optional achievement declarations are validated',()=>{
+ const a={id:'first-fare',title:'First fare',description:'Deliver a passenger.'};
+ assert.deepEqual(validate({...raw,achievements:[a]},entry,origin).achievements,[a]);
+ assert.deepEqual(validate(raw,entry,origin).achievements,[]);
+ for(const achievements of [[a,a],[{...a,id:'bad id'}],[{...a,title:''}],{}])assert.throws(()=>validate({...raw,achievements},entry,origin));
+});

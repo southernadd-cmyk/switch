@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -17,7 +17,8 @@ let lesson=0,lessonMode=false;
 const autoMode=()=>panel===tutorial?lessonMode:prefs.autoScan;
 
 const achievementPanel=document.querySelector('#achievements'),achievementControls=document.querySelector('#achievement-controls'),achievementSummary=document.querySelector('#achievement-summary');
-let achievementPage=0;
+let achievementPage=0,achievementGame=null,gameListPage=0;
+let gameAwards=gameAwardsState(null);try{gameAwards=gameAwardsState(JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')))}catch{}
 let achievements=achievementState(null,history);
 try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
@@ -49,7 +50,7 @@ window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>upda
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
 function save(){persist();if(panel===calibration)renderCalibration();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Personal achievements',()=>{achievementPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones');button(settings,'Back to games',()=>show(menu))}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Personal achievements',()=>{achievementPage=0;achievementGame=null;renderAchievements();show(achievementPanel)},'Optional private milestones');button(settings,'Back to games',()=>show(menu))}
 function updateReport(){
  report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -148,6 +149,9 @@ function renderAchievements(){
  achievementControls.replaceChildren();
  const p=achievements[profiles.selected],earned=new Set(earnedMilestones(p).map(m=>m.id));
  achievementSummary.textContent=p.visible?'Your personal milestones. No scores, deadlines or competition.':'Milestones are hidden. You can show them again whenever you wish.';
+ if(p.visible&&achievementGame!==null){
+  renderGameAwards();return;
+ }
  if(p.visible){
   for(const m of milestones.slice(achievementPage*3,achievementPage*3+3)){
    const label=m.title+' — '+(earned.has(m.id)?'Earned':'Not yet earned');
@@ -155,8 +159,37 @@ function renderAchievements(){
   }
   button(achievementControls,achievementPage+1<Math.ceil(milestones.length/3)?'More milestones':'First milestones',()=>{achievementPage=(achievementPage+1)%Math.ceil(milestones.length/3);renderAchievements();reset()});
  }
+ if(p.visible&&catalogue.some(g=>g.achievements?.length))button(achievementControls,'Game achievements',()=>{achievementGame='';gameListPage=0;renderAchievements();reset()});
  button(achievementControls,p.visible?'Hide milestones':'Show milestones',()=>{award('visibility');achievementPage=0;renderAchievements();reset()});
  button(achievementControls,'Back to settings',()=>{renderSettings();show(settings)});
+}
+function renderGameAwards(){
+ const entries=catalogue.filter(g=>!g.unavailable&&g.achievements?.length);
+ const back=()=>{achievementGame=null;achievementPage=0;renderAchievements();reset()};
+ if(!achievementGame){
+  achievementSummary.textContent='Choose a game to view its achievements.';
+  for(const g of entries.slice(gameListPage*3,gameListPage*3+3)){
+   const count=g.achievements.filter(a=>gameAwards[profiles.selected].includes(g.id+':'+a.id)).length;
+   button(achievementControls,g.title,()=>{achievementGame=g.id;achievementPage=0;renderAchievements();reset()},count+' of '+g.achievements.length+' earned');
+  }
+  if(entries.length>3)button(achievementControls,'More games',()=>{gameListPage=(gameListPage+1)%Math.ceil(entries.length/3);renderAchievements();reset()});
+  button(achievementControls,'Back to personal milestones',back);
+  return;
+ }
+ const g=entries.find(x=>x.id===achievementGame);
+ if(!g){back();return}
+ achievementSummary.textContent=g.title+' — personal game achievements';
+ for(const a of g.achievements.slice(achievementPage*3,achievementPage*3+3)){
+  const label=a.title+' — '+(gameAwards[profiles.selected].includes(g.id+':'+a.id)?'Earned':'Not yet earned');
+  button(achievementControls,label,()=>{stop();say(label+'. '+a.description,schedule)},a.description);
+ }
+ if(g.achievements.length>3)button(achievementControls,'More achievements',()=>{achievementPage=(achievementPage+1)%Math.ceil(g.achievements.length/3);renderAchievements();reset()});
+ button(achievementControls,'Back to game achievements',()=>{achievementGame='';renderAchievements();reset()});
+ button(achievementControls,'Back to personal milestones',back);
+}
+function sendGameAwards(){
+ if(!active)return;
+ frame.contentWindow.postMessage({type:'hub-achievements-state',unlocked:(active.achievements??[]).filter(a=>gameAwards[profiles.selected].includes(active.id+':'+a.id)).map(a=>a.id)},location.origin);
 }
 function renderRecent(){
  recentControls.replaceChildren();
@@ -170,8 +203,8 @@ if(last)button(menu,'Recently played',()=>{renderRecent();show(recentPanel)},'La
 button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}
 renderCatalogue([]);
 loadCatalogue(location.origin).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
-frame.addEventListener('load',()=>{if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin)});
-window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs);if(!result)return;if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
+frame.addEventListener('load',()=>{if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});
+window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
 document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(autoMode()){if(prefs.spaceBrake||panel===tutorial){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(panel!==tutorial&&prefs.autoScan&&prefs.parking==='chosen'&&!active){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
 reset();

@@ -9,3 +9,14 @@ test('voice changes cannot alter scan and reject malformed fields',()=>{const p=
 test('unknown messages ignored',()=>assert.equal(handle({type:'electronAPI:system:shutdown'}),null));
 
 test('upstream parking modes and fifth scan speed round trip',()=>{const p=handle({type:'narbe-scan-settings-changed',settings:{scanSpeedIndex:4,parking:'chosen',loopsBeforeParking:3}}).prefs;assert.equal(p.scanInterval,5000);assert.equal(scanState(p).scanSpeedIndex,4);assert.equal(scanState(p).parking,'chosen');assert.equal(scanState(p).loopsBeforeParking,3);assert.equal(handle({type:'narbe-scan-settings-changed',settings:{parking:'auto'}}).prefs.parking,'auto')});
+
+test('achievement signals require active declared achievement and trusted frame',()=>{
+ const g={id:'taxi',achievements:[{id:'first-fare'}]};
+ const e=event({type:'hub-achievement-unlocked',achievementId:'first-fare'});
+ assert.deepEqual(handleMessage(e,frame,origin,defaults,g),{achievementId:'first-fare'});
+ assert.equal(handleMessage(e,frame,origin,defaults),null);
+ assert.equal(handleMessage({...e,source:{}},frame,origin,defaults,g),null);
+ assert.equal(handleMessage({...e,origin:'https://other.example'},frame,origin,defaults,g),null);
+ assert.equal(handleMessage(event({type:'hub-achievement-unlocked',achievementId:'unknown'}),frame,origin,defaults,g),null);
+ assert.deepEqual(handleMessage(event({type:'hub-achievements-request'}),frame,origin,defaults,g),{achievementRequest:true});
+});

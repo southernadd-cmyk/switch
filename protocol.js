@@ -1,11 +1,19 @@
-import {trusted,preferences} from './core.js';
+import {trusted,preferences,validAchievementId} from './core.js';
 export const SCAN='narbe-scan-settings',VOICE='narbe-voice-settings';
 export function scanState(p){return {autoScan:p.autoScan,scanInterval:p.scanInterval,scanSpeedIndex:[1000,2000,3000,4000,5000].indexOf(p.scanInterval),inputSensitivity:p.inputSensitivity,inputSensitivityIndex:[50,100,200,300].indexOf(p.inputSensitivity),spaceBrake:p.spaceBrake,waitForSpeech:p.waitForSpeech,parking:p.parking,loopsBeforeParking:p.loopsBeforeParking}}
 export function voiceState(p){return {ttsEnabled:p.ttsEnabled,voiceIndex:p.voiceIndex,voiceName:p.voiceName,rate:p.rate,pitch:p.pitch,volume:p.volume}}
 export function messages(p){return [{type:SCAN+'-changed',settings:scanState(p)},{type:VOICE+'-changed',settings:voiceState(p)}]}
-export function handleMessage(event,frame,origin,p){
+export function handleMessage(event,frame,origin,p,activeGame){
  if(!frame||!trusted(event,frame,origin)||!event.data||typeof event.data!=='object')return null;
  const {type,action,settings}=event.data;
+ if(type==='hub-achievement-unlocked'){
+  const id=event.data.achievementId;
+  if(!validAchievementId(id)||!activeGame?.achievements?.some(a=>a.id===id))return null;
+  return {achievementId:id};
+ }
+ if(type==='hub-achievements-request'){
+  return activeGame?{achievementRequest:true}:null;
+ }
  if(action==='closeApp'||action==='focusBackButton')return {exit:true};
  if(type===SCAN+'-request')return {reply:messages(p)[0]};
  if(type===VOICE+'-request')return {reply:messages(p)[1]};
