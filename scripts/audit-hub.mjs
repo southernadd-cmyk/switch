@@ -67,6 +67,20 @@ try{
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).scanInterval),3000);
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')).selected),1);
    await page.screenshot({path:output+'/profiles-'+width+'x'+height+'.png',fullPage:true});
+   await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
+   for(const game of games){
+    await page.locator('#menu button').filter({has:page.locator('strong',{hasText:game.title})}).click();
+    assert.equal(await page.locator('#info-title').innerText(),game.title);
+    assert.match(await page.locator('#info-content').innerText(),/Controls:/);
+    assert.equal(await page.locator('#player').isVisible(),false);
+    assert.equal(await page.locator('#info-controls button').count(),3);
+    const fit=await page.locator('#info-controls').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1);
+    assert.ok(fit,game.id+' info controls outside viewport '+width+'x'+height);
+    await page.locator('#info-controls button').filter({hasText:'Read information'}).click();
+    if(game.id==='office')await page.screenshot({path:output+'/info-'+width+'x'+height+'.png',fullPage:true});
+    await page.locator('#info-controls button').filter({hasText:'Back to games'}).click();
+   }
+   console.log('PASS game information '+width+'x'+height);
    console.log('PASS profiles '+width+'x'+height);
    console.log('PASS calibration '+width+'x'+height);
    console.log('PASS '+width+'x'+height+' '+JSON.stringify(result));

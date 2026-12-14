@@ -19,3 +19,15 @@ export function selectProfile(state,index,current){
  next.selected=index;
  return next;
 }
+
+const descriptions={
+ office:['Manage wrestlers, make decisions and guide the action in the ring.','Strategic choices','Match or management session'],
+ taxi:['Drive a taxi, collect passengers and take them to their destinations.','Route and driving decisions','One or more journeys'],
+ deadsignal:['Explore space, make expedition decisions and face encounters.','Adventure decisions','One or more encounters'],
+ pipes:['Connect pipes to guide water from the entry point to the destination.','Spatial puzzle','One puzzle'],
+ merlin:['Command a wizard, cast spells and make tactical choices against rivals.','Turn-based strategy','One battle']
+};
+export function gameInformation(game){
+ const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
+ return {overview,challenge,session,controls:'One-switch or two-switch scanning with shared speech and scan settings.',difficulty:'Depends on game options and experience.'};
+}

@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {games,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile} from '../core.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {games,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation} from '../core.js';
 test('five unique games with separate absolute paths',()=>{assert.equal(games.length,5);assert.equal(new Set(games.map(g=>g.id)).size,5);assert.ok(games.every(g=>g.path.startsWith('/')&&g.path.endsWith('/')))});
 test('blank stop between cycles',()=>{assert.deepEqual([-1,0,1,2].map(i=>nextStop(i,3)),[0,1,2,-1])});
 test('invalid preferences fall back safely',()=>{assert.equal(preferences({scanInterval:0,autoScan:'yes'}).scanInterval,2000);assert.equal(preferences({autoScan:'yes'}).autoScan,false)});
@@ -7,3 +7,5 @@ test('switch input filters repeated and rapid presses without rejecting first pr
 
 test('profiles migrate existing preferences, copy new slots and keep settings independent',()=>{let state=profileState(null,{scanInterval:3000,ttsEnabled:false});assert.equal(state.slots[0].scanInterval,3000);state=selectProfile(state,1,state.slots[0]);assert.equal(state.selected,1);assert.equal(state.slots[1].ttsEnabled,false);state=selectProfile(state,0,{scanInterval:5000,ttsEnabled:true});assert.equal(state.slots[0].scanInterval,3000);assert.equal(state.slots[1].scanInterval,5000);assert.equal(state.slots[1].ttsEnabled,true);assert.equal(selectProfile(state,8,state.slots[0]),state)});
 test('corrupt profile storage falls back safely',()=>{const state=profileState({selected:9,slots:[null,42]},{scanInterval:1000});assert.equal(state.selected,0);assert.equal(state.slots[0].scanInterval,1000);assert.equal(state.slots[1],null)});
+
+test('all games have distinct information and shared control guidance',()=>{const info=games.map(gameInformation);assert.equal(new Set(info.map(i=>i.overview)).size,5);assert.ok(info.every(i=>i.challenge&&i.session&&i.controls.includes('One-switch')&&i.difficulty))});

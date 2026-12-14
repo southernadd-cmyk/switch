@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -6,6 +6,7 @@ let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch
 let profiles=profileState(null,prefs);
 try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v1')),prefs)}catch{}
 const profilePanel=document.querySelector('#profiles'),profileControls=document.querySelector('#profile-controls'),profileLabel=document.querySelector('#profile-label');
+const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0;
@@ -53,11 +54,26 @@ function renderProfiles(){
  button(profileControls,'Back to settings',()=>{renderSettings();show(settings)});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g){stop();persist();active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
+function show(p){infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
+function launch(g){infoPanel.hidden=true;stop();persist();active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
-function renderCatalogue(list){menu.replaceChildren();for(const g of list){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}launch(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}
+function showGameInfo(g){
+ const info=gameInformation(g);
+ document.querySelector('#info-title').textContent=g.title;
+ const image=document.querySelector('#info-image');image.hidden=false;image.onerror=()=>{image.hidden=true};image.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;
+ infoContent.replaceChildren();
+ for(const [label,value] of [['About',info.overview],['Challenge',info.challenge],['Session',info.session],['Controls',info.controls],['Difficulty',info.difficulty]]){
+  const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));infoContent.append(p);
+ }
+ const spoken=[g.title,info.overview,info.challenge,info.session,info.controls,info.difficulty].join('. ');
+ infoControls.replaceChildren();
+ button(infoControls,'Play '+g.title,()=>launch(g),'Launch game');
+ button(infoControls,'Read information',()=>{stop();say(spoken,schedule)},'Repeat spoken description');
+ button(infoControls,'Back to games',()=>show(menu));
+ show(infoPanel);stop();say(spoken,schedule);
+}
+function renderCatalogue(list){menu.replaceChildren();for(const g of list){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}
 renderCatalogue([]);
 loadCatalogue(location.origin).then(list=>{renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin)});
