@@ -216,6 +216,8 @@ try{
    const profileKeys=['switch-hub-profiles-v1','switch-hub-recent-v1','switch-hub-achievements-v1','switch-hub-game-awards-v1','switch-hub-game-progress-v1'];
    const snapshot=()=>page.evaluate(keys=>keys.map(k=>JSON.parse(localStorage.getItem(k))),profileKeys);
    const original=await snapshot();
+   const ids=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-save-identities-v1')));
+   await page.evaluate(ids=>{localStorage.setItem('switch-hub-save-v1:'+ids[0]+':pipes:run','p1');localStorage.setItem('switch-hub-save-v1:'+ids[1]+':pipes:run','p2');localStorage.setItem('tideworksArcade','legacy')},ids);
    await page.locator('#support-controls button').filter({hasText:'Player 1'}).click();
    assert.match(await page.locator('#support-text').innerText(),/permanently removes/);
    await page.locator('#support-controls button').filter({hasText:'Cancel'}).click();
@@ -225,6 +227,7 @@ try{
    assert.equal(await page.locator('#support-title').innerText(),'Profile cleared');
    const cleared=await snapshot();
    assert.equal(cleared[0].slots[0],null);
+   assert.deepEqual(await page.evaluate(ids=>[localStorage.getItem('switch-hub-save-v1:'+ids[0]+':pipes:run'),localStorage.getItem('switch-hub-save-v1:'+ids[1]+':pipes:run'),localStorage.getItem('tideworksArcade')],ids),[null,'p2','legacy']);
    assert.deepEqual(cleared[0].slots[1],original[0].slots[1]);
    assert.deepEqual(cleared[1][0],[]);
    assert.deepEqual(cleared[2][0],{played:[],practice:false,one:false,two:false,visible:true});

@@ -18,7 +18,8 @@ export function validate(raw,entry,origin){
     achievements.push(definition);
    }
   }
-  return {...entry,achievements,title:entry.displayTitle??raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
+  if(raw.profileSaves!==undefined&&raw.profileSaves!==1)throw Error('Invalid profile save version');
+  return {...entry,profileSaves:raw.profileSaves,achievements,title:entry.displayTitle??raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
 }
 export async function loadCatalogue(origin,fetcher=fetch,entries=registry){
  return (await Promise.all(entries.map(async entry=>{

@@ -1,10 +1,14 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
 let profiles=profileState(null,prefs);
 try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v1')),prefs)}catch{}
+const newSaveId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+let saveIds=saveIdentities(null,profiles,newSaveId);
+try{saveIds=saveIdentities(JSON.parse(localStorage.getItem('switch-hub-save-identities-v1')),profiles,newSaveId)}catch{}
+let saveIdsStored=false;
 const switchMode=document.querySelector('#switch-mode');
 const profilePanel=document.querySelector('#profiles'),profileControls=document.querySelector('#profile-controls'),profileLabel=document.querySelector('#profile-label');
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
@@ -39,8 +43,8 @@ function button(parent,label,action,description='',symbol=''){const b=document.c
 const scanObservers=new Set(),voiceObservers=new Set();
 function persist(){
  const root=document.documentElement;root.dataset.contrast=prefs.highContrast?'high':'normal';root.dataset.largeText=String(prefs.largeText);root.dataset.motion=prefs.reducedMotion?'reduced':'normal';root.dataset.highlight=prefs.highlight;
- profiles=profileState(profiles,prefs);profileLabel.textContent='Player '+(profiles.selected+1);updateSwitchMode();
- try{localStorage.setItem('switch-hub-profiles-v1',JSON.stringify(profiles));localStorage.setItem('switch-hub-v1',JSON.stringify(prefs));localStorage.setItem('narbe-scan-settings',JSON.stringify(scanState(prefs)));localStorage.setItem('narbe-voice-settings',JSON.stringify(voiceState(prefs)))}catch{}
+ profiles=profileState(profiles,prefs);saveIds=saveIdentities(saveIds,profiles,newSaveId);saveIdsStored=false;profileLabel.textContent='Player '+(profiles.selected+1);updateSwitchMode();
+ try{localStorage.setItem('switch-hub-save-identities-v1',JSON.stringify(saveIds));saveIdsStored=true;localStorage.setItem('switch-hub-profiles-v1',JSON.stringify(profiles));localStorage.setItem('switch-hub-v1',JSON.stringify(prefs));localStorage.setItem('narbe-scan-settings',JSON.stringify(scanState(prefs)));localStorage.setItem('narbe-voice-settings',JSON.stringify(voiceState(prefs)))}catch{}
  for(const cb of scanObservers)cb(scanState(prefs));for(const cb of voiceObservers)cb(voiceState(prefs));
 }
 function updateShared(type,patch){
@@ -74,7 +78,7 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g){award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
+function launch(g){persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
 function showGameInfo(g){
@@ -85,7 +89,9 @@ function showGameInfo(g){
  for(const [label,value] of [['About',info.overview],['Challenge',info.challenge],['Session',info.session],['Controls',info.controls],['Difficulty',info.difficulty]]){
   const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));infoContent.append(p);
  }
- const spoken=[g.title,info.overview,info.challenge,info.session,info.controls,info.difficulty].join('. ');
+ const saveNote=g.profileSaves===1?'Game progress is saved separately for this player.':'Game saves are shared on this browser.';
+ const note=document.createElement('p');note.textContent=saveNote;infoContent.append(note);
+ const spoken=[g.title,info.overview,info.challenge,info.session,info.controls,info.difficulty,saveNote].join('. ');
  infoControls.replaceChildren();
  button(infoControls,'Play '+g.title,()=>launch(g),'Launch game');
  button(infoControls,'Read information',()=>{stop();say(spoken,schedule)},'Repeat spoken description');
@@ -309,7 +315,7 @@ function openSupportSummary(index,page=0){
 }
 
 function openProfileAdmin(){
- supportView('Manage profiles','Choose a player to clear their local hub profile. Other players and shared game saves will not be affected.');
+ supportView('Manage profiles','Choose a player to clear their local hub profile. Other players and shared standalone game saves will not be affected.');
  profiles.slots.forEach((slot,i)=>{
   if(slot)button(supportControls,'Player '+(i+1),()=>confirmProfileClear(i),i===profiles.selected?'Active player':'Saved profile');
  });
@@ -319,7 +325,7 @@ function openProfileAdmin(){
 function confirmProfileClear(i){
  if(!profiles.slots[i])return openProfileAdmin();
  const name='Player '+(i+1);
- const warning='Clear '+name+'? This permanently removes their hub preferences, recently played games, milestones and game achievement progress. Shared game saves are not deleted. '+(i===profiles.selected?'The active player will return to default access settings.':'The slot will become available for a new player.');
+ const warning='Clear '+name+'? This permanently removes their hub preferences, recently played games, milestones and game achievement progress and separate profile game saves. Shared standalone game saves are not deleted. '+(i===profiles.selected?'The active player will return to default access settings.':'The slot will become available for a new player.');
  supportView('Clear '+name+'?',warning);
  button(supportControls,'Cancel',openProfileAdmin,'Keep all saved information');
  button(supportControls,'Read warning',()=>{stop();say(warning,schedule)});
@@ -338,6 +344,9 @@ function commitProfileClear(i){
   'switch-hub-game-awards-v1':next.gameAwards,
   'switch-hub-game-progress-v1':next.gameProgress
  };
+ const nextIds=saveIds.slice();nextIds[i]=null;
+ const updatedIds=saveIdentities(nextIds,next.profiles,newSaveId);
+ records['switch-hub-save-identities-v1']=updatedIds;
  const activeReset=i===profiles.selected;
  if(activeReset){
   const fresh=next.profiles.slots[i];
@@ -347,18 +356,20 @@ function commitProfileClear(i){
  }
  const previous=new Map();
  try{
-  for(const key of Object.keys(records))previous.set(key,localStorage.getItem(key));
+  const saveKeys=saveIds[i]?profileSaveKeys(localStorage,saveIds[i]):[];
+  for(const key of [...Object.keys(records),...saveKeys])previous.set(key,localStorage.getItem(key));
   for(const [key,value] of Object.entries(records))localStorage.setItem(key,JSON.stringify(value));
+  for(const key of saveKeys)localStorage.removeItem(key);
  }catch{
   for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}
   supportView('Profile could not be cleared','The browser could not save the changes. Check local storage availability before trying again.');
   button(supportControls,'Back to manage profiles',openProfileAdmin);
   show(supportPanel);return;
  }
- ({profiles,history,achievements,gameAwards,gameProgress}=next);
+ ({profiles,history,achievements,gameAwards,gameProgress}=next);saveIds=updatedIds;saveIdsStored=true;
  if(activeReset){prefs=preferences(profiles.slots[i]);persist()}
  const name='Player '+(i+1);
- const message=name+' has been cleared. '+(activeReset?'Default accessibility settings are now active.':'The slot is available for a new player.')+' Other profiles and game saves are unchanged.';
+ const message=name+' has been cleared. '+(activeReset?'Default accessibility settings are now active.':'The slot is available for a new player.')+' Other profiles and shared standalone saves are unchanged.';
  supportView('Profile cleared',message);
  button(supportControls,'Back to manage profiles',openProfileAdmin);
  button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});

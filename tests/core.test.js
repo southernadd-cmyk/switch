@@ -66,3 +66,16 @@ test('clearing the active slot resets it to defaults and retains selection',()=>
  assert.equal(next.profiles.selected,1);assert.deepEqual(next.profiles.slots[1],preferences(null));assert.deepEqual(next.profiles.slots[0],state.profiles.slots[0]);
  assert.deepEqual(earnedMilestones(next.achievements[1]),[]);assert.deepEqual(next.history[1],[]);assert.deepEqual(next.gameAwards[1],[]);assert.deepEqual(next.gameProgress[1],{});
 });
+
+import {saveIdentities,profileLaunchUrl,profileSavePrefix,profileSaveKeys} from '../core.js';
+test('save identities persist, isolate players and rotate on cleared slots',()=>{
+ let n=0;const make=()=>String(++n).padStart(32,'0');
+ const profiles={selected:0,slots:[preferences(null),preferences(null),null,null]};
+ const ids=saveIdentities(null,profiles,make);assert.notEqual(ids[0],ids[1]);assert.deepEqual(saveIdentities(ids,profiles,make),ids);
+ const next=saveIdentities([null,ids[1],null,null],profiles,make);assert.notEqual(next[0],ids[0]);assert.equal(next[1],ids[1]);
+ const game={path:'/pipes/',profileSaves:1};assert.equal(new URL(profileLaunchUrl(game,'https://example.com',ids[0])).searchParams.get('hubProfile'),ids[0]);
+ assert.equal(profileLaunchUrl({path:'/pipes/'},'https://example.com',ids[0]),'https://example.com/pipes/');
+ const keys=[profileSavePrefix(ids[0])+'pipes:run',profileSavePrefix(ids[1])+'pipes:run','tideworksArcade','narbe-scan-settings'];
+ assert.deepEqual(profileSaveKeys({length:keys.length,key:i=>keys[i]},ids[0]),[keys[0]]);
+ assert.throws(()=>profileSavePrefix('invalid'));
+});

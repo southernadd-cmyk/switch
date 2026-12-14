@@ -111,7 +111,7 @@ export const supportGuides=[
  'If a game does not load, return to the hub and retry when connected. Game options may differ. Not every game supports every display preference. Check its own accessibility settings if needed.' ]},
  {id:'privacy',title:'Privacy and shared devices',pages:[
  'The four player slots store hub preferences, recent games and milestones on this browser. They are not accounts, passwords or private access controls.',
- 'Game saves are not separated by player slot. Check before starting a new battle or career on a shared device. Do not enter sensitive learner information.',
+ 'Games with profile-save support keep progress separate. Other games still share saves; check the game information before starting a new battle or career. Do not enter sensitive learner information.',
  'Summaries show launches and optional milestones, not ability, engagement, time played or clinical progress. Nothing in this area uploads a learner report.' ]}
 ];
 export function supportSummary(index,profiles,history,achievements,awards,catalogue){
@@ -134,4 +134,27 @@ export function clearPlayerProfile(state,player){
  gameAwards[player]=[];
  gameProgress[player]={};
  return {profiles,history,achievements,gameAwards,gameProgress};
+}
+
+// A save identity is independent of the numbered slot. Clearing a slot never reuses its ID.
+export const validSaveId=id=>typeof id==='string'&&/^[a-f0-9]{32}$/.test(id);
+export function saveIdentities(raw,profiles,makeId){
+ const used=new Set();
+ return profiles.slots.map((slot,i)=>{
+  if(!slot)return null;
+  let id=raw?.[i];
+  if(!validSaveId(id)||used.has(id)){id=makeId();if(!validSaveId(id)||used.has(id))throw Error('Invalid new save identity')}
+  used.add(id);return id;
+ });
+}
+export function profileSavePrefix(id){if(!validSaveId(id))throw Error('Invalid save identity');return 'switch-hub-save-v1:'+id+':'}
+export function profileLaunchUrl(game,origin,id){
+ const url=new URL(game.path,origin);
+ if(game.profileSaves===1){profileSavePrefix(id);url.searchParams.set('hubProfile',id)}
+ return url.href;
+}
+export function profileSaveKeys(storage,id){
+ const prefix=profileSavePrefix(id),keys=[];
+ for(let i=0;i<storage.length;i++){const key=storage.key(i);if(key?.startsWith(prefix))keys.push(key)}
+ return keys;
 }
