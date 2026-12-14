@@ -1,0 +1,35 @@
+# Switch Game Hub
+
+Independent browser-based switch-accessible game catalogue, inspired by [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Not affiliated with NarbeHouse. Upstream is MIT licensed; retain its copyright and license in any reused code.
+
+## HUB01 — initial architecture audit
+
+The upstream Electron hub loads a remote games manifest and embeds live games. Its protocol includes `narbe-scan-settings-request`, `narbe-scan-settings-changed`, `narbe-voice-settings-request`, and `focusBackButton` / `closeApp` actions. This project targets GitHub Pages rather than Electron.
+
+| Game | Repository | Candidate deployment | Audit evidence |
+|---|---|---|---|
+| The Office Switch Edition | wrestler | https://southernadd-cmyk.github.io/wrestler/switch/ | switch/app.js and switch/vendor/narbe-choice-voice.js; focusBackButton exit |
+| Switch Cab | taxi | https://southernadd-cmyk.github.io/taxi/ | js/hub-scan.js and browser-hub tests |
+| Dead Signal | deadsignal | https://southernadd-cmyk.github.io/deadsignal/ | hub-scanner.ts and hub preference tests |
+| Oh No, Pipes! | pipes | https://southernadd-cmyk.github.io/pipes/ | hub/scan-manager.js and communication-channel.js |
+| Merlin | merlin | https://southernadd-cmyk.github.io/merlin/ | shared/scan-manager.js and communication-channel.js |
+
+Deployment URLs are candidates pending live verification. Source inspection is not end-to-end certification. Office and Dead Signal vendor code checks same-origin peers; this may permit the new hub on the same GitHub Pages origin but cannot establish cross-origin Benny compatibility. Audit full request/response paths, including trusted origins and source validation, before modifying games. GitHub Pages project paths share an origin; avoid localStorage collisions and do not treat path boundaries as security isolation.
+
+## Planned contract
+
+Each game's deployed `hub.config.json` will declare schema version, stable ID, title, description, launch path, artwork, release version, and opt-in hub IDs (`switch`, `benny`), with standalone support. The hub will fetch only registered manifest URLs; validate schemas, paths and origins, fail gracefully, and launch the deployed game directly. Benny's listing remains under Benny's control; a manifest flag cannot change his catalogue without his cooperation. Do not duplicate game code or require hub redeployment for game releases.
+
+Use existing Narbe message names where verified. Validate message source against the active iframe and expected origin; no arbitrary return URLs or Electron IPC. Central preferences must be inherited without losing standalone defaults. Test blank stops, parking, Space Brake, speech wait, focus restoration, both switch modes, and physical switch input. Suspend parent scanning while game owns focus. No scrolling in normal game selection.
+
+## Stages
+
+- HUB01: complete protocol and live deployment audit; this initial source inventory is recorded.
+- HUB02: browser shell, independent branding, catalogue, scan and speech settings, CI.
+- HUB03: versioned manifest schema and runtime registry.
+- HUB04: protocol bridge and integration tests.
+- HUB05: Switch Cab pilot.
+- HUB06: remaining four games.
+- HUB07–10: live update tests, visual polish, accessibility regressions, public deployment and documentation.
+
+No game repositories changed during this initial audit.
