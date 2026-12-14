@@ -11,7 +11,7 @@ const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf
 const server=createServer(async(req,res)=>{
  try {
   const path=new URL(req.url,'http://localhost').pathname;
-  const file=resolve(root,'.'+(path==='/switch/'?'/index.html':path.replace(/^\\/switch\\//,'/')));
+  const file=resolve(root,'.'+(path==='/switch/'?'/index.html':path.slice('/switch'.length)));
   if(!file.startsWith(root+'/'))throw Error('invalid path');
   const data=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream'});res.end(data);
  } catch {res.writeHead(404);res.end();}
