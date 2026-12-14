@@ -12,3 +12,5 @@ test('all games have distinct information and shared control guidance',()=>{cons
 
 import {recentState,recordLaunch} from '../core.js';
 test('recent games are unique, most recent first and isolated by player',()=>{let h=recordLaunch(null,0,'office');h=recordLaunch(h,1,'pipes');h=recordLaunch(h,0,'taxi');h=recordLaunch(h,0,'office');assert.deepEqual(h,[['office','taxi'],['pipes'],[],[]]);assert.deepEqual(recordLaunch(h,0,'bad'),h);assert.deepEqual(recentState([['bad','office','office'],null]),[['office'],[],[],[]])});
+
+test('advanced visual preferences are validated and preserved by profiles',()=>{const p=preferences({highContrast:true,largeText:true,reducedMotion:true,highlight:'cyan'});assert.equal(p.highContrast,true);assert.equal(p.largeText,true);assert.equal(p.reducedMotion,true);assert.equal(p.highlight,'cyan');assert.equal(preferences({highlight:'invalid'}).highlight,'yellow');assert.equal(profileState(null,p).slots[0].highlight,'cyan')});

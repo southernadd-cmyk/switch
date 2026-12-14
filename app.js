@@ -10,19 +10,22 @@ const infoPanel=document.querySelector('#game-info'),infoControls=document.query
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
 let history=recentState(null),catalogue=[];
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')))}catch{}
+const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
+let advancedPage='display';
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
-let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0;
+let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
 function say(text,done=()=>{}){const id=++epoch; if(!prefs.ttsEnabled||!window.speechSynthesis){done();return} speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);let ended=false;const finish=()=>{if(!ended&&id===epoch){ended=true;done()}};u.rate=prefs.rate;u.pitch=prefs.pitch;u.volume=prefs.volume;const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.name===prefs.voiceName);if(voice)u.voice=voice;u.onend=finish;u.onerror=finish;speechSynthesis.speak(u)}
 function stop(){clearTimeout(timer);timer=null;epoch++;window.speechSynthesis?.cancel()}
-function schedule(){clearTimeout(timer);if(prefs.autoScan&&!active&&!braked)timer=setTimeout(advance,prefs.scanInterval)}
+function schedule(){clearTimeout(timer);if(prefs.autoScan&&!active&&!braked&&!parked)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function paint(){buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(prefs.autoScan?'Ready to scan':'Space to scan'):buttons()[index]?.textContent.trim()||'';hint.textContent=prefs.autoScan?'Enter to select · Space to brake':'Space to scan · Enter to select'}
-function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0)say(buttons()[index].dataset.speech||buttons()[index].textContent,schedule);else schedule()}
-function reset(){stop();index=-1;braked=false;paint();schedule()}
+function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;say(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(prefs.autoScan&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
+function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=label;b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
 function persist(){
+ const root=document.documentElement;root.dataset.contrast=prefs.highContrast?'high':'normal';root.dataset.largeText=String(prefs.largeText);root.dataset.motion=prefs.reducedMotion?'reduced':'normal';root.dataset.highlight=prefs.highlight;
  profiles=profileState(profiles,prefs);profileLabel.textContent='Player '+(profiles.selected+1);
  try{localStorage.setItem('switch-hub-profiles-v1',JSON.stringify(profiles));localStorage.setItem('switch-hub-v1',JSON.stringify(prefs));localStorage.setItem('narbe-scan-settings',JSON.stringify(scanState(prefs)));localStorage.setItem('narbe-voice-settings',JSON.stringify(voiceState(prefs)))}catch{}
  for(const cb of scanObservers)cb(scanState(prefs));for(const cb of voiceObservers)cb(voiceState(prefs));
@@ -31,14 +34,14 @@ function updateShared(type,patch){
  const result=handleMessage({source:frame.contentWindow,origin:location.origin,data:{type,settings:patch}},frame.contentWindow,location.origin,prefs);
  if(!result?.prefs)return;prefs=result.prefs;persist();
  if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);
- else {if(panel===settings)renderSettings();if(panel===profilePanel)renderProfiles();reset()}
+ else {if(panel===settings)renderSettings();if(panel===profilePanel)renderProfiles();if(panel===advanced)renderAdvanced();reset()}
 }
 // Same-origin games detect a real hub by its public scan manager.
 window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>updateShared('narbe-scan-settings-changed',p),subscribe:cb=>scanObservers.add(cb),unsubscribe:cb=>scanObservers.delete(cb),setAutoScan:v=>updateShared('narbe-scan-settings-changed',{autoScan:v}),setScanSpeedIndex:v=>updateShared('narbe-scan-settings-changed',{scanSpeedIndex:v})};
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
-function save(){persist();if(panel===calibration)renderCalibration();else renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Back to games',()=>show(menu))}
+function save(){persist();if(panel===calibration)renderCalibration();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Back to games',()=>show(menu))}
 function updateReport(){
  report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -57,7 +60,7 @@ function renderProfiles(){
  button(profileControls,'Back to settings',()=>{renderSettings();show(settings)});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
+function show(p){advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
 function launch(g){infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
@@ -76,6 +79,30 @@ function showGameInfo(g){
  button(infoControls,'Back to games',()=>show(menu));
  show(infoPanel);stop();say(spoken,schedule);
 }
+function renderAdvanced(){
+ advancedControls.replaceChildren();
+ advancedTitle.textContent=({display:'Display options',speech:'Speech options',scan:'Advanced scanning'})[advancedPage];
+ const toggle=(key,label)=>button(advancedControls,label+': '+(prefs[key]?'On':'Off'),()=>{prefs={...prefs,[key]:!prefs[key]};save()});
+ const cycle=(key,values,label,format=String)=>button(advancedControls,label+': '+format(prefs[key]),()=>{prefs={...prefs,[key]:values[(values.indexOf(prefs[key])+1)%values.length]};save()});
+ const nav=(page,label)=>button(advancedControls,label,()=>{advancedPage=page;renderAdvanced();reset()});
+ if(advancedPage==='display'){
+  toggle('highContrast','High contrast');toggle('largeText','Larger text');toggle('reducedMotion','Reduced motion');cycle('highlight',['yellow','cyan','white','pink'],'Highlight colour');
+  nav('speech','Speech options');nav('scan','Scanning options');
+ }else if(advancedPage==='speech'){
+  const voices=window.speechSynthesis?.getVoices()??[],available=voices.slice(0,100);
+  const current=available.find(v=>v.name===prefs.voiceName);
+  button(advancedControls,'Voice: '+(current?.name??'System default'),()=>{const i=available.findIndex(v=>v.name===prefs.voiceName);const voice=available[i+1];prefs={...prefs,voiceName:voice?.name??null,voiceIndex:voice?i+1:0};save()},'Cycle available voices');
+  cycle('rate',[0.5,0.75,1,1.25,1.5,2],'Speech speed',v=>v+'×');
+  cycle('volume',[0.25,0.5,0.75,1],'Speech volume',v=>Math.round(v*100)+'%');
+  cycle('pitch',[0.5,0.75,1,1.25,1.5],'Speech pitch');
+  button(advancedControls,'Test speech',()=>{stop();say('This is your current speech voice.',schedule)});
+  nav('display','Display options');
+ }else{
+  toggle('waitForSpeech','Wait for speech');cycle('parking',['off','chosen','auto'],'Scan parking');cycle('loopsBeforeParking',[1,2,3],'Loops before parking');
+  nav('display','Display options');nav('speech','Speech options');
+ }
+ button(advancedControls,'Back to settings',()=>{renderSettings();show(settings)});
+}
 function renderRecent(){
  recentControls.replaceChildren();
  const entries=history[profiles.selected].map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)).filter(Boolean);
@@ -90,6 +117,6 @@ renderCatalogue([]);
 loadCatalogue(location.origin).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin)});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs);if(!result)return;if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
-document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(prefs.autoScan){if(prefs.spaceBrake){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(index>=0)buttons()[index]?.click()}});
+document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(prefs.autoScan){if(prefs.spaceBrake){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(prefs.autoScan&&prefs.parking==='chosen'&&!active){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
 reset();
