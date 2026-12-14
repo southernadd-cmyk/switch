@@ -27,7 +27,7 @@ try{
    await page.waitForFunction(()=>document.querySelectorAll('#menu button').length===6);
    await page.evaluate(()=>document.fonts.ready);
    const result=await page.evaluate(async()=>{
-    await Promise.all([...document.images].map(i=>i.decode()));
+    await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
     await document.fonts.load('24px Silkscreen');await document.fonts.load('24px Yanone');
     const rect=e=>e.getBoundingClientRect();
     const tiles=[...document.querySelectorAll('#menu button')].map(b=>{
