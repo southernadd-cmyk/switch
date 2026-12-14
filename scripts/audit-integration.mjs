@@ -51,11 +51,81 @@ try{
    await child.waitForFunction(()=>{const p=window.NarbeScanManager?.getSettings?.();return p?.autoScan===true&&p.scanInterval===5000&&p.parking==='chosen'},null,{timeout:20000});
    await child.evaluate(()=>window.NarbeVoiceManager.updateSettings({rate:1.2}));
    await page.waitForFunction(()=>window.NarbeVoiceManager.getSettings().rate===1.2,null,{timeout:20000});
+   // Exercise the real host protocol using the live game's own iframe and published manifest.
+   const expected={office:5,taxi:6,deadsignal:4,pipes:4,merlin:5}[game.id];
+   assert.equal(entry.achievements.length,expected,game.id+' live achievement manifest incomplete');
+   const awards=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')||'[[],[],[],[]]'));
+   const progress=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-game-progress-v1')||'[{},{},{},{}]'));
+   const send=async data=>child.evaluate(data=>window.parent.postMessage(data,location.origin),data);
+   const stateRequest=async()=>{
+    const state=await child.evaluate(()=>new Promise((resolve,reject)=>{
+     const timer=setTimeout(()=>{removeEventListener('message',listen);reject(Error('No achievement state reply'))},5000);
+     function listen(e){if(e.source===parent&&e.origin===location.origin&&e.data?.type==='hub-achievements-state'){clearTimeout(timer);removeEventListener('message',listen);resolve(e.data.unlocked)}}
+     addEventListener('message',listen);parent.postMessage({type:'hub-achievements-request'},location.origin);
+    }));
+    return state;
+   };
+   assert.deepEqual(await stateRequest(),[]);
+   // Parent messages, unknown IDs, and direct attempts to bypass counters are rejected.
+   await page.evaluate(()=>window.postMessage({type:'hub-achievement-unlocked',achievementId:'unknown'},location.origin));
+   await send({type:'hub-achievement-unlocked',achievementId:'unknown'});
+   for(const a of entry.achievements.filter(a=>a.progress))await send({type:'hub-achievement-unlocked',achievementId:a.id});
+   assert.deepEqual(await stateRequest(),[]);
+   const thresholds=new Map();
+   for(const a of entry.achievements.filter(a=>a.progress))thresholds.set(a.progress.event,Math.max(thresholds.get(a.progress.event)||0,a.progress.target));
+   for(const [eventId,max] of thresholds){
+    const emit=occurrenceId=>send({type:'hub-achievement-progress',eventId,occurrenceId});
+    await emit('audit-0');await emit('audit-0');await stateRequest();
+    assert.equal((await progress())[0][game.id+':'+eventId].length,1);
+    for(let n=1;n<max;n++){
+     const unlocked=await stateRequest();
+     for(const a of entry.achievements.filter(a=>a.progress?.event===eventId))assert.equal(unlocked.includes(a.id),n>=a.progress.target,game.id+' premature or missing '+a.id);
+     await emit('audit-'+n);
+    }
+    await stateRequest();
+    assert.equal((await progress())[0][game.id+':'+eventId].length,max);
+   }
+   for(const a of entry.achievements.filter(a=>!a.progress)){await send({type:'hub-achievement-unlocked',achievementId:a.id});await send({type:'hub-achievement-unlocked',achievementId:a.id});}
+   const unlocked=await stateRequest();
+   assert.deepEqual([...unlocked].sort(),entry.achievements.map(a=>a.id).sort());
+   assert.equal((await awards())[0].length,expected);
+   assert.deepEqual((await awards()).slice(1),[[],[],[]]);
+   console.log('PASS '+game.id+' '+expected+' live-manifest achievement definitions, thresholds, duplicates and reply');
    await page.screenshot({path:'hub-audit/integration-'+game.id+'.png'});
    await child.evaluate(()=>window.parent.postMessage({action:'focusBackButton'},location.origin));
    await page.locator('#menu').waitFor({state:'visible'});
    assert.equal(await page.locator('#player').isVisible(),false);
    await page.locator('#menu img').evaluateAll(images=>Promise.all(images.map(img=>img.decode().catch(()=>{}))));
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Personal achievements'}).click();
+   await page.locator('#achievement-controls button').filter({hasText:'Game achievements'}).click();
+   let gameButton=page.locator('#achievement-controls button').filter({has:page.locator('strong',{hasText:entry.title})});
+   if(!await gameButton.count()){await page.locator('#achievement-controls button').filter({hasText:'More games'}).click()}
+   await gameButton.click();
+   for(let n=0;n<expected;n+=3){
+    const visible=await page.locator('#achievement-controls').innerText();
+    for(const a of entry.achievements.slice(n,n+3))assert.ok(visible.includes(a.title+' — Earned'),visible);
+    if(n+3<expected)await page.locator('#achievement-controls button').filter({hasText:'More achievements'}).click();
+   }
+   await page.locator('#achievement-controls button').filter({hasText:'Back to personal milestones'}).click();
+   await page.locator('#achievement-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
+   await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
+   await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({has:page.locator('strong',{hasText:entry.title})}).first().click();
+   await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
+   await child.waitForURL(url=>url.origin===origin&&url.pathname.startsWith(entry.path),{timeout:30000});
+   assert.deepEqual(await stateRequest(),[],game.id+' awards leaked across profiles');
+   const first=entry.achievements[0];
+   await send(first.progress?{type:'hub-achievement-progress',eventId:first.progress.event,occurrenceId:'audit-0'}:{type:'hub-achievement-unlocked',achievementId:first.id});
+   await stateRequest();
+   assert.equal((await awards())[0].length,expected);
+   if(!first.progress||first.progress.target===1)assert.ok((await awards())[1].includes(game.id+':'+first.id));
+   await page.reload();
+   await page.locator('#menu button').filter({has:page.locator('strong',{hasText:entry.title})}).first().waitFor();
+   assert.equal((await awards())[0].length,expected);
+   assert.deepEqual((await awards()).slice(2),[[],[]]);
+   console.log('PASS '+game.id+' achievement UI, profile isolation and reload');
    console.log('PASS '+game.id+' live manifest, iframe startup, shared settings both directions, exit message');
   }catch(error){failures.push(game.id+': '+error.message);console.error(failures.at(-1));await page.screenshot({path:'hub-audit/failure-'+game.id+'.png'}).catch(()=>{});}
   finally{await page.unrouteAll({behavior:'wait'});await page.close()}
