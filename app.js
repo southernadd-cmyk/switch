@@ -1,6 +1,6 @@
 import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
-import {loadCatalogue} from './catalogue.js';
+import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
 let profiles=profileState(null,prefs);
@@ -8,8 +8,8 @@ try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v
 const profilePanel=document.querySelector('#profiles'),profileControls=document.querySelector('#profile-controls'),profileLabel=document.querySelector('#profile-label');
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
-let history=recentState(null),catalogue=[];
-try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')))}catch{}
+let history=recentState(null),catalogue=[],catalogueIndex=0;
+try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')),null)}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
 let advancedPage='display';
 const tutorial=document.querySelector('#tutorial'),tutorialControls=document.querySelector('#tutorial-controls'),tutorialTitle=document.querySelector('#tutorial-title'),tutorialText=document.querySelector('#tutorial-text'),tutorialProgress=document.querySelector('#tutorial-progress');
@@ -71,13 +71,13 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g){award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
+function launch(g){award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
 function showGameInfo(g){
  const info=gameInformation(g);
  document.querySelector('#info-title').textContent=g.title;
- const image=document.querySelector('#info-image');image.hidden=false;image.onerror=()=>{image.hidden=true};image.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;
+ const image=document.querySelector('#info-image');image.hidden=false;image.onerror=()=>{if(g.image&&image.src!==g.image)image.src=g.image;else image.hidden=true};image.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;
  infoContent.replaceChildren();
  for(const [label,value] of [['About',info.overview],['Challenge',info.challenge],['Session',info.session],['Controls',info.controls],['Difficulty',info.difficulty]]){
   const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));infoContent.append(p);
@@ -143,7 +143,7 @@ function renderTutorial(){
  add('Back to games',()=>show(menu));
 }
 function award(event,id){
- achievements=achievementEvent(achievements,profiles.selected,event,id);
+ achievements=achievementEvent(achievements,profiles.selected,event,id,catalogue);
  try{localStorage.setItem('switch-hub-achievements-v1',JSON.stringify(achievements))}catch{}
 }
 function renderAchievements(){
@@ -199,11 +199,12 @@ function renderRecent(){
  entries.forEach((g,i)=>button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g),i===0?'Most recently launched':'Launch game again'));
  button(recentControls,'Back to games',()=>show(menu));
 }
-function renderCatalogue(list){menu.replaceChildren();for(const g of list){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
+function renderCatalogue(list){menu.replaceChildren();const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);const page=cataloguePage(list,catalogueIndex,!!last);catalogueIndex=page.index;for(const g of page.entries){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}
+if(page.pages>1)button(menu,'More games ('+(page.index+1)+'/'+page.pages+')',()=>{catalogueIndex=(page.index+1)%page.pages;renderCatalogue(list);reset()},'Next page of games','→').classList.add('settings-tile');
 if(last)button(menu,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻').classList.add('settings-tile');
 button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}
 renderCatalogue([]);
-loadCatalogue(location.origin).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
+fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(index=>loadCatalogue(location.origin,fetch,extendRegistry(index))).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);

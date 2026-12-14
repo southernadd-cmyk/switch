@@ -13,3 +13,8 @@ test('optional achievement declarations are validated',()=>{
  assert.deepEqual(validate(raw,entry,origin).achievements,[]);
  for(const achievements of [[a,a],[{...a,id:'bad id'}],[{...a,title:''}],{}])assert.throws(()=>validate({...raw,achievements},entry,origin));
 });
+
+import {extendRegistry,cataloguePage} from '../catalogue.js';
+test('discovery accepts only new owner-root paths and stable IDs',()=>{const entries=extendRegistry([{id:'new-game',path:'/new-game/'},{id:'office',path:'/fake/'},{id:'x',path:'/switch/'},{id:'y',path:'//evil.example/'},{id:'z',path:'/other/child/'}]);assert.equal(entries.length,6);assert.equal(entries[5].manifest,'/new-game/hub.config.json');assert.equal(entries[5].discovered,true)});
+test('new missing or opted-out games are omitted',async()=>{const entries=extendRegistry([{id:'new-game',path:'/new-game/'}]);assert.equal((await loadCatalogue(origin,async()=>({status:404}),entries)).length,5)});
+test('growing catalogues paginate without exceeding six scan stops',()=>{const list=Array.from({length:20},(_,i)=>({id:String(i)}));assert.equal(cataloguePage(list,0,true).entries.length,3);assert.equal(cataloguePage(list,6,true).entries.length,2);assert.equal(cataloguePage(list,99,true).index,6);assert.equal(cataloguePage(list.slice(0,5),0,true).entries.length,5)});

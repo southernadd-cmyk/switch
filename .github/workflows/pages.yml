@@ -2,6 +2,8 @@ name: Publish hub
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: '17 4 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +26,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Discover opted-in games
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/discover-games.mjs site/catalogue-index.json
       - name: Install image conversion tools
         run: bash scripts/install-preview-deps.sh
       - name: Build branding assets
