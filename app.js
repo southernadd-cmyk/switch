@@ -232,7 +232,6 @@ function renderCatalogue(list){
  const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');nav.append(el('h2','comic-heading','Navigation'),el('p','comic-home','⌂ Home'));menu.append(nav);
  if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻');
  button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
- button(nav,'Teachers and carers',openSupport,'Practical guidance and local summaries','★');
  button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
  button(nav,'About',openAbout,'Accessibility design and game information','ⓘ');
 }
