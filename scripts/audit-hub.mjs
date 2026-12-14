@@ -105,7 +105,7 @@ try{
    await page.keyboard.press('Enter');
    assert.equal(await page.locator('#profile-label').innerText(),'Player 2');
    await page.locator('#profile-controls button').filter({hasText:'Back to settings'}).click();
-   await page.locator('#settings button').filter({hasText:'Scan:'}).click();
+   await page.locator('#settings button').filter({hasText:/^Scan: /}).click();
    await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Player 1'}).click();
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).scanInterval),2000);
