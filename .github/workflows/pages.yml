@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -23,9 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --no-save --package-lock=false playwright@1.56.1
-      - run: npx playwright install --with-deps chromium
-      - run: |
+      - name: Build branding assets
+        run: |
           mkdir -p site/fonts site/previews
           convert -background none favicon.svg -resize 32x32 site/favicon.png
           convert -background none favicon.svg -resize 180x180 site/apple-touch-icon.png
@@ -34,9 +33,24 @@ jobs:
           curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/OFL.txt' -o site/fonts/Silkscreen-OFL.txt
           curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/YanoneKaffeesatz%5Bwght%5D.ttf' -o site/fonts/YanoneKaffeesatz.ttf
           curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/OFL.txt' -o site/fonts/Yanone-OFL.txt
+      - name: Capture live game previews
+        continue-on-error: true
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
           node scripts/capture-previews.mjs site/previews
-          for f in site/previews/*.png; do convert "$f" -quality 86 "${f%.png}.webp"; done
-          rm site/previews/*.png
+      - name: Convert available previews
+        run: |
+          shopt -s nullglob
+          for f in site/previews/*.png; do
+            convert "$f" -quality 86 "${f%.png}.webp" && rm "$f" || echo "::warning::Could not convert $f"
+          done
+          for id in office taxi deadsignal pipes merlin; do
+            test -s "site/previews/$id.webp" || echo "::warning::Missing screenshot for $id"
+          done
+          for f in favicon.svg favicon.png apple-touch-icon.png social-preview.png fonts/Silkscreen-Regular.ttf fonts/YanoneKaffeesatz.ttf; do
+            test -s "site/$f" || exit 1
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
