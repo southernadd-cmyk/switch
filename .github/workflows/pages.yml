@@ -25,7 +25,7 @@ jobs:
         with:
           node-version: 22
       - name: Install image conversion tools
-        run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
+        run: bash scripts/install-preview-deps.sh
       - name: Build branding assets
         run: |
           bash scripts/build-branding.sh

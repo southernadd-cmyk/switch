@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
+      - run: bash scripts/install-preview-deps.sh
       - run: bash scripts/build-branding.sh
 
   browser:
@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
+      - run: bash scripts/install-preview-deps.sh
       - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js favicon.svg site/ && bash scripts/build-branding.sh
       - run: npm install --no-save --package-lock=false playwright@1.56.1 && npx playwright install --with-deps chromium
       - run: node scripts/capture-previews.mjs site/previews
