@@ -72,3 +72,15 @@ export function achievementEvent(raw,player,event,id){
 export function earnedMilestones(p){
  return milestones.filter(m=>({'first-game':p.played.length>=1,'three-games':p.played.length>=3,'five-games':p.played.length>=5,'ten-games':p.played.length>=10,'twenty-games':p.played.length>=20,practice:p.practice,'tutorial-one':p.one,'tutorial-two':p.two})[m.id]);
 }
+
+export const validAchievementId=id=>typeof id==='string'&&/^[a-z0-9][a-z0-9_-]{0,79}$/.test(id);
+export function gameAwardsState(raw){
+ return Array.from({length:4},(_,i)=>[...new Set((Array.isArray(raw?.[i])?raw[i]:[]).filter(key=>typeof key==='string'&&key.split(':').length===2&&key.split(':').every(validAchievementId)))]);
+}
+export function unlockGameAward(raw,player,game,id){
+ const state=gameAwardsState(raw);
+ if(Number.isInteger(player)&&player>=0&&player<4&&validAchievementId(game?.id)&&game.achievements?.some(a=>a.id===id)){
+  const key=game.id+':'+id;if(!state[player].includes(key))state[player].push(key);
+ }
+ return state;
+}

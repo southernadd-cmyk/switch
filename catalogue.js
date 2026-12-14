@@ -1,4 +1,4 @@
-import {games} from './core.js';
+import {games,validAchievementId} from './core.js';
 export const registry=games.map(game=>({...game,manifest:game.path+'hub.config.json'}));
 const clean=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max;
 export function validate(raw,entry,origin){
@@ -8,7 +8,15 @@ export function validate(raw,entry,origin){
   if(typeof raw.launchPath!=='string'||launch.origin!==root.origin||!launch.pathname.startsWith(root.pathname)||launch.search||launch.hash)throw Error('Invalid launch path');
   let image=null;
   if(raw.image){const url=new URL(raw.image,root);if(typeof raw.image!=='string'||url.origin!==root.origin||!url.pathname.startsWith(root.pathname)||url.search||url.hash)throw Error('Invalid artwork');image=url.href}
-  return {...entry,title:raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
+  const achievements=[];
+  if(raw.achievements!==undefined){
+   if(!Array.isArray(raw.achievements)||raw.achievements.length>100)throw Error('Invalid achievements');
+   for(const a of raw.achievements){
+    if(!validAchievementId(a?.id)||!clean(a.title,80)||!clean(a.description,200)||achievements.some(x=>x.id===a.id))throw Error('Invalid achievement definition');
+    achievements.push({id:a.id,title:a.title,description:a.description});
+   }
+  }
+  return {...entry,achievements,title:raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
 }
 export async function loadCatalogue(origin,fetcher=fetch){
  return (await Promise.all(registry.map(async entry=>{

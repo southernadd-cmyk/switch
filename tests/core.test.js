@@ -19,3 +19,13 @@ import {achievementState,achievementEvent,earnedMilestones} from '../core.js';
 test('personal milestones derive from unique launches and completed practice per player',()=>{let a=achievementState(null,[['office'],[],[],[]]);assert.deepEqual(earnedMilestones(a[0]).map(m=>m.id),['first-game']);for(const id of ['taxi','pipes','merlin','deadsignal','office'])a=achievementEvent(a,0,'launch',id);a=achievementEvent(a,1,'practice');a=achievementEvent(a,1,'tutorial-two');assert.deepEqual(earnedMilestones(a[0]).map(m=>m.id),['first-game','three-games','five-games']);assert.deepEqual(earnedMilestones(a[1]).map(m=>m.id),['practice','tutorial-two']);a=achievementEvent(a,1,'visibility');assert.equal(a[1].visible,false);assert.equal(a[0].visible,true);assert.equal(achievementState(a)[1].two,true)});
 
 test('fixed exploration milestones survive catalogue growth and removed games',()=>{const a=achievementState([{played:Array.from({length:10},(_,i)=>'game-'+i)}]);assert.deepEqual(earnedMilestones(a[0]).map(m=>m.id),['first-game','three-games','five-games','ten-games']);assert.equal(achievementState(a)[0].played.length,10)});
+
+import {gameAwardsState,unlockGameAward} from '../core.js';
+test('game unlocks are deduplicated, namespaced and isolated per player',()=>{
+ const g={id:'taxi',achievements:[{id:'first-fare'}]};
+ let s=unlockGameAward(null,0,g,'first-fare');
+ s=unlockGameAward(s,0,g,'first-fare');s=unlockGameAward(s,1,g,'unknown');
+ s=unlockGameAward(s,1,{...g,id:'future-game'},'first-fare');
+ assert.deepEqual(s,[['taxi:first-fare'],['future-game:first-fare'],[],[]]);
+ assert.deepEqual(gameAwardsState(s),s);
+});
