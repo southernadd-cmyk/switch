@@ -26,6 +26,7 @@ try{
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
    await page.evaluate(()=>document.fonts.ready);
+   const logo=page.locator('header img.brand-icon');assert.equal(await logo.getAttribute('src'),'favicon.svg');assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
     await document.fonts.load('24px Silkscreen');await document.fonts.load('24px Yanone');await document.fonts.load('24px Chewy');await document.fonts.load('24px Sniglet');await document.fonts.load('800 24px Sniglet');

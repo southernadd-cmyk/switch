@@ -58,3 +58,5 @@ The Publish hub workflow has two paths:
 - No valid snapshot (first build, eviction, new asset recipe, or missing/invalid file): automatically run the full path. Only a complete, validated and browser-audited full build saves a new snapshot. Cache keys include the asset recipes and unique build identity; hub code/CSS edits do not change the asset key. Scheduled refreshes replace the latest compatible snapshot. Game manifests and launched games remain live at runtime; only the discovery index and screenshots are reused.
 - PR checks reuse the snapshot when available but still run browser and live integration audits. Cache misses rebuild preview assets for CI without publishing or writing the main deployment cache. All five preview files and font/license files are required.
 - One Pages workflow and concurrency group prevent simultaneous publishes. An active full refresh is not cancelled by a routine push. No secrets or game saves are cached.
+
+HUB14E: the owner-supplied blue circular universal accessibility emblem is recreated as a scalable vector for the header, favicon, Apple touch icon and social preview. The masthead no longer uses a star placeholder.
