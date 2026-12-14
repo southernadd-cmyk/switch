@@ -1,0 +1,5 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {games,nextStop,preferences,trusted} from '../core.js';
+test('five unique games with separate absolute paths',()=>{assert.equal(games.length,5);assert.equal(new Set(games.map(g=>g.id)).size,5);assert.ok(games.every(g=>g.path.startsWith('/')&&g.path.endsWith('/')))});
+test('blank stop between cycles',()=>{assert.deepEqual([-1,0,1,2].map(i=>nextStop(i,3)),[0,1,2,-1])});
+test('invalid preferences fall back safely',()=>{assert.equal(preferences({scanInterval:0,autoScan:'yes'}).scanInterval,2000);assert.equal(preferences({autoScan:'yes'}).autoScan,false)});
+test('message checks source and origin',()=>{const f={};assert.equal(trusted({source:f,origin:'https://example.com'},f,'https://example.com'),true);assert.equal(trusted({source:{},origin:'https://example.com'},f,'https://example.com'),false);assert.equal(trusted({source:f,origin:'https://other.com'},f,'https://example.com'),false)});
