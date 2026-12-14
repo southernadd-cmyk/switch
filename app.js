@@ -1,9 +1,11 @@
-import {games,defaults,nextStop,preferences,trusted} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
+const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
+let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0;
 function say(text,done=()=>{}){const id=++epoch; if(!prefs.ttsEnabled||!window.speechSynthesis){done();return} speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);let ended=false;const finish=()=>{if(!ended&&id===epoch){ended=true;done()}};u.rate=prefs.rate;u.pitch=prefs.pitch;u.volume=prefs.volume;const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.name===prefs.voiceName);if(voice)u.voice=voice;u.onend=finish;u.onerror=finish;speechSynthesis.speak(u)}
 function stop(){clearTimeout(timer);timer=null;epoch++;window.speechSynthesis?.cancel()}
 function schedule(){clearTimeout(timer);if(prefs.autoScan&&!active&&!braked)timer=setTimeout(advance,prefs.scanInterval)}
@@ -27,9 +29,21 @@ function updateShared(type,patch){
 window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>updateShared('narbe-scan-settings-changed',p),subscribe:cb=>scanObservers.add(cb),unsubscribe:cb=>scanObservers.delete(cb),setAutoScan:v=>updateShared('narbe-scan-settings-changed',{autoScan:v}),setScanSpeedIndex:v=>updateShared('narbe-scan-settings-changed',{scanSpeedIndex:v})};
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
-function save(){persist();renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Back to games',()=>show(menu))}
-function show(p){menu.hidden=p!==menu;settings.hidden=p!==settings;panel=p;reset()}
+function save(){persist();if(panel===calibration)renderCalibration();else renderSettings();reset()}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Back to games',()=>show(menu))}
+function updateReport(){
+ report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
+}
+function renderCalibration(){
+ calibrationControls.replaceChildren();updateReport();
+ button(calibrationControls,'Practice target',()=>{practiceHits++;updateReport();say('Practice successful. '+practiceHits+' selections.',schedule)},'Select this target to practise.');
+ button(calibrationControls,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');
+ button(calibrationControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()},'Adjust automatic scan speed');
+ button(calibrationControls,'Input filter: '+prefs.inputSensitivity+' ms',()=>{const values=[50,100,200,300];prefs={...prefs,inputSensitivity:values[(values.indexOf(prefs.inputSensitivity)+1)%values.length]};save()},'Ignore rapid repeat presses');
+ button(calibrationControls,'Reset counters',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;updateReport();say('Counters reset.',schedule)});
+ button(calibrationControls,'Back to settings',()=>{renderSettings();show(settings)});
+}
+function show(p){menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
 function launch(g){stop();persist();active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
@@ -38,6 +52,6 @@ renderCatalogue([]);
 loadCatalogue(location.origin).then(list=>{renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin)});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs);if(!result)return;if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
-document.addEventListener('keydown',e=>{if(e.repeat)return;if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'){e.preventDefault();if(prefs.autoScan){if(prefs.spaceBrake){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(index>=0)buttons()[index]?.click()}});
+document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(prefs.autoScan){if(prefs.spaceBrake){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(index>=0)buttons()[index]?.click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
 reset();

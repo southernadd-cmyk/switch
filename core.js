@@ -3,3 +3,5 @@ export const defaults={autoScan:false,scanInterval:2000,ttsEnabled:true,spaceBra
 export function nextStop(index,count){return index>=count-1?-1:index+1}
 export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','spaceBrake','waitForSpeech'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3]}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;return p}
 export function trusted(event,frame,origin){return event.source===frame&&event.origin===origin}
+
+export function acceptSwitch(previous,now,interval,repeat=false){return !repeat&&(previous===undefined||now-previous>=interval)}

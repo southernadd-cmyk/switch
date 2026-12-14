@@ -41,6 +41,17 @@ try{
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Test and calibrate switches'}).click();
+   await page.keyboard.press('Space');
+   await page.keyboard.press('Enter');
+   assert.match(await page.locator('#switch-report').innerText(),/Practice selections: 1/);
+   await page.locator('#calibration-controls button').filter({hasText:'Input filter:'}).click();
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('narbe-scan-settings')).inputSensitivity),100);
+   await page.locator('#calibration-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Back to games'}).click();
+   assert.ok(await page.locator('#menu').isVisible());
+   console.log('PASS calibration '+width+'x'+height);
    console.log('PASS '+width+'x'+height+' '+JSON.stringify(result));
   }finally{await page.close()}
  }
