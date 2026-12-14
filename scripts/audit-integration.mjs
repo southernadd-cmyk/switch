@@ -54,7 +54,7 @@ try{
    assert.equal(await page.locator('#player').isVisible(),false);
    console.log('PASS '+game.id+' live manifest, iframe startup, shared settings both directions, exit message');
   }catch(error){failures.push(game.id+': '+error.message);console.error(failures.at(-1));await page.screenshot({path:'hub-audit/failure-'+game.id+'.png'}).catch(()=>{});}
-  finally{await page.close()}
+  finally{await page.unrouteAll({behavior:'wait'});await page.close()}
  }
 }finally{await browser.close();server.close()}
 assert.deepEqual(failures,[]);
