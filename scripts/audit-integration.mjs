@@ -96,8 +96,7 @@ try{
    await page.locator('#menu').waitFor({state:'visible'});
    assert.equal(await page.locator('#player').isVisible(),false);
    await page.locator('#menu img').evaluateAll(images=>Promise.all(images.map(img=>img.decode().catch(()=>{}))));
-   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
-   await page.locator('#settings button').filter({hasText:'Personal achievements'}).click();
+   await page.locator('#menu .comic-navigation button').filter({hasText:'Achievements'}).click();
    await page.locator('#achievement-controls button').filter({hasText:'Game achievements'}).click();
    let gameButton=page.locator('#achievement-controls button').filter({has:page.locator('strong',{hasText:entry.title})});
    if(!await gameButton.count()){await page.locator('#achievement-controls button').filter({hasText:'More games'}).click()}
@@ -108,7 +107,8 @@ try{
     if(n+3<expected)await page.locator('#achievement-controls button').filter({hasText:'More achievements'}).click();
    }
    await page.locator('#achievement-controls button').filter({hasText:'Back to personal milestones'}).click();
-   await page.locator('#achievement-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#achievement-controls button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
    await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();

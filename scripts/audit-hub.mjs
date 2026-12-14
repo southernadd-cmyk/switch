@@ -24,7 +24,7 @@ try{
   try{
    await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false})));
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===10);
    await page.evaluate(()=>document.fonts.ready);
    const logo=page.locator('header img.brand-icon');assert.equal(await logo.getAttribute('src'),'favicon.svg');assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
@@ -152,8 +152,7 @@ try{
    assert.equal(await page.evaluate(()=>localStorage.getItem('switch-hub-v1')),saved);
    await page.screenshot({path:output+'/tutorial-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#tutorial-controls button').filter({hasText:'Back to games'}).click();
-   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
-   await page.locator('#settings button').filter({hasText:'Personal achievements'}).click();
+   await page.locator('#menu .comic-navigation button').filter({hasText:'Achievements'}).click();
    assert.match(await page.locator('#achievement-controls').innerText(),/First adventure — Earned/);
    await page.locator('#achievement-controls button').filter({hasText:'More milestones'}).click();
    await page.locator('#achievement-controls button').filter({hasText:'More milestones'}).click();
@@ -163,7 +162,10 @@ try{
    assert.equal(await page.locator('#achievement-controls button').count(),2);
    await page.locator('#achievement-controls button').filter({hasText:'Show milestones'}).click();
    assert.match(await page.locator('#achievement-controls').innerText(),/First adventure — Earned/);
-   await page.locator('#achievement-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#achievement-controls button').filter({hasText:'Back to games'}).click();
+   assert.ok(await page.locator('#menu').isVisible());
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   assert.equal(await page.locator('#settings button').filter({hasText:'Personal achievements'}).count(),0);
    await page.locator('#settings button').filter({hasText:'Teachers and carers'}).click();
    assert.equal(await page.locator('#support-controls button').count(),6);
    await page.locator('#support-controls button').filter({hasText:'Set up switches'}).click();
