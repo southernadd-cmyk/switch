@@ -1,4 +1,5 @@
 import {games,defaults,nextStop,preferences,trusted} from './core.js';
+import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
@@ -16,8 +17,9 @@ function show(p){menu.hidden=p!==menu;settings.hidden=p!==settings;panel=p;reset
 function launch(g){stop();active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
-for(const g of games)button(menu,g.title,()=>launch(g),g.description,g.symbol);
-button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
+function renderCatalogue(list){menu.replaceChildren();for(const g of list){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}launch(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(g.image){const img=document.createElement('img');img.src=g.image;img.alt='';img.className='cover';b.prepend(img)}}button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');}
+renderCatalogue([]);
+loadCatalogue(location.origin).then(list=>{renderCatalogue(list);if(!active&&panel===menu)reset()});
 window.addEventListener('message',e=>{if(!active||!trusted(e,frame.contentWindow,location.origin))return;if(e.data?.action==='closeApp')exit();else if(e.data?.action==='focusBackButton')back.focus()});
 document.addEventListener('keydown',e=>{if(e.repeat)return;if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'){e.preventDefault();if(prefs.autoScan){if(prefs.spaceBrake){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(index>=0)buttons()[index]?.click()}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
