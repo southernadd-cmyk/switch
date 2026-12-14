@@ -21,6 +21,12 @@ try{
    await page.evaluate(()=>document.fonts.ready);
    await page.waitForTimeout(3500);
    // Navigate using the real game's public controls, in a disposable browser context.
+   if(game.id==='taxi'){
+    await page.locator('#menuList').getByRole('button',{name:/Relaxed shift/i}).first().click({timeout:30000});
+    await page.locator('#menuList button').first().click({timeout:30000});
+    await page.waitForFunction(()=>typeof mode!=='undefined'&&mode==='play'&&modeKey==='shift'&&!car.moving&&!menuOpen(),null,{timeout:30000});
+    console.log('Switch Cab preview: actual Relaxed shift gameplay');
+   }
    if(game.id==='office'){
     for(const id of ['new','skip','start'])await page.locator('[data-choice="'+id+'"]').click({timeout:15000});
     await page.locator('[data-choice]').first().waitFor({state:'visible'});

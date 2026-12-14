@@ -19,7 +19,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();
 try{
- for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[1024,768],[768,1024],[390,844]]){
+ for(const [width,height] of [[1920,1080],[1753,772],[1366,768],[1280,720],[1024,768],[768,1024],[390,844]]){
   const page=await browser.newPage({viewport:{width,height}});
   try{
    await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false})));
@@ -28,14 +28,15 @@ try{
    await page.evaluate(()=>document.fonts.ready);
    const result=await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
-    await document.fonts.load('24px Silkscreen');await document.fonts.load('24px Yanone');
+    await document.fonts.load('24px Silkscreen');await document.fonts.load('24px Yanone');await document.fonts.load('24px Chewy');await document.fonts.load('24px Sniglet');await document.fonts.load('800 24px Sniglet');
     const rect=e=>e.getBoundingClientRect();
     const tiles=[...document.querySelectorAll('#menu button')].map(b=>{
-     const r=rect(b);return {label:b.innerText,fit:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&(innerWidth<=600||r.bottom<=innerHeight+1),labels:[...b.querySelectorAll('strong,small')].every(e=>rect(e).bottom<=r.bottom+1&&rect(e).right<=r.right+1&&e.scrollWidth<=e.clientWidth+1)};
+     const r=rect(b),parent=rect(b.closest('.comic-feature,.comic-gallery,.comic-navigation'));return {label:b.innerText,fit:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&(innerWidth<=600||r.bottom<=innerHeight+1)&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1&&r.left>=parent.left-1&&r.right<=parent.right+1,labels:[...b.querySelectorAll('strong,small,.symbol')].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const t=rect(e);return t.top>=r.top-1&&t.left>=r.left-1&&t.bottom<=r.bottom+1&&t.right<=r.right+1&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1})};
     });
     return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,5);assert.ok(await page.locator('.comic-feature').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Silkscreen')&&result.fonts.includes('Yanone'),JSON.stringify(result));
+   assert.equal(result.images,5);assert.ok(await page.locator('.comic-feature').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Silkscreen')&&result.fonts.includes('Yanone')&&result.fonts.includes('Chewy')&&result.fonts.includes('Sniglet'),JSON.stringify(result));
+   await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
@@ -87,7 +88,7 @@ try{
    await page.screenshot({path:output+'/profiles-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
    for(const game of games){
-    await page.locator('#menu button').filter({has:page.locator('strong',{hasText:game.title})}).click();
+    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:game.title})}).click();
     assert.equal(await page.locator('#info-title').innerText(),game.title);
     assert.match(await page.locator('#info-content').innerText(),/Controls:/);
     assert.equal(await page.locator('#player').isVisible(),false);
@@ -98,7 +99,7 @@ try{
     if(game.id==='office')await page.screenshot({path:output+'/info-'+width+'x'+height+'.png',fullPage:true});
     await page.locator('#info-controls button').filter({hasText:'Back to games'}).click();
    }
-   await page.locator('#menu button').filter({has:page.locator('strong',{hasText:'The Office'})}).click();
+   await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:'The Office'})}).click();
    await page.locator('#info-controls button').filter({hasText:'Play The Office'}).click();
    assert.ok(await page.locator('#player').isVisible());
    await page.locator('#back').click();
