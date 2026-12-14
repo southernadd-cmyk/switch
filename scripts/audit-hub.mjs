@@ -36,6 +36,7 @@ try{
     return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
    assert.equal(result.images,5);assert.ok(await page.locator('.comic-feature').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Silkscreen')&&result.fonts.includes('Yanone')&&result.fonts.includes('Chewy')&&result.fonts.includes('Sniglet'),JSON.stringify(result));
+   await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);

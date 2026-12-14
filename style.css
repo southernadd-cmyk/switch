@@ -160,3 +160,11 @@ body{font-family:Sniglet,system-ui,sans-serif;font-size:clamp(16px,min(1.7vw,3vh
 :root[data-large-text=true] #menu .comic-game strong{font-size:clamp(15px,min(1.9vw,3vh),28px)}
 @media(max-width:1000px) and (min-width:601px){#menu .comic-game strong{font-size:clamp(12px,1.65vw,19px)}#menu .comic-navigation .game strong{font-size:clamp(12px,1.5vw,18px)}}
 @media(max-width:600px){body{font-size:17px}#menu .comic-game strong,#menu .comic-navigation .game strong{font-size:15px}.feature-title{font-size:29px}.feature-description{font-size:12px}#menu .feature-play{font-size:14px;padding:5px 7px}.comic-tagline{display:none}:root[data-large-text=true] body{font-size:20px}}
+
+/* Chewy has tall glyph ascenders/descenders; provide actual line-box clearance. */
+#menu .comic-game strong,#menu .comic-navigation .game strong,#menu .feature-play strong{line-height:1.3;min-width:0;padding-block:2px}
+#menu .comic-navigation .symbol{line-height:1.35}
+#menu .comic-game strong{font-size:clamp(12px,min(1.55vw,2.55vh),23px)}
+#menu .comic-navigation .game strong{font-size:clamp(12px,min(1.45vw,2.4vh),21px)}
+@media(max-width:1000px) and (min-width:601px){#menu .comic-game strong,#menu .comic-navigation .game strong{font-size:clamp(12px,1.4vw,17px)}}
+@media(max-width:600px){#menu .comic-game strong,#menu .comic-navigation .game strong{font-size:14px}}
