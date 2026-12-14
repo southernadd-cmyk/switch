@@ -19,10 +19,19 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();
 try{
+ const fresh=await browser.newPage();
+ try{
+  await fresh.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  await fresh.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+  assert.equal(await fresh.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).autoScan),true);
+  await fresh.waitForFunction(()=>document.querySelector('#menu .comic-navigation button.scanned')!==null,null,{timeout:10000});
+  await fresh.keyboard.press('Space');
+  assert.match(await fresh.locator('#status').innerText(),/Scanning paused/);
+ }finally{await fresh.close()}
  for(const [width,height] of [[1920,1080],[1753,772],[1366,768],[1280,720],[1024,768],[768,1024],[390,844]]){
   const page=await browser.newPage({viewport:{width,height}});
   try{
-   await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false})));
+   await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false,autoScan:false})));
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
    await page.evaluate(()=>document.fonts.ready);
@@ -40,8 +49,12 @@ try{
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
+   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':b.classList.contains('feature-play')?'feature':'gallery')),['nav','nav','nav','feature','gallery','gallery','gallery','gallery','gallery']);
+   await page.keyboard.press('Tab');
+   assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
+   await page.locator('#menu .comic-navigation button').first().blur();
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
-   assert.match(await page.locator('#status').innerText(),/^The Office — Wrestling management/);
+   assert.match(await page.locator('#status').innerText(),/^Achievements — Optional private milestones/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#menu .feature-play').click();

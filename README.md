@@ -28,7 +28,7 @@ The launcher uses real game previews and a featured game, with a monitor-style i
 
 ## Player tools
 
-Front-page navigation includes Achievements, Accessibility settings and About, with Recently played appearing after a launch. Teachers and carers is available within Accessibility settings. Settings include switch calibration, a practice tutorial, profiles and advanced scan, speech and display preferences. Four local profile slots store preferences, recent games and optional milestones; they are not private accounts. Game saves are not separated by profile. Achievements are optional, private on the browser, and never assessment scores.
+Front-page navigation includes Achievements, Accessibility settings and About, with Recently played appearing after a launch. Teachers and carers is available within Accessibility settings. New installations default to automatic scanning at two-second intervals with speech enabled. Saved manual-scanning preferences remain unchanged. Navigation and Tab order start with the left menu, then featured play and the game gallery. Settings include switch calibration, a practice tutorial, profiles and advanced scan, speech and display preferences. Four local profile slots store preferences, recent games and optional milestones; they are not private accounts. Game saves are not separated by profile. Achievements are optional, private on the browser, and never assessment scores.
 
 ## Architecture and integration
 

@@ -30,7 +30,7 @@ function say(text,done=()=>{}){const id=++epoch; if(!prefs.ttsEnabled||!window.s
 function stop(){clearTimeout(timer);timer=null;epoch++;window.speechSynthesis?.cancel()}
 function schedule(){clearTimeout(timer);if(autoMode()&&!active&&!braked&&!parked)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
-function paint(){buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Enter to select · Space to brake':'Space to scan · Enter to select'}
+function paint(){buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?(prefs.spaceBrake||panel===tutorial?'Enter to select · Space to brake':'Enter to select'):'Space to scan · Enter to select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;say(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=label;b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
@@ -52,7 +52,7 @@ window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>upda
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
 function save(){persist();if(panel===calibration)renderCalibration();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settings,'Back to games',()=>show(menu))}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'On: automatic scanning. Off: Space to scan.');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settings,'Back to games',()=>show(menu))}
 function updateReport(){
  report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -205,6 +205,20 @@ function renderCatalogue(list){
  const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
  const page=cataloguePage(list,catalogueIndex,!!last);catalogueIndex=page.index;
  const el=(tag,cls,text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
+ const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');nav.append(el('h2','comic-heading','Navigation'),el('p','comic-home','⌂ Home'));menu.append(nav);
+ if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻');
+ button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
+ button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
+ button(nav,'About',openAbout,'Accessibility design and game information','ⓘ');
+ const feature=list.find(g=>g.id==='taxi'&&!g.unavailable)||list.find(g=>!g.unavailable);
+ const hero=el('section','comic-feature');hero.setAttribute('aria-label','Featured game');menu.append(hero);
+ if(feature){
+  hero.style.setProperty('--feature-image','url("'+new URL('previews/'+feature.id+'.webp',document.baseURI).href+'")');
+  hero.append(el('h2','comic-heading','Featured game'));
+  const copy=el('div','feature-copy');copy.append(el('span','feature-title',feature.title),el('p','feature-description',feature.id==='taxi'?'Pick up passengers and explore the city at your own pace.':feature.description));hero.append(copy);
+  const play=button(hero,'Play '+feature.title,()=>launch(feature));play.dataset.speech='Play '+feature.title;play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
+ }else hero.append(el('p','feature-title','Choose your next adventure'));
+
  const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
  const heading=el('h2','comic-heading','Browse games');gallery.append(heading);
  const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
@@ -221,19 +235,7 @@ function renderCatalogue(list){
  }
  if(page.pages>1)button(cards,'More games ('+(page.index+1)+'/'+page.pages+')',()=>{catalogueIndex=(page.index+1)%page.pages;renderCatalogue(list);reset()},'Next page of games','→').classList.add('comic-game','comic-more');
  else if(page.entries.length===5){const future=el('div','comic-future','More games coming soon!');future.setAttribute('aria-hidden','true');cards.append(future)}
- const feature=list.find(g=>g.id==='taxi'&&!g.unavailable)||list.find(g=>!g.unavailable);
- const hero=el('section','comic-feature');hero.setAttribute('aria-label','Featured game');menu.append(hero);
- if(feature){
-  hero.style.setProperty('--feature-image','url("'+new URL('previews/'+feature.id+'.webp',document.baseURI).href+'")');
-  hero.append(el('h2','comic-heading','Featured game'));
-  const copy=el('div','feature-copy');copy.append(el('span','feature-title',feature.title),el('p','feature-description',feature.id==='taxi'?'Pick up passengers and explore the city at your own pace.':feature.description));hero.append(copy);
-  const play=button(hero,'Play '+feature.title,()=>launch(feature));play.dataset.speech='Play '+feature.title;play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
- }else hero.append(el('p','feature-title','Choose your next adventure'));
- const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');nav.append(el('h2','comic-heading','Navigation'),el('p','comic-home','⌂ Home'));menu.append(nav);
- if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻');
- button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
- button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
- button(nav,'About',openAbout,'Accessibility design and game information','ⓘ');
+
 }
 
 renderCatalogue([]);

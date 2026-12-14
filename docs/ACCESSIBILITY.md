@@ -14,8 +14,8 @@ These games are designed around accessible choice-making, so players who use swi
 
 | Area | Requirement |
 |---|---|
-| Switch access | Support one-switch automatic scanning (Enter selects) and two-switch manual scanning (Space advances, Enter selects). Avoid mandatory mouse input, precise pointing, held presses, rapid combinations or simultaneous inputs for core play. |
-| Scan behaviour | Provide a neutral stop, clear scan focus, configurable interval and input filtering. Honour supported Space Brake, parking and speech-wait preferences. Restore meaningful focus after nested choices and on returning from games. |
+| Switch access | Default to one-switch automatic scanning (Enter selects) and two-switch manual scanning (Space advances, Enter selects). Avoid mandatory mouse input, precise pointing, held presses, rapid combinations or simultaneous inputs for core play. |
+| Scan behaviour | Follow the visual navigation order (menu, featured game, gallery), provide a neutral stop, clear scan focus, configurable interval and input filtering. Honour supported Space Brake, parking and speech-wait preferences. Restore meaningful focus after nested choices and on returning from games. |
 | Speech and information | Use concise spoken choice labels and repeatable information. Convey important board, encounter and game-state information without requiring colour recognition. Keep speech optional, with visible equivalents. |
 | Presentation | Prefer readable functional fonts, large targets, clear outlines, sufficient contrast and responsive layouts. Keep routine desktop play within one screen; paginate long content rather than hiding essential controls. Avoid flicker, distracting motion and decorative effects that reduce legibility. |
 | Pacing and decisions | Provide time to understand and choose. Prefer turn-based decisions or a relaxed alternative where timing is integral to the game. Explain consequences before irreversible actions. Avoid needless confirmation steps. |
