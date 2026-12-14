@@ -36,7 +36,7 @@ No game repositories changed during this initial audit.
 
 ## Arcade presentation
 
-Silkscreen and Yanone Kaffeesatz are SIL Open Font License fonts, downloaded from Google Fonts at build time with their license texts. The Pages build captures all five deployed games at 1280×720 using Chromium and stores real title-screen previews locally in the hub. The catalogue still fetches each game's manifest and launches the current deployment. The daily or manually requested full build refreshes previews; ordinary hub changes reuse the last complete snapshot. Game updates do not require a hub build to play.
+The Pages build captures all five deployed games at 1280×720 using Chromium and stores real title-screen previews locally in the hub. The catalogue still fetches each game's manifest and launches the current deployment. The daily or manually requested full build refreshes previews; ordinary hub changes reuse the last complete snapshot. Game updates do not require a hub build to play.
 
 ## Adding a game (HUB13I)
 Publish a public, non-archived repository owned by southernadd-cmyk on GitHub Pages at /repository-name/, with a valid hub.config.json at that root and hubs.switch set to true. Use a unique stable ID and same-root launch/art paths. The hub discovers new games on its daily Pages build or manual workflow dispatch, then fetches each registered live manifest at runtime. Existing five entries retain their established paths, including The Office's nested path. Opting out removes a game on the next catalogue load; existing personal progress is retained. New titles use manifest artwork until a dedicated preview is supplied. Larger catalogues show three games per page, with a wrapping More games control plus recent/settings tiles. Benny's catalogue is independent.
@@ -49,7 +49,7 @@ Comic-book visual treatment, live screenshot gallery, featured game quick launch
 
 HUB14C: corrected vertically clipped launcher cards, horizontal navigation icons, height-aware comic typography, actual Relaxed shift preview, and stricter ancestor clipping audit at 1753 × 772 alongside existing sizes. Full game descriptions remain spoken and available in game information rather than squeezed into small cards.
 
-Comic typography uses Chewy (Apache 2.0) and Sniglet (SIL OFL), obtained from their corresponding Google Fonts repository directories at build time; license texts ship alongside the local font assets. Chewy is used for display titles and Sniglet for readable supporting text.
+Typography uses Sniglet (display titles) and Atkinson Hyperlegible (interface and supporting text), both SIL Open Font License families, with local copies downloaded from Google Fonts and their license texts included.
 
 ## HUB14D — Fast deployment
 The Publish hub workflow has two paths:
