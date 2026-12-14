@@ -48,3 +48,5 @@ Accessibility settings → Teachers and carers contains paged switch setup, sess
 Comic-book visual treatment, live screenshot gallery, featured game quick launch, direct teacher/carer navigation and About panel. The scan order remains gallery first, followed by featured play and navigation; Space scans and Enter selects. The existing high-contrast setting removes the decorative background. Future game placeholder is noninteractive. The current concept is interpreted using actual game previews, not a flattened screenshot of the mockup.
 
 HUB14C: corrected vertically clipped launcher cards, horizontal navigation icons, height-aware comic typography, actual Relaxed shift preview, and stricter ancestor clipping audit at 1753 × 772 alongside existing sizes. Full game descriptions remain spoken and available in game information rather than squeezed into small cards.
+
+Comic typography uses Chewy (Apache 2.0) and Sniglet (SIL OFL), obtained from their corresponding Google Fonts repository directories at build time; license texts ship alongside the local font assets. Chewy is used for display titles and Sniglet for readable supporting text.

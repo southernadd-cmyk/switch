@@ -8,4 +8,10 @@ curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/silk
 curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/OFL.txt' -o site/fonts/Silkscreen-OFL.txt
 curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/YanoneKaffeesatz%5Bwght%5D.ttf' -o site/fonts/YanoneKaffeesatz.ttf
 curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/OFL.txt' -o site/fonts/Yanone-OFL.txt
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/apache/chewy/Chewy-Regular.ttf' -o site/fonts/Chewy-Regular.ttf
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/apache/chewy/LICENSE.txt' -o site/fonts/Chewy-LICENSE.txt
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/sniglet/Sniglet-Regular.ttf' -o site/fonts/Sniglet-Regular.ttf
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/sniglet/Sniglet-ExtraBold.ttf' -o site/fonts/Sniglet-ExtraBold.ttf
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/sniglet/OFL.txt' -o site/fonts/Sniglet-OFL.txt
+for f in fonts/Chewy-Regular.ttf fonts/Chewy-LICENSE.txt fonts/Sniglet-Regular.ttf fonts/Sniglet-ExtraBold.ttf fonts/Sniglet-OFL.txt; do test -s "site/$f"; done
 for f in favicon.png apple-touch-icon.png social-preview.png fonts/Silkscreen-Regular.ttf fonts/YanoneKaffeesatz.ttf; do test -s "site/$f"; done

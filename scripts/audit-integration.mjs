@@ -38,7 +38,7 @@ try{
    assert.ok(entry,game.id+' not opted in');
    await page.addInitScript(()=>{if(window===window.top)localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,scanInterval:3000,inputSensitivity:100,spaceBrake:true}))});
    await page.goto(origin+'/switch/');
-   await page.locator('#menu button').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
+   await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
    const child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
    assert.ok(child,game.id+' iframe missing');
@@ -112,7 +112,7 @@ try{
    await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
-   await page.locator('#menu button').filter({has:page.locator('strong',{hasText:entry.title})}).first().click();
+   await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click();
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
    await child.waitForURL(url=>url.origin===origin&&url.pathname.startsWith(entry.path),{timeout:30000});
    assert.deepEqual(await stateRequest(),[],game.id+' awards leaked across profiles');
@@ -122,7 +122,7 @@ try{
    assert.equal((await awards())[0].length,expected);
    if(!first.progress||first.progress.target===1)assert.ok((await awards())[1].includes(game.id+':'+first.id));
    await page.reload();
-   await page.locator('#menu button').filter({has:page.locator('strong',{hasText:entry.title})}).first().waitFor();
+   await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().waitFor();
    assert.equal((await awards())[0].length,expected);
    assert.deepEqual((await awards()).slice(2),[[],[]]);
    console.log('PASS '+game.id+' achievement UI, profile isolation and reload');
