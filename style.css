@@ -45,3 +45,5 @@ small{font-size:.75em;line-height:1.1;color:#dce7ed}
 @media(max-width:600px){#advanced-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(65px,1fr)}:root[data-large-text=true] body{font-size:24px}}
 
 #tutorial{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}#tutorial-progress{color:var(--accent);margin-bottom:6px;font-weight:700}#tutorial-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px}#tutorial-controls .game{text-align:center;align-items:center}@media(max-width:600px){#tutorial-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(72px,1fr)}}
+
+#achievements{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}#achievement-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}#achievement-controls .game{text-align:center;align-items:center;overflow-wrap:anywhere}@media(max-width:600px){#achievement-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(70px,1fr)}}

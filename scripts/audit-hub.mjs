@@ -132,6 +132,18 @@ try{
    assert.equal(await page.evaluate(()=>localStorage.getItem('switch-hub-v1')),saved);
    await page.screenshot({path:output+'/tutorial-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#tutorial-controls button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Personal achievements'}).click();
+   assert.match(await page.locator('#achievement-controls').innerText(),/First adventure — Earned/);
+   await page.locator('#achievement-controls button').filter({hasText:'More milestones'}).click();
+   assert.match(await page.locator('#achievement-controls').innerText(),/Two-switch learner — Earned/);
+   await page.screenshot({path:output+'/achievements-'+width+'x'+height+'.png',fullPage:true});
+   await page.locator('#achievement-controls button').filter({hasText:'Hide milestones'}).click();
+   assert.equal(await page.locator('#achievement-controls button').count(),2);
+   await page.locator('#achievement-controls button').filter({hasText:'Show milestones'}).click();
+   assert.match(await page.locator('#achievement-controls').innerText(),/First adventure — Earned/);
+   await page.locator('#achievement-controls button').filter({hasText:'Back to settings'}).click();
+   console.log('PASS achievements '+width+'x'+height);
    console.log('PASS tutorial '+width+'x'+height);
    console.log('PASS advanced accessibility '+width+'x'+height);
    console.log('PASS recent games '+width+'x'+height);
