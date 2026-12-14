@@ -35,7 +35,7 @@ try{
   try{
    await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false,autoScan:false})));
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===10);
    await page.evaluate(()=>document.fonts.ready);
    const logo=page.locator('header img.brand-icon');assert.equal(await logo.getAttribute('src'),'favicon.svg');assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
@@ -51,14 +51,14 @@ try{
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
-   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':b.classList.contains('feature-play')?'feature':'gallery')),['nav','nav','nav','feature','gallery','gallery','gallery','gallery','gallery']);
+   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':b.classList.contains('feature-play')?'feature':'gallery')),['nav','nav','nav','nav','feature','gallery','gallery','gallery','gallery','gallery']);
    await page.keyboard.press('Tab');
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
    assert.equal(await page.locator('#switch-mode').innerText(),'Two switch mode');
    assert.equal(await page.locator('#hint').innerText(),'Button 1: Next · Button 2: Select');
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
-   assert.match(await page.locator('#status').innerText(),/^Achievements — Optional private milestones/);
+   assert.match(await page.locator('#status').innerText(),/^Select profile — Choose your player/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#menu .feature-play').click();
