@@ -7,13 +7,10 @@ const browser=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftsh
 let failures=0;
 try{
  for(const game of games){
+  if(game.id==='deadsignal')continue; // User-supplied preview is built separately.
   const page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1});
   try{
    if(game.id==='office')await page.addInitScript(()=>localStorage.setItem('narbe-voice-settings',JSON.stringify({ttsEnabled:false})));
-   if(game.id==='deadsignal')await page.addInitScript(()=>{
-    localStorage.setItem('deadsignal.settings.v1',JSON.stringify({version:1,firstLaunchDone:true,inputMode:'two',debounceMs:0,scanIntervalMs:500,firstDwellMs:500,graphicsEnabled:true}));
-    localStorage.setItem('narbe-voice-settings',JSON.stringify({ttsEnabled:false}));
-   });
    const url=new URL(game.path,'https://southernadd-cmyk.github.io');
    const response=await page.goto(url.href,{waitUntil:'domcontentloaded',timeout:60000});
    if(!response?.ok())throw Error('HTTP '+response?.status());
@@ -25,20 +22,6 @@ try{
     for(const id of ['new','skip','start'])await page.locator('[data-choice="'+id+'"]').click({timeout:15000});
     await page.locator('[data-choice]').first().waitFor({state:'visible'});
     if((await page.locator('body').innerText()).includes('Speech could not finish'))throw Error('Office speech error remains visible');
-   }
-   if(game.id==='deadsignal'){
-    for(const id of ['title-new','launch-mode','launch-m-slice','launch-start','opening-skip']){
-     const target=page.locator('[data-id="'+id+'"]');
-     await target.waitFor({state:'visible',timeout:15000});
-     let selected=false;
-     for(let i=0;i<40;i++){
-      if(await target.evaluate(e=>e.classList.contains('is-scan-focus'))){await page.keyboard.press('Enter');selected=true;break;}
-      await page.keyboard.press('Space');await page.waitForTimeout(60);
-     }
-     if(!selected)throw Error('Cannot reach '+id);
-    }
-    await page.locator('#layout[data-screen="game-bridge"]').waitFor({state:'visible',timeout:15000});
-    await page.locator('#scene-zone canvas').first().waitFor({state:'visible',timeout:15000});
    }
    await page.waitForTimeout(1000);
    // Browser screenshots of actual deployed games, not generated artwork.
