@@ -108,7 +108,7 @@ export const supportGuides=[
  {id:'trouble',title:'Troubleshooting',pages:[
  'If a switch does not respond, test it in calibration. Check whether it sends Space or Enter, and whether the selected scan mode matches the device.',
  'If scanning is too quick or slow, change the scan interval. If speech overlaps scanning, try Wait for speech. Check sound and speech preferences separately.',
- 'If a game does not load, return to the hub and retry when connected. Game options may differ. The hub cannot guarantee that every external game supports every preference.' ]},
+ 'If a game does not load, return to the hub and retry when connected. Game options may differ. Not every game supports every display preference. Check its own accessibility settings if needed.' ]},
  {id:'privacy',title:'Privacy and shared devices',pages:[
  'The four player slots store hub preferences, recent games and milestones on this browser. They are not accounts, passwords or private access controls.',
  'Game saves are not separated by player slot. Check before starting a new battle or career on a shared device. Do not enter sensitive learner information.',

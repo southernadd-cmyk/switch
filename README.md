@@ -1,65 +1,48 @@
 # Switch Game Hub
 
-Independent browser-based switch-accessible game catalogue, inspired by [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Not affiliated with NarbeHouse. Upstream is MIT licensed; retain its copyright and license in any reused code.
+A browser-based collection of switch-accessible games designed for meaningful play through simple, consistent choice-making. Players can choose a game, adjust access preferences, practise using switches and explore personal achievements.
 
-## HUB01 — initial architecture audit
+## Accessibility design
 
-The upstream Electron hub loads a remote games manifest and embeds live games. Its protocol includes `narbe-scan-settings-request`, `narbe-scan-settings-changed`, `narbe-voice-settings-request`, and `focusBackButton` / `closeApp` actions. This project targets GitHub Pages rather than Electron.
+These games are designed around accessible choice-making, so players who use switches or find conventional game controls difficult can enjoy meaningful play with greater independence.
 
-| Game | Repository | Candidate deployment | Audit evidence |
-|---|---|---|---|
-| The Office Switch Edition | wrestler | https://southernadd-cmyk.github.io/wrestler/switch/ | switch/app.js and switch/vendor/narbe-choice-voice.js; focusBackButton exit |
-| Switch Cab | taxi | https://southernadd-cmyk.github.io/taxi/ | js/hub-scan.js and browser-hub tests |
-| Dead Signal | deadsignal | https://southernadd-cmyk.github.io/deadsignal/ | hub-scanner.ts and hub preference tests |
-| Oh No, Pipes! | pipes | https://southernadd-cmyk.github.io/pipes/ | hub/scan-manager.js and communication-channel.js |
-| Merlin | merlin | https://southernadd-cmyk.github.io/merlin/ | shared/scan-manager.js and communication-channel.js |
+- One or two switches: automatic scanning or manual stepping, with clear selection feedback.
+- Adjustable scan speed, input filtering, speech and options to pause or repeat information.
+- Large, readable controls and clear focus indicators; important information is not intended to rely on colour alone.
+- Choice-based play reduces demands for precise aiming, rapid presses and complex button combinations.
+- Practice, relaxed play or turn-based decisions where appropriate; optional achievements without competitive pressure.
 
-Deployment URLs are candidates pending live verification. Source inspection is not end-to-end certification. Office and Dead Signal vendor code checks same-origin peers; this may permit the new hub on the same GitHub Pages origin but cannot establish cross-origin Benny compatibility. Audit full request/response paths, including trusted origins and source validation, before modifying games. GitHub Pages project paths share an origin; avoid localStorage collisions and do not treat path boundaries as security isolation.
+The five original games share a design approach and a preference bridge. Individual games have different mechanics and may expose different display or pacing options. This is an accessibility design commitment, not a claim of independent WCAG certification or universal device compatibility. See [Accessibility design and verification](docs/ACCESSIBILITY.md) for the shared requirements, game-specific considerations, verification checklist and limitations.
 
-## Planned contract
+## Games
 
-Each game's deployed `hub.config.json` will declare schema version, stable ID, title, description, launch path, artwork, release version, and opt-in hub IDs (`switch`, `benny`), with standalone support. The hub will fetch only registered manifest URLs; validate schemas, paths and origins, fail gracefully, and launch the deployed game directly. Benny's listing remains under Benny's control; a manifest flag cannot change his catalogue without his cooperation. Do not duplicate game code or require hub redeployment for game releases.
+| Game | Deployment path | Play style |
+|---|---|---|
+| The Office | /wrestler/switch/ | Wrestling management and match decisions |
+| Switch Cab | /taxi/ | Route choices and passenger journeys |
+| Dead Signal | /deadsignal/ | Story, exploration and tactical decisions |
+| Oh No, Pipes! | /pipes/ | Turn-based spatial puzzles |
+| Merlin | /merlin/ | Turn-based wizard strategy |
 
-Use existing Narbe message names where verified. Validate message source against the active iframe and expected origin; no arbitrary return URLs or Electron IPC. Central preferences must be inherited without losing standalone defaults. Test blank stops, parking, Space Brake, speech wait, focus restoration, both switch modes, and physical switch input. Suspend parent scanning while game owns focus. No scrolling in normal game selection.
+The launcher uses real game previews and a featured game, with a monitor-style interface. Atkinson Hyperlegible is used for functional text and Bitcount Grid Double for display headings; both are SIL Open Font License fonts. High-contrast and large-text modes prioritise readability.
 
-## Stages
+## Player tools
 
-- HUB01: complete protocol and live deployment audit; this initial source inventory is recorded.
-- HUB02: browser shell, independent branding, catalogue, scan and speech settings, CI.
-- HUB03: versioned manifest schema and runtime registry.
-- HUB04: protocol bridge and integration tests.
-- HUB05: Switch Cab pilot.
-- HUB06: remaining four games.
-- HUB07–10: live update tests, visual polish, accessibility regressions, public deployment and documentation.
+Front-page navigation includes Achievements, Teachers and carers, Accessibility settings and About, with Recently played appearing after a launch. Settings include switch calibration, a practice tutorial, profiles and advanced scan, speech and display preferences. Four local profile slots store preferences, recent games and optional milestones; they are not private accounts. Game saves are not separated by profile. Achievements are optional, private on the browser, and never assessment scores.
 
-No game repositories changed during this initial audit.
+## Architecture and integration
 
-## Arcade presentation
+The hub loads validated live game manifests and launches the deployed games in a same-origin iframe. It passes scan and speech preferences and accepts validated messages only from the active frame at the expected origin. Same-origin games are trusted code, not isolated security principals. Parent scanning stops while a game owns focus. The game can request a return to the launcher. Existing compatibility identifiers in the protocol are retained to avoid breaking game integrations.
 
-The Pages build captures all five deployed games at 1280×720 using Chromium and stores real title-screen previews locally in the hub. The catalogue still fetches each game's manifest and launches the current deployment. The daily or manually requested full build refreshes previews; ordinary hub changes reuse the last complete snapshot. Game updates do not require a hub build to play.
+- [Manifest format](docs/MANIFEST.md)
+- [Preference bridge](docs/PROTOCOL.md)
+- [Game achievements](docs/game-achievements.md)
+- [Accessibility design](docs/ACCESSIBILITY.md)
 
-## Adding a game (HUB13I)
-Publish a public, non-archived repository owned by southernadd-cmyk on GitHub Pages at /repository-name/, with a valid hub.config.json at that root and hubs.switch set to true. Use a unique stable ID and same-root launch/art paths. The hub discovers new games on its daily Pages build or manual workflow dispatch, then fetches each registered live manifest at runtime. Existing five entries retain their established paths, including The Office's nested path. Opting out removes a game on the next catalogue load; existing personal progress is retained. New titles use manifest artwork until a dedicated preview is supplied. Larger catalogues show three games per page, with a wrapping More games control plus recent/settings tiles. Benny's catalogue is independent.
+For a new game, publish a valid hub.config.json at the root of its deployed repository, set hubs.switch to true, and use stable IDs and paths confined to that game. The daily or manually requested catalogue discovery identifies eligible public repositories owned by the project owner; the five original entries retain their registered paths. New games can use their manifest artwork until a dedicated preview is available. Larger catalogues paginate. Preserve required copyright and licence notices in reused code.
 
-## HUB14 — Teachers and carers
-Accessibility settings → Teachers and carers contains paged switch setup, session planning, troubleshooting and shared-device privacy guidance. Read-only local player summaries show current scan and speech preferences, recent launches and optional milestone counts. Hidden milestones stay hidden. The area does not collect names, send reports, separate game saves, or assess learner ability. All controls use the hub scanner and repeat speech.
+## Deployment and verification
 
-## HUB14B — Comic arcade
-Comic-book visual treatment, live screenshot gallery, featured game quick launch, direct teacher/carer navigation and About panel. The scan order remains gallery first, followed by featured play and navigation; Space scans and Enter selects. The existing high-contrast setting removes the decorative background. Future game placeholder is noninteractive. The current concept is interpreted using actual game previews, not a flattened screenshot of the mockup.
+Routine pushes publish using independent cached branding and game-preview assets. HTML/CSS changes reuse both; branding changes regenerate only branding, and capture/discovery recipe changes or missing preview caches require a full refresh. The scheduled or manually requested full Pages build refreshes discovery and live screenshots, validates assets and runs the hub browser audit. Main pushes run syntax and unit checks; significant PRs and scheduled/manual CI run full browser and live integration checks. A cold cache may require a full rebuild.
 
-HUB14C: corrected vertically clipped launcher cards, horizontal navigation icons, height-aware comic typography, actual Relaxed shift preview, and stricter ancestor clipping audit at 1753 × 772 alongside existing sizes. Full game descriptions remain spoken and available in game information rather than squeezed into small cards.
-
-Typography uses Sniglet (display titles) and Atkinson Hyperlegible (interface and supporting text), both SIL Open Font License families, with local copies downloaded from Google Fonts and their license texts included.
-
-## HUB14D — Fast deployment
-The Publish hub workflow has two paths:
-- Push to main: restore a complete asset snapshot and publish current hub source without scanning repositories, downloading fonts, launching Chromium, or taking screenshots. Unit/syntax checks and asset validation still run. The separate Hub checks workflow continues the browser and integration tests.
-- Daily 04:17 UTC or manual dispatch with Refresh catalogue, game screenshots and branding checked: run the original discovery, branding, live screenshots, browser audit and Pages publish pipeline. Untick the manual option for fast deployment.
-- No valid snapshot (first build, eviction, new asset recipe, or missing/invalid file): automatically run the full path. Only a complete, validated and browser-audited full build saves a new snapshot. Cache keys include the asset recipes and unique build identity; hub code/CSS edits do not change the asset key. Scheduled refreshes replace the latest compatible snapshot. Game manifests and launched games remain live at runtime; only the discovery index and screenshots are reused.
-- PR checks reuse the snapshot when available but still run browser and live integration audits. Cache misses rebuild preview assets for CI without publishing or writing the main deployment cache. All five preview files and font/license files are required.
-- One Pages workflow and concurrency group prevent simultaneous publishes. An active full refresh is not cancelled by a routine push. No secrets or game saves are cached.
-
-HUB14E: the owner-supplied blue circular universal accessibility emblem is recreated as a scalable vector for the header, favicon, Apple touch icon and social preview. The masthead no longer uses a star placeholder.
-
-### Independent fast publishing (v2)
-Routine HTML/CSS/branding changes run only syntax and unit checks on PRs; main pushes run those checks and publish independently. Branding cache keys are based only on the branding inputs. Preview/catalogue cache keys are based only on capture/discovery inputs and their validator; ordinary hub and logo edits reuse them. A scheduled or manually requested full refresh, preview source change, or missing/invalid preview cache triggers live capture. The existing validated v1 snapshot can seed both caches during migration. Logic-changing PRs and scheduled/manual CI retain full browser and live integration audits. CI uses a fixed built-in catalogue fixture for repeatable integration tests. A cold cache may still need one full refresh.
+Run npm run check and npm test for local syntax and unit checks. Browser audits exercise navigation, scan preferences, profiles, achievements, support pages and live protocol integration. Physical device testing and manual visual/accessibility checks remain necessary; synthetic integration events do not establish that every game milestone or accessibility scenario has been played through.

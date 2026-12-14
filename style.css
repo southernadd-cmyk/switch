@@ -118,3 +118,11 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 
 /* Six navigation stops can fit even after a recent game appears. */
 @media(min-width:601px) and (max-height:650px){.comic-navigation{gap:5px;padding:6px}.comic-navigation .comic-home{padding:3px 6px}#menu .comic-navigation .game{padding:3px 6px;gap:5px}}
+
+/* About uses semantic paragraph/list content, with compact controls and no decorative motion. */
+.about-accessibility #support-text{font-size:clamp(15px,min(1.45vw,2.55vh),23px);line-height:1.25}
+.about-accessibility #support-text ul{margin:.4em 0 0;padding-inline-start:1.4em;display:grid;gap:.22em}
+.about-accessibility #support-controls{flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr));min-height:64px}
+.about-accessibility #support-controls .game{min-height:48px}
+:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(17px,min(1.7vw,2.9vh),26px)}
+@media(max-height:550px) and (min-width:601px){.about-accessibility #support-text{font-size:clamp(14px,2.8vh,18px)}.about-accessibility #support-controls{min-height:48px}.about-accessibility #support-text ul{gap:.1em}}

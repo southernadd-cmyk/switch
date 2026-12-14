@@ -234,7 +234,7 @@ function renderCatalogue(list){
  button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
  button(nav,'Teachers and carers',openSupport,'Practical guidance and local summaries','★');
  button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
- button(nav,'About',()=>{supportView('About Switch Game Hub','Free accessible browser games. Use one or two switches, choose your own pace, and play for fun. Independent of Benny’s Accessibility Hub.');button(supportControls,'Read information',()=>{stop();say(supportText.textContent,schedule)});button(supportControls,'Back to games',()=>show(menu));show(supportPanel)},'About the arcade','ⓘ');
+ button(nav,'About',openAbout,'Accessibility design and game information','ⓘ');
 }
 
 renderCatalogue([]);
@@ -250,6 +250,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else
 reset();
 function supportView(title,text){
  supportTitle.textContent=title;supportText.textContent=text;supportControls.replaceChildren();
+ supportPanel.classList.remove('about-accessibility');
+}
+function openAbout(){
+ const intro="These games are designed around accessible choice-making, so players who use switches or find conventional game controls difficult can enjoy meaningful play with greater independence.";
+ const points=["One or two switches: automatic scanning or manual stepping, with clear selection feedback.","Adjustable scan speed, input filtering, speech and options to pause or repeat information.","Large, readable controls and clear focus indicators; important information is not intended to rely on colour alone.","Choice-based play reduces demands for precise aiming, rapid presses and complex button combinations.","Practice, relaxed play or turn-based decisions where appropriate; optional achievements without competitive pressure."];
+ supportView('About Switch Game Hub','');
+ supportPanel.classList.add('about-accessibility');
+ const paragraph=document.createElement('p');paragraph.textContent=intro;
+ const list=document.createElement('ul');
+ for(const point of points){const item=document.createElement('li');item.textContent=point;list.append(item)}
+ supportText.replaceChildren(paragraph,list);
+ button(supportControls,'Read information',()=>{stop();say([intro,...points].join(' '),schedule)});
+ button(supportControls,'Back to games',()=>show(menu));
+ show(supportPanel);
 }
 function openSupport(){
  supportView('Teachers and carers','Support independent play. Choose guidance or view a local player summary.');
