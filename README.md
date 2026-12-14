@@ -40,3 +40,6 @@ Silkscreen and Yanone Kaffeesatz are SIL Open Font License fonts, downloaded fro
 
 ## Adding a game (HUB13I)
 Publish a public, non-archived repository owned by southernadd-cmyk on GitHub Pages at /repository-name/, with a valid hub.config.json at that root and hubs.switch set to true. Use a unique stable ID and same-root launch/art paths. The hub discovers new games on its daily Pages build or manual workflow dispatch, then fetches each registered live manifest at runtime. Existing five entries retain their established paths, including The Office's nested path. Opting out removes a game on the next catalogue load; existing personal progress is retained. New titles use manifest artwork until a dedicated preview is supplied. Larger catalogues show three games per page, with a wrapping More games control plus recent/settings tiles. Benny's catalogue is independent.
+
+## HUB14 — Teachers and carers
+Accessibility settings → Teachers and carers contains paged switch setup, session planning, troubleshooting and shared-device privacy guidance. Read-only local player summaries show current scan and speech preferences, recent launches and optional milestone counts. Hidden milestones stay hidden. The area does not collect names, send reports, separate game saves, or assess learner ability. All controls use the hub scanner and repeat speech.

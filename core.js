@@ -95,3 +95,27 @@ export function recordGameProgress(raw,player,game,event,id){
  if(!values.includes(id)&&values.length<1000)state[player][key]=[...values,id];
  return state;
 }
+
+export const supportGuides=[
+ {id:'setup',title:'Set up switches',pages:[
+ 'Select the correct player profile first. Connect the switches and use Test and calibrate switches to check input. Two-switch mode uses Space to scan and Enter to select.',
+ 'For one switch, enable automatic scanning and use Enter to select. Choose a comfortable scan interval. Space Brake is optional when a second switch is available.',
+ 'Allow time for the blank scan stop and speech. Adjust input filtering if a single press registers twice. Ask the player which settings work best.' ]},
+ {id:'session',title:'Plan a play session',pages:[
+ 'Ask the player what they would like to play. Start with Getting started or a short practice session if they want to learn the controls.',
+ 'Switch Cab in Relaxed mode offers untimed route decisions without police or rival pressure. Oh No, Pipes! offers turn-based spatial puzzles. The other games offer longer strategic or story sessions.',
+ 'Offer breaks and repeat information when requested. Let the player make their own choices. Progress and achievements are optional, not assessment scores.' ]},
+ {id:'trouble',title:'Troubleshooting',pages:[
+ 'If a switch does not respond, test it in calibration. Check whether it sends Space or Enter, and whether the selected scan mode matches the device.',
+ 'If scanning is too quick or slow, change the scan interval. If speech overlaps scanning, try Wait for speech. Check sound and speech preferences separately.',
+ 'If a game does not load, return to the hub and retry when connected. Game options may differ. The hub cannot guarantee that every external game supports every preference.' ]},
+ {id:'privacy',title:'Privacy and shared devices',pages:[
+ 'The four player slots store hub preferences, recent games and milestones on this browser. They are not accounts, passwords or private access controls.',
+ 'Game saves are not separated by player slot. Check before starting a new battle or career on a shared device. Do not enter sensitive learner information.',
+ 'Summaries show launches and optional milestones, not ability, engagement, time played or clinical progress. Nothing in this area uploads a learner report.' ]}
+];
+export function supportSummary(index,profiles,history,achievements,awards,catalogue){
+ const slot=profiles.slots[index];if(!slot)return null;
+ const p=achievements[index],visible=p?.visible!==false;
+ return {title:'Player '+(index+1),mode:slot.autoScan?'One switch':'Two switches',scan:slot.scanInterval/1000+' seconds',speech:slot.ttsEnabled?'On':'Off',recent:(history[index]??[]).map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)?.title).filter(Boolean),milestones:visible?earnedMilestones(p).length:null,gameAwards:visible?(awards[index]??[]).length:null,visible};
+}

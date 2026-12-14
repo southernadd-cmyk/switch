@@ -34,3 +34,15 @@ import {progressState,recordGameProgress} from '../core.js';
 test('match events counted once per profile and game',()=>{const g={id:'office',achievements:[{id:'ring-general',progress:{event:'match-complete',target:10}}]};let s=recordGameProgress(null,0,g,'match-complete','match1');s=recordGameProgress(s,0,g,'match-complete','match1');s=recordGameProgress(s,1,g,'match-complete','match2');s=recordGameProgress(s,0,g,'unknown','match3');assert.deepEqual(s,[{'office:match-complete':['match1']},{'office:match-complete':['match2']},{},{}]);assert.deepEqual(progressState(s),s)});
 
 test('discovered games retain launch milestones and recent history across reload',()=>{const entries=[...games,{id:'new-game'}];const h=recordLaunch(null,0,'new-game',entries);assert.deepEqual(recentState(h,null)[0],['new-game']);assert.deepEqual(achievementEvent(null,0,'launch','new-game',entries)[0].played,['new-game']);assert.deepEqual(recordLaunch(h,0,'unknown',entries),h)});
+
+import {supportGuides,supportSummary} from '../core.js';
+test('support summaries preserve player visibility and do not mix slots',()=>{
+ const profiles={slots:[defaultsForTest(),defaultsForTest(),null,null]};
+ const a=achievementState([{played:['office'],visible:false},{played:['taxi']}]);
+ const h=[['office'],['taxi'],[],[]],awards=[['office:first-bell'],['taxi:first-fare'],[],[]];
+ const first=supportSummary(0,profiles,h,a,awards,games),second=supportSummary(1,profiles,h,a,awards,games);
+ assert.equal(first.gameAwards,null);assert.equal(first.milestones,null);assert.deepEqual(first.recent,['The Office']);
+ assert.equal(second.gameAwards,1);assert.deepEqual(second.recent,['Switch Cab']);assert.equal(supportSummary(2,profiles,h,a,awards,games),null);
+ assert.equal(supportGuides.length,4);assert.ok(supportGuides.every(g=>g.pages.length===3));
+});
+function defaultsForTest(){return preferences({})}
