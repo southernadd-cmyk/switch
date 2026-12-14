@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {defaults} from '../core.js';import {handleMessage,scanState,voiceState,messages} from '../protocol.js';
+const frame={},origin='https://southernadd-cmyk.github.io',event=data=>({source:frame,origin,data}),handle=data=>handleMessage(event(data),frame,origin,defaults);
+test('scan request uses upstream field names and indices',()=>{const r=handle({type:'narbe-scan-settings-request'}).reply;assert.equal(r.type,'narbe-scan-settings-changed');assert.equal(r.settings.scanSpeedIndex,1);assert.equal(r.settings.inputSensitivity,50);assert.equal(r.settings.spaceBrake,true)});
+test('voice request and initial push',()=>{assert.deepEqual(handle({type:'narbe-voice-settings-request'}).reply.settings,voiceState(defaults));assert.equal(messages(defaults).length,2)});
+test('both upstream exit actions close game',()=>{for(const action of ['closeApp','focusBackButton'])assert.equal(handle({action}).exit,true)});
+test('reject foreign frames and origins',()=>{for(const patch of [{source:{}},{origin:'https://evil.example'}])assert.equal(handleMessage({...event({action:'closeApp'}),...patch},frame,origin,defaults),null)});
+test('scan changes validate and cannot alter voice',()=>{const p=handle({type:'narbe-scan-settings-changed',settings:{scanSpeedIndex:3,spaceBrake:false,ttsEnabled:false}}).prefs;assert.equal(p.scanInterval,4000);assert.equal(p.spaceBrake,false);assert.equal(p.ttsEnabled,true)});
+test('voice changes cannot alter scan and reject malformed fields',()=>{const p=handle({type:'narbe-voice-settings-changed',settings:{ttsEnabled:false,rate:999,autoScan:true}}).prefs;assert.equal(p.ttsEnabled,false);assert.equal(p.rate,1);assert.equal(p.autoScan,false)});
+test('unknown messages ignored',()=>assert.equal(handle({type:'electronAPI:system:shutdown'}),null));
