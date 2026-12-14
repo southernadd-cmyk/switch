@@ -26,11 +26,10 @@ try{
     await page.locator('#menuList button').first().click({timeout:30000});
     await page.waitForFunction(()=>typeof mode!=='undefined'&&mode==='play'&&modeKey==='shift'&&!car.moving&&!menuOpen(),null,{timeout:30000});
     // Move away from the spawn junction using a real safe driving choice.
-    const road=await page.evaluate(()=>Scan.items.find(x=>x.id.startsWith('dir')&&!x.danger)?.id);
-    if(road){
+    const road=page.locator('#opts').getByRole('button',{name:/^Straight on(?:, GPS way)?$/i});
+    if(await road.count()===1){
      const before=await page.evaluate(()=>turnNo);
-     const label=await page.evaluate(id=>Scan.items.find(x=>x.id===id).label,road);
-     await page.locator('#opts').getByRole('button',{name:label,exact:true}).click({timeout:15000});
+     await road.click({timeout:15000});
      await page.waitForFunction(n=>!car.moving&&turnNo>n&&!menuOpen(),before,{timeout:30000});
     }
     // Promotional camera is confined to this disposable screenshot browser.
