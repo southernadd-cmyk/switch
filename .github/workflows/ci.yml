@@ -15,8 +15,30 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: bash scripts/install-preview-deps.sh
-      - run: bash scripts/build-branding.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore last complete asset snapshot
+        id: assets
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/fonts
+            site/previews
+            site/catalogue-index.json
+            site/favicon.png
+            site/apple-touch-icon.png
+            site/social-preview.png
+          key: hub-assets-v1-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh', 'scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-assets.mjs') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            hub-assets-v1-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh', 'scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-assets.mjs') }}-
+      - name: Verify branding or rebuild on cache miss
+        run: |
+          if ! node scripts/validate-assets.mjs site --branding-only; then
+            bash scripts/install-preview-deps.sh
+            bash scripts/build-branding.sh
+          fi
+          node scripts/validate-assets.mjs site --branding-only
 
   browser:
     runs-on: ubuntu-24.04
@@ -25,12 +47,46 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: bash scripts/install-preview-deps.sh
-      - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js favicon.svg site/ && bash scripts/build-branding.sh
+      - run: mkdir -p site && cp index.html style.css app.js core.js catalogue.js protocol.js favicon.svg site/
+      - name: Restore last complete asset snapshot
+        id: assets
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/fonts
+            site/previews
+            site/catalogue-index.json
+            site/favicon.png
+            site/apple-touch-icon.png
+            site/social-preview.png
+          key: hub-assets-v1-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh', 'scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-assets.mjs') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            hub-assets-v1-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh', 'scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-assets.mjs') }}-
+      - name: Choose preview source
+        id: mode
+        run: |
+          if node scripts/validate-assets.mjs site; then
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            rm -rf site/fonts site/previews site/catalogue-index.json site/favicon.png site/apple-touch-icon.png site/social-preview.png
+          fi
+      - name: Install image tools and branding on cache miss
+        if: steps.mode.outputs.full == 'true'
+        run: |
+          bash scripts/install-preview-deps.sh
+          bash scripts/build-branding.sh
+          echo '[]' > site/catalogue-index.json
       - run: npm install --no-save --package-lock=false playwright@1.56.1 && npx playwright install --with-deps chromium
-      - run: node scripts/capture-previews.mjs site/previews
-      - run: for f in site/previews/*.png; do convert "$f" -quality 86 "${f%.png}.webp"; done
-      - run: test -s site/previews/deadsignal.webp
+      - name: Capture previews on cache miss
+        if: steps.mode.outputs.full == 'true'
+        run: |
+          node scripts/capture-previews.mjs site/previews
+          for f in site/previews/*.png; do
+            convert "$f" -quality 86 "${f%.png}.webp"
+            rm "$f"
+          done
+      - run: node scripts/validate-assets.mjs site
       - run: node scripts/audit-hub.mjs
       - name: Verify live games inside built hub
         run: node scripts/audit-integration.mjs
