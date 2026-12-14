@@ -62,6 +62,8 @@ try{
    assert.match(await page.locator('#support-title').innerText(),/About Switch Game Hub/);
    assert.equal(await page.locator('#support-text p').count(),1);
    assert.equal(await page.locator('#support-text li').count(),5);
+   assert.equal(await page.locator('#support-text li strong').count(),5);
+   assert.ok(await page.locator('#support-text').evaluate(e=>parseFloat(getComputedStyle(e).lineHeight)/parseFloat(getComputedStyle(e).fontSize)>=1.34));
    assert.match(await page.locator('#support-text').innerText(),/automatic scanning/);
    assert.ok(await page.locator('#support-controls button').filter({hasText:'Read information'}).isVisible());
    if(width>600)assert.ok(await page.locator('#support-controls').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),'About controls must fit on screen');

@@ -258,9 +258,15 @@ function openAbout(){
  supportPanel.classList.add('about-accessibility');
  const paragraph=document.createElement('p');paragraph.textContent=intro;
  const list=document.createElement('ul');
- for(const point of points){const item=document.createElement('li');item.textContent=point;list.append(item)}
+ const labels=['One or two switches','Adjustable controls','Accessible presentation','Simplified interaction','Flexible pacing'];
+ for(const [i,point] of points.entries()){
+  const item=document.createElement('li'),label=document.createElement('strong');
+  label.textContent=labels[i]+': ';
+  item.append(label,document.createTextNode(i===0?point.replace(/^One or two switches: /,''):point));
+  list.append(item)
+ }
  supportText.replaceChildren(paragraph,list);
- button(supportControls,'Read information',()=>{stop();say([intro,...points].join(' '),schedule)});
+ button(supportControls,'Read information',()=>{stop();say([intro,...[...list.children].map(item=>item.textContent)].join(' '),schedule)});
  button(supportControls,'Back to games',()=>show(menu));
  show(supportPanel);
 }
