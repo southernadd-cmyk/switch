@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -16,6 +16,10 @@ const tutorial=document.querySelector('#tutorial'),tutorialControls=document.que
 let lesson=0,lessonMode=false;
 const autoMode=()=>panel===tutorial?lessonMode:prefs.autoScan;
 
+const achievementPanel=document.querySelector('#achievements'),achievementControls=document.querySelector('#achievement-controls'),achievementSummary=document.querySelector('#achievement-summary');
+let achievementPage=0;
+let achievements=achievementState(null,history);
+try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
@@ -45,13 +49,13 @@ window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>upda
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
 function save(){persist();if(panel===calibration)renderCalibration();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Back to games',()=>show(menu))}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Personal achievements',()=>{achievementPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones');button(settings,'Back to games',()=>show(menu))}
 function updateReport(){
  report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
 function renderCalibration(){
  calibrationControls.replaceChildren();updateReport();
- button(calibrationControls,'Practice target',()=>{practiceHits++;updateReport();say('Practice successful. '+practiceHits+' selections.',schedule)},'Select this target to practise.');
+ button(calibrationControls,'Practice target',()=>{practiceHits++;award('practice');updateReport();say('Practice successful. '+practiceHits+' selections.',schedule)},'Select this target to practise.');
  button(calibrationControls,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');
  button(calibrationControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()},'Adjust automatic scan speed');
  button(calibrationControls,'Input filter: '+prefs.inputSensitivity+' ms',()=>{const values=[50,100,200,300];prefs={...prefs,inputSensitivity:values[(values.indexOf(prefs.inputSensitivity)+1)%values.length]};save()},'Ignore rapid repeat presses');
@@ -64,8 +68,8 @@ function renderProfiles(){
  button(profileControls,'Back to settings',()=>{renderSettings();show(settings)});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g){infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
+function show(p){achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
+function launch(g){award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
 function showGameInfo(g){
@@ -111,7 +115,7 @@ function openTutorial(){
  lesson=0;lessonMode=prefs.autoScan;renderTutorial();show(tutorial);readLesson();
 }
 function readLesson(){stop();say(tutorialTitle.textContent+'. '+tutorialText.textContent,schedule)}
-function goLesson(n){lesson=n;lastInput={};renderTutorial();reset();readLesson()}
+function goLesson(n){if(n===4&&lesson===3)award(lessonMode?'tutorial-one':'tutorial-two');lesson=n;lastInput={};renderTutorial();reset();readLesson()}
 function renderTutorial(){
  tutorialControls.replaceChildren();tutorialProgress.textContent=lesson===0?'Choose a practice mode':lesson===4?'Practice complete':'Step '+lesson+' of 3';
  const add=(label,action,description='')=>button(tutorialControls,label,action,description);
@@ -135,6 +139,24 @@ function renderTutorial(){
  }
  add('Repeat instructions',readLesson);
  add('Back to games',()=>show(menu));
+}
+function award(event,id){
+ achievements=achievementEvent(achievements,profiles.selected,event,id);
+ try{localStorage.setItem('switch-hub-achievements-v1',JSON.stringify(achievements))}catch{}
+}
+function renderAchievements(){
+ achievementControls.replaceChildren();
+ const p=achievements[profiles.selected],earned=new Set(earnedMilestones(p).map(m=>m.id));
+ achievementSummary.textContent=p.visible?'Your personal milestones. No scores, deadlines or competition.':'Milestones are hidden. You can show them again whenever you wish.';
+ if(p.visible){
+  for(const m of milestones.slice(achievementPage*3,achievementPage*3+3)){
+   const label=m.title+' — '+(earned.has(m.id)?'Earned':'Not yet earned');
+   button(achievementControls,label,()=>{stop();say(label+'. '+m.description,schedule)},m.description);
+  }
+  button(achievementControls,achievementPage+1<Math.ceil(milestones.length/3)?'More milestones':'First milestones',()=>{achievementPage=(achievementPage+1)%Math.ceil(milestones.length/3);renderAchievements();reset()});
+ }
+ button(achievementControls,p.visible?'Hide milestones':'Show milestones',()=>{award('visibility');achievementPage=0;renderAchievements();reset()});
+ button(achievementControls,'Back to settings',()=>{renderSettings();show(settings)});
 }
 function renderRecent(){
  recentControls.replaceChildren();
