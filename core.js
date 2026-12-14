@@ -1,0 +1,5 @@
+export const games=[{id:'office',title:'The Office',description:'Wrestling management',symbol:'🏆',path:'/wrestler/switch/'},{id:'taxi',title:'Switch Cab',description:'Taxi driving',symbol:'🚕',path:'/taxi/'},{id:'deadsignal',title:'Dead Signal',description:'Space adventure',symbol:'🚀',path:'/deadsignal/'},{id:'pipes',title:'Oh No, Pipes!',description:'Pipe puzzle',symbol:'🔧',path:'/pipes/'},{id:'merlin',title:'Merlin',description:'Wizard strategy',symbol:'✨',path:'/merlin/'}];
+export const defaults={autoScan:false,scanInterval:2000,ttsEnabled:true,spaceBrake:true};
+export function nextStop(index,count){return index>=count-1?-1:index+1}
+export function preferences(raw){return {autoScan:typeof raw?.autoScan==='boolean'?raw.autoScan:defaults.autoScan,scanInterval:[1000,2000,3000,4000].includes(raw?.scanInterval)?raw.scanInterval:2000,ttsEnabled:typeof raw?.ttsEnabled==='boolean'?raw.ttsEnabled:true,spaceBrake:typeof raw?.spaceBrake==='boolean'?raw.spaceBrake:true}}
+export function trusted(event,frame,origin){return event.source===frame&&event.origin===origin}
