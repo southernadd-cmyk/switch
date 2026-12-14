@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -8,6 +8,7 @@ try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v
 const profilePanel=document.querySelector('#profiles'),profileControls=document.querySelector('#profile-controls'),profileLabel=document.querySelector('#profile-label');
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
+const supportPanel=document.querySelector('#support'),supportTitle=document.querySelector('#support-title'),supportText=document.querySelector('#support-text'),supportControls=document.querySelector('#support-controls');
 let history=recentState(null),catalogue=[],catalogueIndex=0;
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')),null)}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
@@ -51,7 +52,7 @@ window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>upda
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
 function save(){persist();if(panel===calibration)renderCalibration();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Personal achievements',()=>{achievementPage=0;achievementGame=null;renderAchievements();show(achievementPanel)},'Optional private milestones');button(settings,'Back to games',()=>show(menu))}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Player profiles',()=>{renderProfiles();show(profilePanel)},'Choose and save individual preferences');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Personal achievements',()=>{achievementPage=0;achievementGame=null;renderAchievements();show(achievementPanel)},'Optional private milestones');button(settings,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settings,'Back to games',()=>show(menu))}
 function updateReport(){
  report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -70,7 +71,7 @@ function renderProfiles(){
  button(profileControls,'Back to settings',()=>{renderSettings();show(settings)});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
+function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
 function launch(g){award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
@@ -214,3 +215,38 @@ window.addEventListener('message',e=>{if(!active)return;const result=handleMessa
 document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(autoMode()){if(prefs.spaceBrake||panel===tutorial){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(panel!==tutorial&&prefs.autoScan&&prefs.parking==='chosen'&&!active){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
 reset();
+function supportView(title,text){
+ supportTitle.textContent=title;supportText.textContent=text;supportControls.replaceChildren();
+}
+function openSupport(){
+ supportView('Teachers and carers','Support independent play. Choose guidance or view a local player summary.');
+ for(const guide of supportGuides)button(supportControls,guide.title,()=>openGuide(guide,0));
+ button(supportControls,'Player summaries',()=>openSupportPlayers(),'View existing local player slots');
+ button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});
+ show(supportPanel);
+}
+function openGuide(guide,page){
+ supportView(guide.title+' — '+(page+1)+' of '+guide.pages.length,guide.pages[page]);
+ button(supportControls,'Read guidance',()=>{stop();say(guide.pages[page],schedule)});
+ if(page>0)button(supportControls,'Previous page',()=>openGuide(guide,page-1));
+ if(page+1<guide.pages.length)button(supportControls,'Next page',()=>openGuide(guide,page+1));
+ button(supportControls,'Back to teachers and carers',openSupport);
+ show(supportPanel);
+}
+function openSupportPlayers(){
+ supportView('Player summaries','Read-only summaries on this browser. Player slots are not private accounts.');
+ profiles.slots.forEach((slot,index)=>{if(slot)button(supportControls,'Player '+(index+1),()=>openSupportSummary(index),index===profiles.selected?'Active player':'Saved player')});
+ button(supportControls,'Back to teachers and carers',openSupport);
+ show(supportPanel);
+}
+function openSupportSummary(index,page=0){
+ const s=supportSummary(index,profiles,history,achievements,gameAwards,catalogue);
+ if(!s)return openSupportPlayers();
+ const details=[s.mode+'. Scan interval: '+s.scan+'. Speech: '+s.speech+'.',s.recent.length?'Recently launched: '+s.recent.join(', ')+'.':'No recent games recorded.',s.visible?'Personal milestones: '+s.milestones+'. Game achievements: '+s.gameAwards+'. These are optional milestones, not assessment scores.':'Personal milestones are hidden by this player.'];
+ supportView(s.title+' — '+(page+1)+' of '+details.length,details[page]);
+ button(supportControls,'Read summary',()=>{stop();say(details[page],schedule)});
+ if(page>0)button(supportControls,'Previous page',()=>openSupportSummary(index,page-1));
+ if(page+1<details.length)button(supportControls,'Next page',()=>openSupportSummary(index,page+1));
+ button(supportControls,'Back to player summaries',openSupportPlayers);
+ show(supportPanel);
+}
