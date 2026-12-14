@@ -46,3 +46,5 @@ Accessibility settings → Teachers and carers contains paged switch setup, sess
 
 ## HUB14B — Comic arcade
 Comic-book visual treatment, live screenshot gallery, featured game quick launch, direct teacher/carer navigation and About panel. The scan order remains gallery first, followed by featured play and navigation; Space scans and Enter selects. The existing high-contrast setting removes the decorative background. Future game placeholder is noninteractive. The current concept is interpreted using actual game previews, not a flattened screenshot of the mockup.
+
+HUB14C: corrected vertically clipped launcher cards, horizontal navigation icons, height-aware comic typography, actual Relaxed shift preview, and stricter ancestor clipping audit at 1753 × 772 alongside existing sizes. Full game descriptions remain spoken and available in game information rather than squeezed into small cards.
