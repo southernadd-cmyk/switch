@@ -39,6 +39,7 @@ try{
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
+   assert.match(await page.locator('#status').innerText(),/^The Office — Wrestling management/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
@@ -46,6 +47,7 @@ try{
    await page.keyboard.press('Space');
    await page.keyboard.press('Enter');
    assert.match(await page.locator('#switch-report').innerText(),/Practice selections: 1/);
+   assert.equal(await page.locator('#status').innerText(),'Practice target — Select this target to practise.');
    await page.locator('#calibration-controls button').filter({hasText:'Input filter:'}).click();
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('narbe-scan-settings')).inputSensitivity),100);
    await page.locator('#calibration-controls button').filter({hasText:'Back to settings'}).click();

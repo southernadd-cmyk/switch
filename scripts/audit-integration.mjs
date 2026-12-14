@@ -26,8 +26,11 @@ try{
   try{
    await page.route(origin+'/switch/**',async route=>{
     const u=new URL(route.request().url());
-    const response=await route.fetch({url:'http://127.0.0.1:'+server.address().port+u.pathname});
-    await route.fulfill({response});
+    const file=resolve(root,'.'+(u.pathname==='/switch/'?'/index.html':u.pathname.slice('/switch'.length)));
+    let body;
+    try{if(!file.startsWith(root+'/'))throw Error('invalid path');body=await readFile(file)}
+    catch{await route.fulfill({status:404,body:''});return}
+    await route.fulfill({status:200,contentType:types[extname(file)]||'application/octet-stream',body});
    });
    const response=await page.request.get(origin+game.path+'hub.config.json',{maxRedirects:0,timeout:20000});
    assert.equal(response.status(),200,game.id+' live manifest missing');
@@ -52,6 +55,7 @@ try{
    await child.evaluate(()=>window.parent.postMessage({action:'focusBackButton'},location.origin));
    await page.locator('#menu').waitFor({state:'visible'});
    assert.equal(await page.locator('#player').isVisible(),false);
+   await page.locator('#menu img').evaluateAll(images=>Promise.all(images.map(img=>img.decode().catch(()=>{}))));
    console.log('PASS '+game.id+' live manifest, iframe startup, shared settings both directions, exit message');
   }catch(error){failures.push(game.id+': '+error.message);console.error(failures.at(-1));await page.screenshot({path:'hub-audit/failure-'+game.id+'.png'}).catch(()=>{});}
   finally{await page.unrouteAll({behavior:'wait'});await page.close()}
