@@ -36,9 +36,10 @@ try{
    await page.addInitScript(()=>{if(window===window.top)localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,scanInterval:3000,inputSensitivity:100,spaceBrake:true}))});
    await page.goto(origin+'/switch/');
    await page.locator('#menu button').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
-   const frame=page.frameLocator('#game');
-   await frame.locator('body').waitFor({timeout:30000});
-   const child=page.frames().find(f=>f.parentFrame()===page.mainFrame()&&f.url().startsWith(origin+entry.path));
+   const child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
+   assert.ok(child,game.id+' iframe missing');
+   await child.waitForURL(url=>url.origin===origin&&url.pathname.startsWith(entry.path),{timeout:30000});
+   await child.locator('body').waitFor({timeout:30000});
    assert.ok(child,game.id+' frame failed to launch');
    await child.waitForFunction(()=>window.NarbeScanManager?.getSettings?.().scanInterval===3000&&window.NarbeVoiceManager?.getSettings?.().ttsEnabled===false,null,{timeout:20000});
    assert.equal(await child.evaluate(()=>window.parent.NarbeScanManager.getSettings().autoScan),false);
