@@ -112,3 +112,6 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 
 /* Logo blue for branding and actions; lighter same-hue text on dark screens for legibility. */
 :root:not([data-contrast=high]) #profile-label{color:var(--signal)}
+
+/* Keep the masthead tagline on a single line when there is room; retain narrow-screen fallback. */
+@media(min-width:1001px){.comic-tagline{white-space:nowrap;max-width:none;flex:0 0 auto;font-size:clamp(13px,1.15vw,20px)}.brand{flex-shrink:1}.brand h1{overflow-wrap:normal}}
