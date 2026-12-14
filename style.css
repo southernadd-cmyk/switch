@@ -126,3 +126,9 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 .about-accessibility #support-controls .game{min-height:48px}
 :root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(17px,min(1.7vw,2.9vh),26px)}
 @media(max-height:550px) and (min-width:601px){.about-accessibility #support-text{font-size:clamp(14px,2.8vh,18px)}.about-accessibility #support-controls{min-height:48px}.about-accessibility #support-text ul{gap:.1em}}
+
+/* Outline-only display typography; retain solid accessible text in enhanced display modes. */
+@supports (-webkit-text-stroke: 1px currentColor){
+ :root:not([data-contrast=high]):not([data-large-text=true]) :is(h1,.feature-title,.comic-heading){-webkit-text-stroke:1px var(--signal);-webkit-text-fill-color:transparent;text-shadow:none}
+}
+@media(forced-colors:active){h1,.feature-title,.comic-heading{-webkit-text-stroke:0!important;-webkit-text-fill-color:currentColor!important}}
