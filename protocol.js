@@ -6,9 +6,14 @@ export function messages(p){return [{type:SCAN+'-changed',settings:scanState(p)}
 export function handleMessage(event,frame,origin,p,activeGame){
  if(!frame||!trusted(event,frame,origin)||!event.data||typeof event.data!=='object')return null;
  const {type,action,settings}=event.data;
+ if(type==='hub-achievement-progress'){
+  const {eventId,occurrenceId}=event.data;
+  if(!validAchievementId(eventId)||typeof occurrenceId!=='string'||!occurrenceId.length||occurrenceId.length>120||!activeGame?.achievements?.some(a=>a.progress?.event===eventId))return null;
+  return {progress:{eventId,occurrenceId}};
+ }
  if(type==='hub-achievement-unlocked'){
   const id=event.data.achievementId;
-  if(!validAchievementId(id)||!activeGame?.achievements?.some(a=>a.id===id))return null;
+  if(!validAchievementId(id)||!activeGame?.achievements?.some(a=>a.id===id&&!a.progress))return null;
   return {achievementId:id};
  }
  if(type==='hub-achievements-request'){

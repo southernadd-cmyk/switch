@@ -13,7 +13,9 @@ export function validate(raw,entry,origin){
    if(!Array.isArray(raw.achievements)||raw.achievements.length>100)throw Error('Invalid achievements');
    for(const a of raw.achievements){
     if(!validAchievementId(a?.id)||!clean(a.title,80)||!clean(a.description,200)||achievements.some(x=>x.id===a.id))throw Error('Invalid achievement definition');
-    achievements.push({id:a.id,title:a.title,description:a.description});
+    const definition={id:a.id,title:a.title,description:a.description};
+    if(a.progress!==undefined){if(!validAchievementId(a.progress?.event)||!Number.isInteger(a.progress?.target)||a.progress.target<1||a.progress.target>1000)throw Error('Invalid achievement progress');definition.progress={event:a.progress.event,target:a.progress.target}}
+    achievements.push(definition);
    }
   }
   return {...entry,achievements,title:raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};

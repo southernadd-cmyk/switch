@@ -84,3 +84,14 @@ export function unlockGameAward(raw,player,game,id){
  }
  return state;
 }
+
+export function progressState(raw){
+ return Array.from({length:4},(_,i)=>Object.fromEntries(Object.entries(raw?.[i]??{}).filter(([key,value])=>key.split(':').length===2&&key.split(':').every(validAchievementId)&&Array.isArray(value)).map(([key,value])=>[key,[...new Set(value.filter(v=>typeof v==='string'&&v.length>0&&v.length<=120))].slice(0,1000)])));
+}
+export function recordGameProgress(raw,player,game,event,id){
+ const state=progressState(raw);
+ if(!Number.isInteger(player)||player<0||player>=4||!validAchievementId(game?.id)||!validAchievementId(event)||typeof id!=='string'||!id.length||id.length>120||!game.achievements?.some(a=>a.progress?.event===event))return state;
+ const key=game.id+':'+event,values=state[player][key]??[];
+ if(!values.includes(id)&&values.length<1000)state[player][key]=[...values,id];
+ return state;
+}
