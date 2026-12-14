@@ -136,6 +136,7 @@ try{
    await page.locator('#settings button').filter({hasText:'Personal achievements'}).click();
    assert.match(await page.locator('#achievement-controls').innerText(),/First adventure — Earned/);
    await page.locator('#achievement-controls button').filter({hasText:'More milestones'}).click();
+   await page.locator('#achievement-controls button').filter({hasText:'More milestones'}).click();
    assert.match(await page.locator('#achievement-controls').innerText(),/Two-switch learner — Earned/);
    await page.screenshot({path:output+'/achievements-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#achievement-controls button').filter({hasText:'Hide milestones'}).click();

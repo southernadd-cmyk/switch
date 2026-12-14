@@ -44,7 +44,9 @@ export function recordLaunch(raw,player,id){
 export const milestones=[
  {id:'first-game',title:'First adventure',description:'Launch your first game.'},
  {id:'three-games',title:'Explorer',description:'Launch three different games.'},
- {id:'all-games',title:'Arcade explorer',description:'Launch all five games.'},
+ {id:'five-games',title:'Arcade explorer',description:'Launch five different games.'},
+ {id:'ten-games',title:'Seasoned explorer',description:'Launch ten different games.'},
+ {id:'twenty-games',title:'Arcade adventurer',description:'Launch twenty different games.'},
  {id:'practice',title:'Switch practice',description:'Select a target in switch calibration.'},
  {id:'tutorial-one',title:'One-switch learner',description:'Complete the one-switch tutorial.'},
  {id:'tutorial-two',title:'Two-switch learner',description:'Complete the two-switch tutorial.'}
@@ -52,7 +54,7 @@ export const milestones=[
 export function achievementState(raw,history){
  const recent=recentState(history);
  return Array.from({length:4},(_,i)=>{
-  const r=raw?.[i],played=[...new Set([...(Array.isArray(r?.played)?r.played:[]),...recent[i]].filter(id=>games.some(g=>g.id===id)))];
+  const r=raw?.[i],played=[...new Set([...(Array.isArray(r?.played)?r.played:[]),...recent[i]].filter(id=>typeof id==='string'&&/^[a-z0-9][a-z0-9_-]{0,79}$/i.test(id)))];
   return {played,practice:r?.practice===true,one:r?.one===true,two:r?.two===true,visible:r?.visible!==false};
  });
 }
@@ -68,5 +70,5 @@ export function achievementEvent(raw,player,event,id){
  return state;
 }
 export function earnedMilestones(p){
- return milestones.filter(m=>({'first-game':p.played.length>=1,'three-games':p.played.length>=3,'all-games':p.played.length===games.length,practice:p.practice,'tutorial-one':p.one,'tutorial-two':p.two})[m.id]);
+ return milestones.filter(m=>({'first-game':p.played.length>=1,'three-games':p.played.length>=3,'five-games':p.played.length>=5,'ten-games':p.played.length>=10,'twenty-games':p.played.length>=20,practice:p.practice,'tutorial-one':p.one,'tutorial-two':p.two})[m.id]);
 }

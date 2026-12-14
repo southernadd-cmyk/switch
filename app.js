@@ -153,7 +153,7 @@ function renderAchievements(){
    const label=m.title+' — '+(earned.has(m.id)?'Earned':'Not yet earned');
    button(achievementControls,label,()=>{stop();say(label+'. '+m.description,schedule)},m.description);
   }
-  button(achievementControls,achievementPage===0?'More milestones':'Previous milestones',()=>{achievementPage=1-achievementPage;renderAchievements();reset()});
+  button(achievementControls,achievementPage+1<Math.ceil(milestones.length/3)?'More milestones':'First milestones',()=>{achievementPage=(achievementPage+1)%Math.ceil(milestones.length/3);renderAchievements();reset()});
  }
  button(achievementControls,p.visible?'Hide milestones':'Show milestones',()=>{award('visibility');achievementPage=0;renderAchievements();reset()});
  button(achievementControls,'Back to settings',()=>{renderSettings();show(settings)});
