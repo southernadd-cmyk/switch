@@ -58,13 +58,13 @@ small{font-size:.75em;line-height:1.1;color:#dce7ed}
 @font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
 @font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Italic.ttf') format('truetype');font-weight:400;font-style:italic;font-display:swap}
 @font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-BoldItalic.ttf') format('truetype');font-weight:700;font-style:italic;font-display:swap}
-@font-face{font-family:Bitcount;src:url('fonts/BitcountGridDouble.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:Kablammo;src:url('fonts/Kablammo.ttf') format('truetype');font-weight:400;font-display:swap}
 :root{--ink:#0b141d;--panel:#182b39;--line:#7999ac;--accent:#ffe152;--screen:#101f2a;--signal:#78b4ff}
 body{font-family:Atkinson,system-ui,sans-serif;font-size:clamp(16px,min(1.7vw,3vh),25px);gap:clamp(7px,1vh,13px);padding:clamp(8px,1.2vw,20px)}
 header{align-items:center;border:2px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--screen)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand img.brand-icon{display:block;width:clamp(36px,min(5.6vw,9vh),74px);height:auto;aspect-ratio:1;object-fit:contain;flex-shrink:0}
-h1{font:700 clamp(23px,min(3vw,5vh),48px)/1.18 Bitcount,Atkinson,sans-serif;color:var(--signal);letter-spacing:0}
+h1{font:400 clamp(23px,min(3vw,5vh),48px)/1.18 Kablammo,Atkinson,sans-serif;color:var(--signal);letter-spacing:0}
 .eyebrow{color:#c7e4ed;font-size:.7em;letter-spacing:.11em;margin-bottom:2px}
 .comic-tagline{max-width:25%;font-size:clamp(14px,1.4vw,21px);line-height:1.2;color:#c7e4ed}
 .header-controls{flex-shrink:0}
@@ -76,7 +76,7 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 .comic-navigation{grid-area:nav;display:flex;flex-direction:column;gap:clamp(7px,.8vw,12px)}
 .comic-feature{grid-area:feature;display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(4px,.7vh,8px);align-items:center;justify-items:start;background-image:linear-gradient(90deg,var(--screen) 0%,var(--screen) 43%,transparent 43.1%),var(--feature-image,none);background-size:100% 100%,56% auto;background-repeat:no-repeat;background-position:center,right center}
 .comic-gallery{grid-area:gallery;display:flex;flex-direction:column;gap:8px}
-.comic-heading{font:700 clamp(16px,min(1.8vw,3vh),27px)/1.2 Bitcount,Atkinson,sans-serif;color:var(--signal);margin:0;flex:none;align-self:flex-start}
+.comic-heading{font:400 clamp(16px,min(1.8vw,3vh),27px)/1.2 Kablammo,Atkinson,sans-serif;color:var(--signal);margin:0;flex:none;align-self:flex-start}
 .comic-feature .comic-heading{grid-column:1;grid-row:1}
 .comic-home{font-weight:700;color:var(--signal);padding:6px 10px;border-bottom:2px solid var(--line)}
 #menu .comic-navigation .game{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;justify-items:start;gap:6px;padding:6px 8px}
@@ -84,7 +84,7 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 #menu .comic-navigation .symbol{font-size:clamp(17px,min(2vw,3vh),27px);line-height:1.35}
 .comic-navigation .game small{display:none}
 .feature-copy{grid-column:1;grid-row:2;max-width:100%;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px;align-self:stretch}
-.feature-title{font:700 clamp(23px,min(3.8vw,6.5vh),60px)/1.18 Bitcount,Atkinson,sans-serif;color:var(--signal);overflow-wrap:anywhere}
+.feature-title{font:400 clamp(23px,min(3.8vw,6.5vh),60px)/1.18 Kablammo,Atkinson,sans-serif;color:var(--signal);overflow-wrap:anywhere}
 .feature-description{font-size:clamp(14px,min(1.4vw,2.5vh),21px);line-height:1.2;color:#e5f1f5}
 #menu .feature-play{grid-column:2;grid-row:3;justify-self:end;align-self:end;min-width:0;max-width:100%;width:auto;padding:8px 14px;font:700 clamp(16px,min(2vw,3.2vh),28px)/1.2 Atkinson,sans-serif;text-align:center}
 #menu .feature-play strong{font-size:1em;line-height:1.25;overflow-wrap:anywhere;padding-block:2px}
@@ -153,8 +153,7 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
  :root[data-large-text=true] .about-accessibility #support-text{font-size:23px}
 }
 
-/* Outline-only display typography; retain solid accessible text in enhanced display modes. */
-@supports (-webkit-text-stroke: 1px currentColor){
- :root:not([data-contrast=high]):not([data-large-text=true]) :is(h1,.feature-title,.comic-heading){-webkit-text-stroke:1px var(--signal);-webkit-text-fill-color:transparent;text-shadow:none}
-}
-@media(forced-colors:active){h1,.feature-title,.comic-heading{-webkit-text-stroke:0!important;-webkit-text-fill-color:currentColor!important}}
+
+/* Kablammo is a static display treatment; accessible modes keep solid Atkinson lettering. */
+:root:not([data-contrast=high]):not([data-large-text=true]) :is(h1,.feature-title,.comic-heading){font-variation-settings:"MORF" 0;font-synthesis:none;text-shadow:none}
+@media(forced-colors:active){h1,.feature-title,.comic-heading{font-family:Atkinson,system-ui,sans-serif;font-weight:700;color:CanvasText}}

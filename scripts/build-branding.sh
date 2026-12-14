@@ -9,6 +9,6 @@ curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/atki
 curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Italic.ttf' -o site/fonts/AtkinsonHyperlegible-Italic.ttf
 curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-BoldItalic.ttf' -o site/fonts/AtkinsonHyperlegible-BoldItalic.ttf
 curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/atkinsonhyperlegible/OFL.txt' -o site/fonts/Atkinson-OFL.txt
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/bitcountgriddouble/BitcountGridDouble%5BCRSV%2CELSH%2CELXP%2Cslnt%2Cwght%5D.ttf' -o site/fonts/BitcountGridDouble.ttf
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/bitcountgriddouble/OFL.txt' -o site/fonts/Bitcount-OFL.txt
-for f in favicon.png apple-touch-icon.png social-preview.png fonts/BitcountGridDouble.ttf fonts/Bitcount-OFL.txt fonts/AtkinsonHyperlegible-Regular.ttf fonts/AtkinsonHyperlegible-Bold.ttf fonts/AtkinsonHyperlegible-Italic.ttf fonts/AtkinsonHyperlegible-BoldItalic.ttf fonts/Atkinson-OFL.txt; do test -s "site/$f"; done
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/kablammo/Kablammo%5BMORF%5D.ttf' -o site/fonts/Kablammo.ttf
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/kablammo/OFL.txt' -o site/fonts/Kablammo-OFL.txt
+for f in favicon.png apple-touch-icon.png social-preview.png fonts/Kablammo.ttf fonts/Kablammo-OFL.txt fonts/AtkinsonHyperlegible-Regular.ttf fonts/AtkinsonHyperlegible-Bold.ttf fonts/AtkinsonHyperlegible-Italic.ttf fonts/AtkinsonHyperlegible-BoldItalic.ttf fonts/Atkinson-OFL.txt; do test -s "site/$f"; done

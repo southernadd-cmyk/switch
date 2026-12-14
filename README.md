@@ -24,7 +24,7 @@ The five original games share a design approach and a preference bridge. Individ
 | Oh No, Pipes! | /pipes/ | Turn-based spatial puzzles |
 | Merlin | /merlin/ | Turn-based wizard strategy |
 
-The launcher uses real game previews and a featured game, with a monitor-style interface. Atkinson Hyperlegible is used for functional text and Bitcount Grid Double for display headings; both are SIL Open Font License fonts. High-contrast and large-text modes prioritise readability.
+The launcher uses real game previews and a featured game, with a monitor-style interface. Atkinson Hyperlegible is used for functional text and Kablammo for display headings; both are SIL Open Font License fonts. High-contrast and large-text modes prioritise readability.
 
 ## Player tools
 
