@@ -1,0 +1,11 @@
+# Game manifest v1
+
+Publish hub.config.json alongside the game's deployed entry point (for Office, under /wrestler/switch/). The hub retrieves it on page load with no-store caching. Register new games in catalogue registry/core first.
+
+Example:
+
+```json
+{"schemaVersion":1,"id":"office","title":"The Office","description":"Wrestling management","version":"1.0","launchPath":"./","image":"cover.png","standalone":true,"hubs":{"switch":true,"benny":true}}
+```
+
+Image is optional; launchPath must be within the registered game directory. The switch flag controls this catalogue. Benny's flag declares intent only until Benny adopts the manifest. Standalone is descriptive; the hub cannot prevent direct navigation. A missing (404) manifest retains legacy listings during migration; other errors disable launch for that entry. Remove the temporary 404 fallback after all five manifests are deployed. No GitHub credentials or API requests are needed at runtime. Game updates appear on hub reload after deployment. No game repository changes in HUB03; deployment of manifests follows integration stages.
