@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -7,6 +7,9 @@ let profiles=profileState(null,prefs);
 try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v1')),prefs)}catch{}
 const profilePanel=document.querySelector('#profiles'),profileControls=document.querySelector('#profile-controls'),profileLabel=document.querySelector('#profile-label');
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
+const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
+let history=recentState(null),catalogue=[];
+try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')))}catch{}
 let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0;
@@ -54,8 +57,8 @@ function renderProfiles(){
  button(profileControls,'Back to settings',()=>{renderSettings();show(settings)});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g){infoPanel.hidden=true;stop();persist();active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
+function show(p){recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
+function launch(g){infoPanel.hidden=true;recentPanel.hidden=true;stop();persist();history=recordLaunch(history,profiles.selected,g.id);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=new URL(g.path,location.origin).href;frame.focus()}
 function exit(){if(!active)return;active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
 back.addEventListener('click',exit);
 function showGameInfo(g){
@@ -73,9 +76,18 @@ function showGameInfo(g){
  button(infoControls,'Back to games',()=>show(menu));
  show(infoPanel);stop();say(spoken,schedule);
 }
-function renderCatalogue(list){menu.replaceChildren();for(const g of list){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}
+function renderRecent(){
+ recentControls.replaceChildren();
+ const entries=history[profiles.selected].map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)).filter(Boolean);
+ recentNote.textContent=entries.length?'Launch a recently played game. Saved progress, if any, is managed by the game.':'No recently launched games for this player.';
+ entries.forEach((g,i)=>button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g),i===0?'Most recently launched':'Launch game again'));
+ button(recentControls,'Back to games',()=>show(menu));
+}
+function renderCatalogue(list){menu.replaceChildren();for(const g of list){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
+if(last)button(menu,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻').classList.add('settings-tile');
+button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}
 renderCatalogue([]);
-loadCatalogue(location.origin).then(list=>{renderCatalogue(list);if(!active&&panel===menu)reset()});
+loadCatalogue(location.origin).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active)for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin)});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs);if(!result)return;if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
 document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(prefs.autoScan){if(prefs.spaceBrake){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(index>=0)buttons()[index]?.click()}});

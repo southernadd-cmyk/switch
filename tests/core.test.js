@@ -9,3 +9,6 @@ test('profiles migrate existing preferences, copy new slots and keep settings in
 test('corrupt profile storage falls back safely',()=>{const state=profileState({selected:9,slots:[null,42]},{scanInterval:1000});assert.equal(state.selected,0);assert.equal(state.slots[0].scanInterval,1000);assert.equal(state.slots[1],null)});
 
 test('all games have distinct information and shared control guidance',()=>{const info=games.map(gameInformation);assert.equal(new Set(info.map(i=>i.overview)).size,5);assert.ok(info.every(i=>i.challenge&&i.session&&i.controls.includes('One-switch')&&i.difficulty))});
+
+import {recentState,recordLaunch} from '../core.js';
+test('recent games are unique, most recent first and isolated by player',()=>{let h=recordLaunch(null,0,'office');h=recordLaunch(h,1,'pipes');h=recordLaunch(h,0,'taxi');h=recordLaunch(h,0,'office');assert.deepEqual(h,[['office','taxi'],['pipes'],[],[]]);assert.deepEqual(recordLaunch(h,0,'bad'),h);assert.deepEqual(recentState([['bad','office','office'],null]),[['office'],[],[],[]])});

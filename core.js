@@ -31,3 +31,12 @@ export function gameInformation(game){
  const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
  return {overview,challenge,session,controls:'One-switch or two-switch scanning with shared speech and scan settings.',difficulty:'Depends on game options and experience.'};
 }
+
+export function recentState(raw){
+ return Array.from({length:4},(_,i)=>Array.isArray(raw?.[i])?[...new Set(raw[i].filter(id=>games.some(g=>g.id===id)))].slice(0,5):[]);
+}
+export function recordLaunch(raw,player,id){
+ const next=recentState(raw);
+ if(Number.isInteger(player)&&player>=0&&player<4&&games.some(g=>g.id===id))next[player]=[id,...next[player].filter(x=>x!==id)].slice(0,5);
+ return next;
+}
