@@ -23,16 +23,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Install image conversion tools
+        run: sudo apt-get update && sudo apt-get install -y imagemagick fonts-dejavu-core
       - name: Build branding assets
         run: |
-          mkdir -p site/fonts site/previews
-          convert -background none favicon.svg -resize 32x32 site/favicon.png
-          convert -background none favicon.svg -resize 180x180 site/apple-touch-icon.png
-          convert -background none social-preview.svg site/social-preview.png
-          curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/Silkscreen-Regular.ttf' -o site/fonts/Silkscreen-Regular.ttf
-          curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/OFL.txt' -o site/fonts/Silkscreen-OFL.txt
-          curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/YanoneKaffeesatz%5Bwght%5D.ttf' -o site/fonts/YanoneKaffeesatz.ttf
-          curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/OFL.txt' -o site/fonts/Yanone-OFL.txt
+          bash scripts/build-branding.sh
       - name: Capture live game previews
         continue-on-error: true
         run: |
