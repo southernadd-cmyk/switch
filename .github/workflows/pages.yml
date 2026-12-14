@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js site/
+      - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js favicon.svg site/
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -27,6 +27,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: |
           mkdir -p site/fonts site/previews
+          convert -background none favicon.svg -resize 32x32 site/favicon.png
+          convert -background none favicon.svg -resize 180x180 site/apple-touch-icon.png
+          convert -background none social-preview.svg site/social-preview.png
           curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/Silkscreen-Regular.ttf' -o site/fonts/Silkscreen-Regular.ttf
           curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/silkscreen/OFL.txt' -o site/fonts/Silkscreen-OFL.txt
           curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/main/ofl/yanonekaffeesatz/YanoneKaffeesatz%5Bwght%5D.ttf' -o site/fonts/YanoneKaffeesatz.ttf
