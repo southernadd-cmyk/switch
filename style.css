@@ -168,3 +168,8 @@ body{font-family:Sniglet,system-ui,sans-serif;font-size:clamp(16px,min(1.7vw,3vh
 #menu .comic-navigation .game strong{font-size:clamp(12px,min(1.45vw,2.4vh),21px)}
 @media(max-width:1000px) and (min-width:601px){#menu .comic-game strong,#menu .comic-navigation .game strong{font-size:clamp(12px,1.4vw,17px)}}
 @media(max-width:600px){#menu .comic-game strong,#menu .comic-navigation .game strong{font-size:14px}}
+
+/* HUB14E: use the supplied accessibility emblem, not a placeholder star. */
+.brand img.brand-icon{display:block;width:clamp(36px,min(5.6vw,9vh),78px);height:auto;aspect-ratio:1;object-fit:contain;border:0;border-radius:0;background:transparent;box-shadow:none;flex-shrink:0}
+:root[data-contrast=high] .brand img.brand-icon{background:transparent;border:0}
+@media(max-width:600px){.brand img.brand-icon{width:36px}.brand{gap:5px}}

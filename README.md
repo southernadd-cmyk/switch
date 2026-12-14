@@ -50,3 +50,5 @@ Comic-book visual treatment, live screenshot gallery, featured game quick launch
 HUB14C: corrected vertically clipped launcher cards, horizontal navigation icons, height-aware comic typography, actual Relaxed shift preview, and stricter ancestor clipping audit at 1753 × 772 alongside existing sizes. Full game descriptions remain spoken and available in game information rather than squeezed into small cards.
 
 Comic typography uses Chewy (Apache 2.0) and Sniglet (SIL OFL), obtained from their corresponding Google Fonts repository directories at build time; license texts ship alongside the local font assets. Chewy is used for display titles and Sniglet for readable supporting text.
+
+HUB14E: the owner-supplied blue circular universal accessibility emblem is recreated as a scalable vector for the header, favicon, Apple touch icon and social preview. The masthead no longer uses a star placeholder.
