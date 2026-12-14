@@ -25,7 +25,30 @@ try{
     await page.locator('#menuList').getByRole('button',{name:/Relaxed shift/i}).first().click({timeout:30000});
     await page.locator('#menuList button').first().click({timeout:30000});
     await page.waitForFunction(()=>typeof mode!=='undefined'&&mode==='play'&&modeKey==='shift'&&!car.moving&&!menuOpen(),null,{timeout:30000});
-    console.log('Switch Cab preview: actual Relaxed shift gameplay');
+    // The opening shift already supplies a real taxi and rendered city.
+    // Do not require an optional driving move: road choices and timing vary by city.
+    console.log('Switch Cab preview: settled opening junction');
+    // Promotional camera is confined to this disposable screenshot browser.
+    // Preserve the rendered game world, but remove UI chrome and the normal HUD offset.
+    await page.addStyleTag({content:'#hud,#bar,#status,#banner,#focus,#selectionFeedback,#menu,#share{visibility:hidden!important}'});
+    await page.evaluate(()=>{
+     // No production game files or player settings are modified.
+     const [x,z]=pos(car),fx=-Math.sin(car.ang),fz=-Math.cos(car.ang);
+     const sx=-fz,sz=fx;
+     const eye=new THREE.Vector3(x-fx*10+sx*3,5.8,z-fz*10+sz*3);
+     const target=new THREE.Vector3(x+fx*3,1.3,z+fz*3);
+     updateCamera=function(){
+      camera.clearViewOffset();
+      camera.position.copy(eye);camera.lookAt(target);camera.updateProjectionMatrix();
+      skyMesh.position.copy(eye);
+      sunL.target.position.copy(target);
+      sunL.position.set(target.x-50,90,target.z-40);
+     };
+     updateCamera();
+    });
+    await page.waitForTimeout(1200);
+    await page.waitForFunction(()=>{const c=document.querySelector('#c');return c&&c.width>0&&c.height>0&&playerMesh?.visible&&!menuOpen()},null,{timeout:15000});
+    console.log('Switch Cab preview: real city gameplay, low three-quarter chase camera, clean HUD-free composition');
    }
    if(game.id==='office'){
     for(const id of ['new','skip','start'])await page.locator('[data-choice="'+id+'"]').click({timeout:15000});
@@ -59,7 +82,8 @@ try{
    }
    await page.waitForTimeout(1000);
    // Browser screenshots of actual deployed games, not generated artwork.
-   await page.screenshot({path:destination+'/'+game.id+'.png',animations:'disabled',timeout:30000});
+   if(game.id==='taxi')await page.locator('#c').screenshot({path:destination+'/taxi.png',animations:'disabled',timeout:30000});
+   else await page.screenshot({path:destination+'/'+game.id+'.png',animations:'disabled',timeout:30000});
    console.log('Captured '+game.id+' from '+url.href);
   }catch(error){failures++;console.error('Capture failed for '+game.id+': '+error.message)}finally{await page.close()}
  }
