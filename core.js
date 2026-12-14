@@ -5,3 +5,17 @@ export function preferences(raw){const p={...defaults};for(const k of ['autoScan
 export function trusted(event,frame,origin){return event.source===frame&&event.origin===origin}
 
 export function acceptSwitch(previous,now,interval,repeat=false){return !repeat&&(previous===undefined||now-previous>=interval)}
+
+export function profileState(raw,current){
+ const slots=Array.from({length:4},(_,i)=>raw?.slots?.[i]&&typeof raw.slots[i]==='object'&&!Array.isArray(raw.slots[i])?preferences(raw.slots[i]):null);
+ const selected=Number.isInteger(raw?.selected)&&raw.selected>=0&&raw.selected<4&&slots[raw.selected]?raw.selected:0;
+ slots[selected]=preferences(current??slots[selected]??defaults);
+ return {selected,slots};
+}
+export function selectProfile(state,index,current){
+ if(!Number.isInteger(index)||index<0||index>=4)return state;
+ const next=profileState(state,current);
+ next.slots[index]??=preferences(current);
+ next.selected=index;
+ return next;
+}

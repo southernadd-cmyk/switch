@@ -51,6 +51,23 @@ try{
    await page.locator('#calibration-controls button').filter({hasText:'Back to settings'}).click();
    await page.locator('#settings button').filter({hasText:'Back to games'}).click();
    assert.ok(await page.locator('#menu').isVisible());
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
+   await page.keyboard.press('Space');
+   await page.waitForTimeout(150);
+   await page.keyboard.press('Space');
+   await page.keyboard.press('Enter');
+   assert.equal(await page.locator('#profile-label').innerText(),'Player 2');
+   await page.locator('#profile-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Scan:'}).click();
+   await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
+   await page.locator('#profile-controls button').filter({hasText:'Player 1'}).click();
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).scanInterval),2000);
+   await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).scanInterval),3000);
+   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')).selected),1);
+   await page.screenshot({path:output+'/profiles-'+width+'x'+height+'.png',fullPage:true});
+   console.log('PASS profiles '+width+'x'+height);
    console.log('PASS calibration '+width+'x'+height);
    console.log('PASS '+width+'x'+height+' '+JSON.stringify(result));
   }finally{await page.close()}
