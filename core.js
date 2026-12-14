@@ -32,12 +32,12 @@ export function gameInformation(game){
  return {overview,challenge,session,controls:'One-switch or two-switch scanning with shared speech and scan settings.',difficulty:'Depends on game options and experience.'};
 }
 
-export function recentState(raw){
- return Array.from({length:4},(_,i)=>Array.isArray(raw?.[i])?[...new Set(raw[i].filter(id=>games.some(g=>g.id===id)))].slice(0,5):[]);
+export function recentState(raw,entries=games){
+ return Array.from({length:4},(_,i)=>Array.isArray(raw?.[i])?[...new Set(raw[i].filter(id=>entries===null?validAchievementId(id):entries.some(g=>g.id===id)))].slice(0,5):[]);
 }
-export function recordLaunch(raw,player,id){
- const next=recentState(raw);
- if(Number.isInteger(player)&&player>=0&&player<4&&games.some(g=>g.id===id))next[player]=[id,...next[player].filter(x=>x!==id)].slice(0,5);
+export function recordLaunch(raw,player,id,entries=games){
+ const next=recentState(raw,null);
+ if(Number.isInteger(player)&&player>=0&&player<4&&entries.some(g=>g.id===id))next[player]=[id,...next[player].filter(x=>x!==id)].slice(0,5);
  return next;
 }
 
@@ -52,17 +52,17 @@ export const milestones=[
  {id:'tutorial-two',title:'Two-switch learner',description:'Complete the two-switch tutorial.'}
 ];
 export function achievementState(raw,history){
- const recent=recentState(history);
+ const recent=recentState(history,null);
  return Array.from({length:4},(_,i)=>{
   const r=raw?.[i],played=[...new Set([...(Array.isArray(r?.played)?r.played:[]),...recent[i]].filter(id=>typeof id==='string'&&/^[a-z0-9][a-z0-9_-]{0,79}$/i.test(id)))];
   return {played,practice:r?.practice===true,one:r?.one===true,two:r?.two===true,visible:r?.visible!==false};
  });
 }
-export function achievementEvent(raw,player,event,id){
+export function achievementEvent(raw,player,event,id,entries=games){
  const state=achievementState(raw);
  if(!Number.isInteger(player)||player<0||player>=4)return state;
  const p=state[player];
- if(event==='launch'&&games.some(g=>g.id===id)&&!p.played.includes(id))p.played.push(id);
+ if(event==='launch'&&entries.some(g=>g.id===id)&&!p.played.includes(id))p.played.push(id);
  if(event==='practice')p.practice=true;
  if(event==='tutorial-one')p.one=true;
  if(event==='tutorial-two')p.two=true;

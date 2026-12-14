@@ -37,3 +37,6 @@ No game repositories changed during this initial audit.
 ## Arcade presentation
 
 Silkscreen and Yanone Kaffeesatz are SIL Open Font License fonts, downloaded from Google Fonts at build time with their license texts. The Pages build captures all five deployed games at 1280×720 using Chromium and stores real title-screen previews locally in the hub. The catalogue still fetches each game's manifest and launches the current deployment. A new hub build refreshes previews; game updates do not require a hub build to play.
+
+## Adding a game (HUB13I)
+Publish a public, non-archived repository owned by southernadd-cmyk on GitHub Pages at /repository-name/, with a valid hub.config.json at that root and hubs.switch set to true. Use a unique stable ID and same-root launch/art paths. The hub discovers new games on its daily Pages build or manual workflow dispatch, then fetches each registered live manifest at runtime. Existing five entries retain their established paths, including The Office's nested path. Opting out removes a game on the next catalogue load; existing personal progress is retained. New titles use manifest artwork until a dedicated preview is supplied. Larger catalogues show three games per page, with a wrapping More games control plus recent/settings tiles. Benny's catalogue is independent.

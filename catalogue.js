@@ -20,13 +20,30 @@ export function validate(raw,entry,origin){
   }
   return {...entry,achievements,title:raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
 }
-export async function loadCatalogue(origin,fetcher=fetch){
- return (await Promise.all(registry.map(async entry=>{
+export async function loadCatalogue(origin,fetcher=fetch,entries=registry){
+ return (await Promise.all(entries.map(async entry=>{
   try{
    const response=await fetcher(new URL(entry.manifest,origin),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
-   if(response.status===404)return {...entry,legacy:true};
+   if(response.status===404)return entry.discovered?null:{...entry,legacy:true};
    if(!response.ok)throw Error('Manifest unavailable');
    return validate(await response.json(),entry,origin);
-  }catch{return {...entry,unavailable:true};}
+  }catch{return entry.discovered?null:{...entry,unavailable:true};}
  }))).filter(Boolean);
+}
+
+/** Build-generated catalogue index; only relative, owner-controlled Pages roots are accepted. */
+export function extendRegistry(raw){
+ const list=[...registry],ids=new Set(list.map(g=>g.id)),paths=new Set(list.map(g=>g.path));
+ if(!Array.isArray(raw))return list;
+ for(const e of raw.slice(0,500)){
+  if(!validAchievementId(e?.id)||typeof e.path!=='string'||!/^\/[a-zA-Z0-9_-]+\/$/.test(e.path)||e.path==='/switch/'||ids.has(e.id)||paths.has(e.path))continue;
+  list.push({id:e.id,path:e.path,manifest:e.path+'hub.config.json',title:e.id,description:'Switch-accessible game',symbol:'🎮',discovered:true});
+  ids.add(e.id);paths.add(e.path);
+ }
+ return list;
+}
+export function cataloguePage(list,page,hasRecent=false){
+ const size=list.length<=5?Math.max(1,list.length):3;
+ const pages=Math.max(1,Math.ceil(list.length/size)),index=Math.min(Math.max(0,page),pages-1);
+ return {entries:list.slice(index*size,(index+1)*size),index,pages};
 }
