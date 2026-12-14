@@ -162,3 +162,8 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 #menu .comic-game[data-game=merlin]{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
 #menu .comic-game[data-game=merlin] strong{font-size:clamp(13px,min(1.45vw,2.4vh),22px);line-height:1.18}
 :root[data-large-text=true] #menu .comic-game[data-game=merlin] strong{font-size:clamp(15px,min(1.6vw,2.6vh),25px)}
+
+/* Current switch mode is a readable, non-interactive header label. */
+.header-player{display:flex;align-items:baseline;justify-content:flex-end;gap:.65em;flex-wrap:wrap}
+#switch-mode{font-family:Atkinson,system-ui,sans-serif;font-size:.8em;font-weight:700;line-height:1.25;color:#fff;white-space:nowrap}
+@media(max-width:600px){.header-player{gap:.1em .45em}#switch-mode{font-size:.75em}}

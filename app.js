@@ -5,6 +5,7 @@ const menu=document.querySelector('#menu'),settings=document.querySelector('#set
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
 let profiles=profileState(null,prefs);
 try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v1')),prefs)}catch{}
+const switchMode=document.querySelector('#switch-mode');
 const profilePanel=document.querySelector('#profiles'),profileControls=document.querySelector('#profile-controls'),profileLabel=document.querySelector('#profile-label');
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
@@ -30,14 +31,15 @@ function say(text,done=()=>{}){const id=++epoch; if(!prefs.ttsEnabled||!window.s
 function stop(){clearTimeout(timer);timer=null;epoch++;window.speechSynthesis?.cancel()}
 function schedule(){clearTimeout(timer);if(autoMode()&&!active&&!braked&&!parked)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
-function paint(){buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?(prefs.spaceBrake||panel===tutorial?'Enter to select · Space to brake':'Enter to select'):'Space to scan · Enter to select'}
+function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
+function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?(prefs.spaceBrake||panel===tutorial?'Enter to select · Space to brake':'Enter to select'):'Space to scan · Enter to select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;say(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=label;b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
 function persist(){
  const root=document.documentElement;root.dataset.contrast=prefs.highContrast?'high':'normal';root.dataset.largeText=String(prefs.largeText);root.dataset.motion=prefs.reducedMotion?'reduced':'normal';root.dataset.highlight=prefs.highlight;
- profiles=profileState(profiles,prefs);profileLabel.textContent='Player '+(profiles.selected+1);
+ profiles=profileState(profiles,prefs);profileLabel.textContent='Player '+(profiles.selected+1);updateSwitchMode();
  try{localStorage.setItem('switch-hub-profiles-v1',JSON.stringify(profiles));localStorage.setItem('switch-hub-v1',JSON.stringify(prefs));localStorage.setItem('narbe-scan-settings',JSON.stringify(scanState(prefs)));localStorage.setItem('narbe-voice-settings',JSON.stringify(voiceState(prefs)))}catch{}
  for(const cb of scanObservers)cb(scanState(prefs));for(const cb of voiceObservers)cb(voiceState(prefs));
 }

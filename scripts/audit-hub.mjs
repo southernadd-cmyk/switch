@@ -24,6 +24,7 @@ try{
   await fresh.goto('http://127.0.0.1:'+server.address().port+'/switch/');
   await fresh.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
   assert.equal(await fresh.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).autoScan),true);
+  assert.equal(await fresh.locator('#switch-mode').innerText(),'One switch mode');
   await fresh.waitForFunction(()=>document.querySelector('#menu .comic-navigation button.scanned')!==null,null,{timeout:10000});
   await fresh.keyboard.press('Space');
   assert.match(await fresh.locator('#status').innerText(),/Scanning paused/);
@@ -53,6 +54,7 @@ try{
    await page.keyboard.press('Tab');
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
+   assert.equal(await page.locator('#switch-mode').innerText(),'Two switch mode');
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
    assert.match(await page.locator('#status').innerText(),/^Achievements — Optional private milestones/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
