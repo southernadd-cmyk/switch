@@ -32,6 +32,8 @@ jobs:
       - run: for f in site/previews/*.png; do convert "$f" -quality 86 "${f%.png}.webp"; done
       - run: bash scripts/build-manual-preview.sh
       - run: node scripts/audit-hub.mjs
+      - name: Verify live games inside built hub
+        run: node scripts/audit-integration.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
