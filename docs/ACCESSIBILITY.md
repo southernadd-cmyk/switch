@@ -46,3 +46,6 @@ These are design considerations and verification targets. Individual releases ma
 - Document the release, device, browser, settings, result and any unresolved issue. Automated tests support but do not replace manual assessment.
 
 WCAG 2.2 AA is a useful web accessibility target, including keyboard operation, focus visibility, contrast, reflow, text resizing and target size. This document does not certify compliance; a full criteria-by-criteria audit, assistive-technology testing and user testing are needed before making a conformance claim.
+
+## Individual profile management
+The Teachers and carers area includes switch-accessible management and a separate confirmation screen, with Cancel first and a repeatable spoken warning. Clearing one slot removes its hub preferences, recent launches, milestone state, awards and cumulative game achievement progress only. An active cleared slot receives default preferences so the launcher remains usable. Other profiles and shared game saves are preserved. There is no account authentication or recovery of cleared progress; check the selected slot before confirming. Verify cancellation, individual isolation, active-slot reset, persistence after reload and screen fit.

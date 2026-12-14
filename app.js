@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -275,9 +275,10 @@ function openAbout(){
  show(supportPanel);
 }
 function openSupport(){
- supportView('Teachers and carers','Support independent play. Choose guidance or view a local player summary.');
+ supportView('Teachers and carers','Support independent play. Choose guidance, view a player summary or manage local profiles.');
  for(const guide of supportGuides)button(supportControls,guide.title,()=>openGuide(guide,0));
  button(supportControls,'Player summaries',()=>openSupportPlayers(),'View existing local player slots');
+ button(supportControls,'Manage profiles',openProfileAdmin,'Clear individual local hub profiles');
  button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});
  show(supportPanel);
 }
@@ -305,4 +306,61 @@ function openSupportSummary(index,page=0){
  if(page+1<details.length)button(supportControls,'Next page',()=>openSupportSummary(index,page+1));
  button(supportControls,'Back to player summaries',openSupportPlayers);
  show(supportPanel);
+}
+
+function openProfileAdmin(){
+ supportView('Manage profiles','Choose a player to clear their local hub profile. Other players and shared game saves will not be affected.');
+ profiles.slots.forEach((slot,i)=>{
+  if(slot)button(supportControls,'Player '+(i+1),()=>confirmProfileClear(i),i===profiles.selected?'Active player':'Saved profile');
+ });
+ button(supportControls,'Back to teachers and carers',openSupport);
+ show(supportPanel);
+}
+function confirmProfileClear(i){
+ if(!profiles.slots[i])return openProfileAdmin();
+ const name='Player '+(i+1);
+ const warning='Clear '+name+'? This permanently removes their hub preferences, recently played games, milestones and game achievement progress. Shared game saves are not deleted. '+(i===profiles.selected?'The active player will return to default access settings.':'The slot will become available for a new player.');
+ supportView('Clear '+name+'?',warning);
+ button(supportControls,'Cancel',openProfileAdmin,'Keep all saved information');
+ button(supportControls,'Read warning',()=>{stop();say(warning,schedule)});
+ button(supportControls,'Confirm clear '+name,()=>commitProfileClear(i),'Permanently clear this profile only');
+ show(supportPanel);
+ stop();say(warning,schedule);
+}
+function commitProfileClear(i){
+ const next=clearPlayerProfile({profiles,history,achievements,gameAwards,gameProgress},i);
+ if(!next)return openProfileAdmin();
+ // Persist all affected records before reporting success. Keep unrelated storage untouched.
+ const records={
+  'switch-hub-profiles-v1':next.profiles,
+  'switch-hub-recent-v1':next.history,
+  'switch-hub-achievements-v1':next.achievements,
+  'switch-hub-game-awards-v1':next.gameAwards,
+  'switch-hub-game-progress-v1':next.gameProgress
+ };
+ const activeReset=i===profiles.selected;
+ if(activeReset){
+  const fresh=next.profiles.slots[i];
+  records['switch-hub-v1']=fresh;
+  records['narbe-scan-settings']=scanState(fresh);
+  records['narbe-voice-settings']=voiceState(fresh);
+ }
+ const previous=new Map();
+ try{
+  for(const key of Object.keys(records))previous.set(key,localStorage.getItem(key));
+  for(const [key,value] of Object.entries(records))localStorage.setItem(key,JSON.stringify(value));
+ }catch{
+  for(const [key,value] of previous){try{if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value)}catch{}}
+  supportView('Profile could not be cleared','The browser could not save the changes. Check local storage availability before trying again.');
+  button(supportControls,'Back to manage profiles',openProfileAdmin);
+  show(supportPanel);return;
+ }
+ ({profiles,history,achievements,gameAwards,gameProgress}=next);
+ if(activeReset){prefs=preferences(profiles.slots[i]);persist()}
+ const name='Player '+(i+1);
+ const message=name+' has been cleared. '+(activeReset?'Default accessibility settings are now active.':'The slot is available for a new player.')+' Other profiles and game saves are unchanged.';
+ supportView('Profile cleared',message);
+ button(supportControls,'Back to manage profiles',openProfileAdmin);
+ button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});
+ show(supportPanel);stop();say(message,schedule);
 }

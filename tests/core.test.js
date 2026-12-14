@@ -48,3 +48,21 @@ test('support summaries preserve player visibility and do not mix slots',()=>{
 function defaultsForTest(){return preferences({})}
 
 test('new installations default to auto scan while explicit manual preferences persist',()=>{assert.equal(preferences(null).autoScan,true);assert.equal(preferences({autoScan:false}).autoScan,false);assert.equal(profileState(null,{autoScan:false}).slots[0].autoScan,false)});
+
+import {clearPlayerProfile} from '../core.js';
+test('clearing an inactive profile removes all five records without changing other players',()=>{
+ const profiles={selected:0,slots:[preferences({autoScan:false}),preferences({scanInterval:4000}),null,null]};
+ const state={profiles,history:[['office'],['taxi'],[],[]],achievements:achievementState([{played:['office']},{played:['taxi'],practice:true,visible:false}]),gameAwards:[['office:first-bell'],['taxi:first-fare'],[],[]],gameProgress:[{'office:match-complete':['m1']},{'taxi:fare-delivered':['f1']},{},{}]};
+ const before=structuredClone(state),next=clearPlayerProfile(state,1);
+ assert.deepEqual(state,before);assert.equal(next.profiles.selected,0);assert.equal(next.profiles.slots[1],null);
+ assert.deepEqual(next.history[1],[]);assert.deepEqual(next.achievements[1],achievementState(null)[1]);assert.deepEqual(next.gameAwards[1],[]);assert.deepEqual(next.gameProgress[1],{});
+ for(const key of ['history','achievements','gameAwards','gameProgress'])assert.deepEqual(next[key][0],state[key][0]);
+ assert.deepEqual(next.profiles.slots[0],profiles.slots[0]);
+ assert.equal(clearPlayerProfile(state,4),null);assert.equal(clearPlayerProfile(state,2),null);
+});
+test('clearing the active slot resets it to defaults and retains selection',()=>{
+ const state={profiles:{selected:1,slots:[preferences({scanInterval:3000}),preferences({autoScan:false,ttsEnabled:false}),null,null]},history:[['office'],['taxi'],[],[]],achievements:achievementState(null,[['office'],['taxi']]),gameAwards:[[],['taxi:first-fare'],[],[]],gameProgress:[{},{'taxi:fare-delivered':['f1']},{},{}]};
+ const next=clearPlayerProfile(state,1);
+ assert.equal(next.profiles.selected,1);assert.deepEqual(next.profiles.slots[1],preferences(null));assert.deepEqual(next.profiles.slots[0],state.profiles.slots[0]);
+ assert.deepEqual(earnedMilestones(next.achievements[1]),[]);assert.deepEqual(next.history[1],[]);assert.deepEqual(next.gameAwards[1],[]);assert.deepEqual(next.gameProgress[1],{});
+});

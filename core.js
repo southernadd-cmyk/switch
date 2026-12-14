@@ -119,3 +119,19 @@ export function supportSummary(index,profiles,history,achievements,awards,catalo
  const p=achievements[index],visible=p?.visible!==false;
  return {title:'Player '+(index+1),mode:slot.autoScan?'One switch':'Two switches',scan:slot.scanInterval/1000+' seconds',speech:slot.ttsEnabled?'On':'Off',recent:(history[index]??[]).map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)?.title).filter(Boolean),milestones:visible?earnedMilestones(p).length:null,gameAwards:visible?(awards[index]??[]).length:null,visible};
 }
+
+/** Reset one local hub profile without touching game saves or other profiles. */
+export function clearPlayerProfile(state,player){
+ if(!Number.isInteger(player)||player<0||player>=4||!state.profiles.slots[player])return null;
+ const profiles={selected:state.profiles.selected,slots:state.profiles.slots.slice()};
+ const history=recentState(state.history,null);
+ const achievements=achievementState(state.achievements);
+ const gameAwards=gameAwardsState(state.gameAwards);
+ const gameProgress=progressState(state.gameProgress);
+ profiles.slots[player]=player===profiles.selected?preferences(defaults):null;
+ history[player]=[];
+ achievements[player]=achievementState(null)[player];
+ gameAwards[player]=[];
+ gameProgress[player]={};
+ return {profiles,history,achievements,gameAwards,gameProgress};
+}
