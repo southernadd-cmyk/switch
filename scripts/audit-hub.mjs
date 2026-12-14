@@ -56,7 +56,7 @@ try{
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
    assert.equal(await page.locator('#switch-mode').innerText(),'Two switch mode');
-   assert.equal(await page.locator('#hint').innerText(),'Space to scan · Enter to select');
+   assert.equal(await page.locator('#hint').innerText(),'Button 1: Next · Button 2: Select');
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
    assert.match(await page.locator('#status').innerText(),/^Achievements — Optional private milestones/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
