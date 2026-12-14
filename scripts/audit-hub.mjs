@@ -24,7 +24,7 @@ try{
   try{
    await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false})));
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelectorAll('#menu button').length===6);
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
    await page.evaluate(()=>document.fonts.ready);
    const result=await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
@@ -35,13 +35,29 @@ try{
     });
     return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,5);assert.ok(result.fonts.includes('Silkscreen')&&result.fonts.includes('Yanone'),JSON.stringify(result));
+   assert.equal(result.images,5);assert.ok(await page.locator('.comic-feature').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Silkscreen')&&result.fonts.includes('Yanone'),JSON.stringify(result));
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
    assert.match(await page.locator('#status').innerText(),/^The Office — Wrestling management/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
+   await page.locator('#menu .feature-play').click();
+   assert.ok(await page.locator('#player').isVisible());
+   assert.match(await page.locator('#game').getAttribute('src'),/\/taxi\/$/);
+   await page.locator('#back').click();
+   // Remove the test-only featured launch before exercising existing profile/history assertions.
+   await page.evaluate(()=>{localStorage.removeItem('switch-hub-recent-v1');localStorage.removeItem('switch-hub-achievements-v1')});
+   await page.reload();
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+   await page.locator('#menu button').filter({hasText:'Teachers and carers'}).click();
+   assert.ok(await page.locator('#support').isVisible());
+   await page.locator('#support-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({hasText:'About'}).click();
+   assert.match(await page.locator('#support-title').innerText(),/About Switch Game Hub/);
+   await page.locator('#support-controls button').filter({hasText:'Back to games'}).click();
+
    await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
    await page.locator('#settings button').filter({hasText:'Test and calibrate switches'}).click();
    await page.keyboard.press('Space');
