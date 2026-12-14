@@ -200,10 +200,40 @@ function renderRecent(){
  entries.forEach((g,i)=>button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g),i===0?'Most recently launched':'Launch game again'));
  button(recentControls,'Back to games',()=>show(menu));
 }
-function renderCatalogue(list){menu.replaceChildren();const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);const page=cataloguePage(list,catalogueIndex,!!last);catalogueIndex=page.index;for(const g of page.entries){const b=button(menu,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);if(!g.unavailable){const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else img.remove()});b.querySelector('.symbol')?.remove();b.prepend(img)}}
-if(page.pages>1)button(menu,'More games ('+(page.index+1)+'/'+page.pages+')',()=>{catalogueIndex=(page.index+1)%page.pages;renderCatalogue(list);reset()},'Next page of games','→').classList.add('settings-tile');
-if(last)button(menu,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻').classList.add('settings-tile');
-button(menu,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙').classList.add('settings-tile');}
+function renderCatalogue(list){
+ menu.replaceChildren();
+ const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
+ const page=cataloguePage(list,catalogueIndex,!!last);catalogueIndex=page.index;
+ const el=(tag,cls,text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
+ const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
+ const heading=el('h2','comic-heading','Browse games');gallery.append(heading);
+ const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
+ for(const g of page.entries){
+  const b=button(cards,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
+  b.classList.add('comic-game');b.dataset.game=g.id;
+  if(!g.unavailable){
+   const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';
+   img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else{img.remove();b.classList.add('no-preview')}});
+   b.querySelector('.symbol')?.remove();b.prepend(img);
+  }
+ }
+ if(page.pages>1)button(cards,'More games ('+(page.index+1)+'/'+page.pages+')',()=>{catalogueIndex=(page.index+1)%page.pages;renderCatalogue(list);reset()},'Next page of games','→').classList.add('comic-game','comic-more');
+ else if(page.entries.length===5){const future=el('div','comic-future','More games coming soon!');future.setAttribute('aria-hidden','true');cards.append(future)}
+ const feature=list.find(g=>g.id==='taxi'&&!g.unavailable)||list.find(g=>!g.unavailable);
+ const hero=el('section','comic-feature');hero.setAttribute('aria-label','Featured game');menu.append(hero);
+ if(feature){
+  hero.style.setProperty('--feature-image','url("'+new URL('previews/'+feature.id+'.webp',document.baseURI).href+'")');
+  hero.append(el('h2','comic-heading','Featured game'));
+  const copy=el('div','feature-copy');copy.append(el('span','feature-title',feature.title),el('p','feature-description',feature.id==='taxi'?'Pick up passengers and explore the city at your own pace.':feature.description));hero.append(copy);
+  const play=button(hero,'Play featured game',()=>launch(feature),feature.title);play.dataset.speech='Play '+feature.title;play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
+ }else hero.append(el('p','feature-title','Choose your next adventure'));
+ const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');nav.append(el('h2','comic-heading','Navigation'),el('p','comic-home','⌂ Home'));menu.append(nav);
+ if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻');
+ button(nav,'Teachers and carers',openSupport,'Practical guidance and local summaries','★');
+ button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
+ button(nav,'About',()=>{supportView('About Switch Game Hub','Free accessible browser games. Use one or two switches, choose your own pace, and play for fun. Independent of Benny’s Accessibility Hub.');button(supportControls,'Read information',()=>{stop();say(supportText.textContent,schedule)});button(supportControls,'Back to games',()=>show(menu));show(supportPanel)},'About the arcade','ⓘ');
+}
+
 renderCatalogue([]);
 fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(index=>loadCatalogue(location.origin,fetch,extendRegistry(index))).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});

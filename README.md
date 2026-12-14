@@ -43,3 +43,6 @@ Publish a public, non-archived repository owned by southernadd-cmyk on GitHub Pa
 
 ## HUB14 — Teachers and carers
 Accessibility settings → Teachers and carers contains paged switch setup, session planning, troubleshooting and shared-device privacy guidance. Read-only local player summaries show current scan and speech preferences, recent launches and optional milestone counts. Hidden milestones stay hidden. The area does not collect names, send reports, separate game saves, or assess learner ability. All controls use the hub scanner and repeat speech.
+
+## HUB14B — Comic arcade
+Comic-book visual treatment, live screenshot gallery, featured game quick launch, direct teacher/carer navigation and About panel. The scan order remains gallery first, followed by featured play and navigation; Space scans and Enter selects. The existing high-contrast setting removes the decorative background. Future game placeholder is noninteractive. The current concept is interpreted using actual game previews, not a flattened screenshot of the mockup.
