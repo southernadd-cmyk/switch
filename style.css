@@ -157,3 +157,8 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 /* Kablammo is a static display treatment; accessible modes keep solid Atkinson lettering. */
 :root:not([data-contrast=high]):not([data-large-text=true]) :is(h1,.feature-title,.comic-heading){font-variation-settings:"MORF" 0;font-synthesis:none;text-shadow:none}
 @media(forced-colors:active){h1,.feature-title,.comic-heading{font-family:Atkinson,system-ui,sans-serif;font-weight:700;color:CanvasText}}
+
+/* Longer catalogue title: retain readable text and use the full card width when necessary. */
+#menu .comic-game[data-game=merlin]{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+#menu .comic-game[data-game=merlin] strong{font-size:clamp(13px,min(1.45vw,2.4vh),22px);line-height:1.18}
+:root[data-large-text=true] #menu .comic-game[data-game=merlin] strong{font-size:clamp(15px,min(1.6vw,2.6vh),25px)}

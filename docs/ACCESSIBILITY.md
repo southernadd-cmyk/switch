@@ -30,7 +30,7 @@ These games are designed around accessible choice-making, so players who use swi
 | Switch Cab | Discrete route choices rather than continuous steering. Relaxed mode removes police and rival pressure; check navigation hints, selectable routes and switch input in both modes. |
 | Dead Signal | Story and tactical choices in place of precision aiming. Check journal access, readable cockpit panels, automatic scanning, Space Brake and shared preferences. |
 | Oh No, Pipes! | Row/column selection and turn-based puzzle decisions. Check Back restores the selected row, spoken entry/exit and pipe previews, board summary, special squares and the consequences of running water. |
-| Merlin | Turn-based spell and movement selection. Check grid scanning, spoken choices, automatic opponent turns and clear creature identification without relying solely on colour. |
+| MERLIN - The Battle of Camlann | Turn-based spell and movement selection. Check grid scanning, spoken choices, automatic opponent turns and clear creature identification without relying solely on colour. |
 
 These are design considerations and verification targets. Individual releases may vary. Display preferences in the launcher are not guaranteed to propagate to every game; check game-specific settings.
 
