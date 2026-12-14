@@ -41,14 +41,13 @@ jobs:
           for f in site/previews/*.png; do
             convert "$f" -quality 86 "${f%.png}.webp" && rm "$f" || echo "::warning::Could not convert $f"
           done
+          test -s site/previews/deadsignal.webp
           for id in office taxi deadsignal pipes merlin; do
             test -s "site/previews/$id.webp" || echo "::warning::Missing screenshot for $id"
           done
           for f in favicon.svg favicon.png apple-touch-icon.png social-preview.png fonts/Silkscreen-Regular.ttf fonts/YanoneKaffeesatz.ttf; do
             test -s "site/$f" || exit 1
           done
-      - name: Install supplied Dead Signal preview
-        run: bash scripts/build-manual-preview.sh
       - name: Audit built hub in Chromium
         run: node scripts/audit-hub.mjs
       - uses: actions/upload-artifact@v4
