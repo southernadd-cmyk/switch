@@ -33,3 +33,7 @@ Use existing Narbe message names where verified. Validate message source against
 - HUB07–10: live update tests, visual polish, accessibility regressions, public deployment and documentation.
 
 No game repositories changed during this initial audit.
+
+## Arcade presentation
+
+Silkscreen and Yanone Kaffeesatz are SIL Open Font License fonts, downloaded from Google Fonts at build time with their license texts. The Pages build captures all five deployed games at 1280×720 using Chromium and stores real title-screen previews locally in the hub. The catalogue still fetches each game's manifest and launches the current deployment. A new hub build refreshes previews; game updates do not require a hub build to play.

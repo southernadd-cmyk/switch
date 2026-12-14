@@ -1,2 +1,26 @@
-*{box-sizing:border-box} [hidden]{display:none!important} body{margin:0;background:#101923;color:#fff;font:clamp(16px,2vw,24px) system-ui;min-height:100dvh;display:flex;flex-direction:column;padding:clamp(8px,2vw,24px);gap:12px} header{display:flex;align-items:center;justify-content:space-between;gap:12px} h1,p{margin:0} h1{font-size:clamp(24px,4vw,48px)} #hint{font-size:.8em;color:#c5d8e5} #menu,#settings{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(80px,1fr);gap:12px} button{font:inherit;color:inherit;background:#20384b;border:3px solid #66869b;border-radius:12px;cursor:pointer;padding:12px;min-width:0} button:focus-visible,button.scanned{outline:5px solid #ffe152;outline-offset:2px;background:#38566c} .game{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;text-align:center} .symbol{font-size:clamp(28px,6vw,80px)} small{font-size:.65em;color:#d7e5ed} #status{min-height:1.4em} #player{position:fixed;inset:0;background:#101923;display:flex;flex-direction:column;gap:4px;padding:4px} #back{align-self:start;padding:6px 18px} iframe{width:100%;flex:1;border:0;min-height:0} @media(max-width:600px){#menu,#settings{grid-template-columns:repeat(2,minmax(0,1fr))} header{align-items:start;flex-direction:column} button{padding:6px}}
-.cover{max-width:100%;max-height:clamp(36px,12vh,120px);object-fit:contain}
+@font-face{font-family:Silkscreen;src:url('fonts/Silkscreen-Regular.ttf') format('truetype');font-display:swap}
+@font-face{font-family:Yanone;src:url('fonts/YanoneKaffeesatz.ttf') format('truetype');font-weight:200 700;font-display:swap}
+*{box-sizing:border-box}[hidden]{display:none!important}
+:root{color-scheme:dark;--ink:#101720;--panel:#202d39;--line:#526776;--accent:#ffe152}
+body{margin:0;background:var(--ink);color:#fff;font:clamp(20px,2.2vw,30px) Yanone,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;padding:clamp(10px,2vw,24px);gap:12px}
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--line);padding-bottom:10px}
+h1,p{margin:0}h1{font:clamp(20px,3.2vw,42px)/1.15 Silkscreen,monospace}
+.eyebrow{display:block;font-size:.65em;letter-spacing:.16em;font-weight:600;color:#9ee8e0;margin-bottom:4px}
+#hint{font-size:.8em;color:#d6e4ea;text-align:right}
+#menu,#settings{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.4vw,18px);min-height:0}
+button{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--line);border-radius:4px;cursor:pointer;padding:10px;min-width:0}
+button:focus-visible,button.scanned{outline:4px solid var(--accent);outline-offset:2px;background:#34495a;border-color:var(--accent)}
+.game{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:4px;text-align:left;overflow:hidden;min-height:0}
+#menu .game{justify-content:flex-start}
+.game strong{font-size:1.12em;line-height:1;font-weight:700}
+small{font-size:.75em;line-height:1.1;color:#dce7ed}
+.cover{display:block;width:100%;aspect-ratio:16/9;min-height:0;flex:1 1 0;object-fit:contain;background:#090e14;border:1px solid #526776}
+.symbol{font-size:clamp(28px,5vw,64px)}
+#menu .settings-tile{justify-content:center;align-items:center;text-align:center;border-style:dashed}
+#settings .game{text-align:center;align-items:center}
+#status{min-height:1.1em;font-size:.85em;color:var(--accent)}
+#player{position:fixed;inset:0;background:#101923;display:flex;flex-direction:column;gap:4px;padding:4px;z-index:2}
+#back{align-self:start;padding:6px 18px}iframe{width:100%;flex:1;border:0;min-height:0}
+@media(min-width:601px) and (min-height:420px){body{height:100dvh;overflow:hidden}}
+@media(max-width:600px){#menu,#settings{grid-template-columns:repeat(2,minmax(0,1fr))}header{align-items:start;flex-direction:column}#hint{text-align:left}body{font-size:22px}.cover{flex:auto}button{padding:8px}}
+@media(max-height:500px) and (min-width:601px){body{gap:6px;padding:8px;font-size:18px}header{padding-bottom:4px}h1{font-size:22px}.eyebrow{display:none}button{padding:5px}}
