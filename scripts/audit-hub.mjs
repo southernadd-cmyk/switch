@@ -80,6 +80,22 @@ try{
     if(game.id==='office')await page.screenshot({path:output+'/info-'+width+'x'+height+'.png',fullPage:true});
     await page.locator('#info-controls button').filter({hasText:'Back to games'}).click();
    }
+   await page.locator('#menu button').filter({has:page.locator('strong',{hasText:'The Office'})}).click();
+   await page.locator('#info-controls button').filter({hasText:'Play The Office'}).click();
+   assert.ok(await page.locator('#player').isVisible());
+   await page.locator('#back').click();
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-recent-v1'))),[[],['office'],[],[]]);
+   await page.locator('#menu button').filter({hasText:'Recently played'}).click();
+   assert.match(await page.locator('#recent-controls').innerText(),/Play again: The Office/);
+   await page.locator('#recent-controls button').filter({hasText:'Play again: The Office'}).click();
+   assert.ok(await page.locator('#player').isVisible());
+   await page.locator('#back').click();
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
+   await page.locator('#profile-controls button').filter({hasText:'Player 1'}).click();
+   await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
+   assert.equal(await page.locator('#menu button').filter({hasText:'Recently played'}).count(),0);
+   console.log('PASS recent games '+width+'x'+height);
    console.log('PASS game information '+width+'x'+height);
    console.log('PASS profiles '+width+'x'+height);
    console.log('PASS calibration '+width+'x'+height);
