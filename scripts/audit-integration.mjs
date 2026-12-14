@@ -108,8 +108,8 @@ try{
    }
    await page.locator('#achievement-controls button').filter({hasText:'Back to personal milestones'}).click();
    await page.locator('#achievement-controls button').filter({hasText:'Back to games'}).click();
-   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
-   await page.locator('#settings button').filter({hasText:'Player profiles'}).click();
+   await page.locator('#menu button').filter({hasText:'Select profile'}).click();
+   assert.ok(await page.locator('#profiles').isVisible());
    await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click();
