@@ -60,3 +60,6 @@ The Publish hub workflow has two paths:
 - One Pages workflow and concurrency group prevent simultaneous publishes. An active full refresh is not cancelled by a routine push. No secrets or game saves are cached.
 
 HUB14E: the owner-supplied blue circular universal accessibility emblem is recreated as a scalable vector for the header, favicon, Apple touch icon and social preview. The masthead no longer uses a star placeholder.
+
+### Independent fast publishing (v2)
+Routine HTML/CSS/branding changes run only syntax and unit checks on PRs; main pushes run those checks and publish independently. Branding cache keys are based only on the branding inputs. Preview/catalogue cache keys are based only on capture/discovery inputs and their validator; ordinary hub and logo edits reuse them. A scheduled or manually requested full refresh, preview source change, or missing/invalid preview cache triggers live capture. The existing validated v1 snapshot can seed both caches during migration. Logic-changing PRs and scheduled/manual CI retain full browser and live integration audits. CI uses a fixed built-in catalogue fixture for repeatable integration tests. A cold cache may still need one full refresh.

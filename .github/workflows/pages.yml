@@ -31,8 +31,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Restore last complete asset snapshot
-        id: assets
+      - name: Restore game preview and catalogue cache
+        id: previews
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/previews
+            site/catalogue-index.json
+          key: hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-
+      - name: Migrate existing asset snapshot when needed
+        id: legacy
+        if: steps.previews.outputs.cache-matched-key == ''
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -45,30 +56,49 @@ jobs:
           key: hub-assets-v1-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh', 'scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-assets.mjs') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             hub-assets-v1-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh', 'scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-assets.mjs') }}-
-      - name: Choose fast or full build
+      - name: Restore independent branding cache
+        id: branding
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/fonts
+            site/favicon.png
+            site/apple-touch-icon.png
+            site/social-preview.png
+          key: hub-brand-v2-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh') }}
+      - name: Choose independent build steps
         id: mode
         env:
           FORCE_REFRESH: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh_assets) }}
+          BRAND_HIT: ${{ steps.branding.outputs.cache-hit }}
+          LEGACY_KEY: ${{ steps.legacy.outputs.cache-matched-key }}
         run: |
-          if [ "$FORCE_REFRESH" = true ] || ! node scripts/validate-assets.mjs site; then
+          if [ "$FORCE_REFRESH" = true ] || ! node scripts/validate-previews.mjs site; then
             echo "full=true" >> "$GITHUB_OUTPUT"
-            rm -rf site/fonts site/previews site/catalogue-index.json site/favicon.png site/apple-touch-icon.png site/social-preview.png
-            echo "Full asset refresh" >> "$GITHUB_STEP_SUMMARY"
+            rm -rf site/previews site/catalogue-index.json
+            echo "Full game preview refresh" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "full=false" >> "$GITHUB_OUTPUT"
-            echo "Fast deployment: using verified cached catalogue and assets" >> "$GITHUB_STEP_SUMMARY"
+            echo "Fast deployment: reusing validated game previews and catalogue" >> "$GITHUB_STEP_SUMMARY"
           fi
+          if { [ "$BRAND_HIT" != true ] && [ -z "$LEGACY_KEY" ]; } || ! node scripts/validate-assets.mjs site --branding-only; then
+            echo "brand=true" >> "$GITHUB_OUTPUT"
+            rm -rf site/fonts site/favicon.png site/apple-touch-icon.png site/social-preview.png
+            echo "Rebuild branding only (independent of preview refresh)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "brand=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install image conversion tools
+        if: steps.mode.outputs.full == 'true' || steps.mode.outputs.brand == 'true'
+        run: command -v convert >/dev/null && fc-match 'DejaVu Sans' | grep -qi dejavu || bash scripts/install-preview-deps.sh
+      - name: Build branding assets
+        if: steps.mode.outputs.brand == 'true'
+        run: bash scripts/build-branding.sh
       - name: Discover opted-in games
         if: steps.mode.outputs.full == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/discover-games.mjs site/catalogue-index.json
-      - name: Install image conversion tools
-        if: steps.mode.outputs.full == 'true'
-        run: bash scripts/install-preview-deps.sh
-      - name: Build branding assets
-        if: steps.mode.outputs.full == 'true'
-        run: bash scripts/build-branding.sh
       - name: Install Chromium for full refresh
         if: steps.mode.outputs.full == 'true'
         run: |
@@ -92,18 +122,24 @@ jobs:
       - name: Audit built hub in Chromium (full refresh)
         if: steps.mode.outputs.full == 'true'
         run: node scripts/audit-hub.mjs
-      - name: Save complete asset snapshot
-        if: steps.mode.outputs.full == 'true'
+      - name: Save independent game preview cache
+        if: steps.mode.outputs.full == 'true' || steps.previews.outputs.cache-matched-key == ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            site/previews
+            site/catalogue-index.json
+          key: ${{ steps.previews.outputs.cache-primary-key }}
+      - name: Save independent branding cache
+        if: steps.branding.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
           path: |
             site/fonts
-            site/previews
-            site/catalogue-index.json
             site/favicon.png
             site/apple-touch-icon.png
             site/social-preview.png
-          key: ${{ steps.assets.outputs.cache-primary-key }}
+          key: ${{ steps.branding.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

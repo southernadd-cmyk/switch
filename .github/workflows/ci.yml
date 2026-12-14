@@ -1,10 +1,142 @@
 name: Hub checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '42 4 * * *'
+concurrency:
+  group: hub-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      heavy: ${{ steps.scope.outputs.heavy }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Classify change
+        id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ] || [ "$EVENT" = schedule ]; then
+            echo "heavy=true" >> "$GITHUB_OUTPUT"
+          elif [ "$EVENT" = pull_request ]; then
+            if ! git cat-file -e "$BASE^{commit}" 2>/dev/null || git diff --name-only "$BASE" HEAD | grep -Eqv '^(index\.html|style\.css|favicon\.svg|social-preview\.svg|README\.md|docs/.*|scripts/build-branding\.sh)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run check
+      - run: npm test
+
+  branding:
+    needs: test
+    if: needs.test.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Restore independent branding
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/fonts
+            site/favicon.png
+            site/apple-touch-icon.png
+            site/social-preview.png
+          key: hub-brand-v2-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh') }}
+      - name: Verify branding or rebuild on cache miss
+        run: |
+          if ! node scripts/validate-assets.mjs site --branding-only; then
+            bash scripts/install-preview-deps.sh
+            bash scripts/build-branding.sh
+          fi
+          node scripts/validate-assets.mjs site --branding-only
+
+  browser:
+    needs: test
+    if: needs.test.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: mkdir -p site && cp index.html style.css app.js core.js catalogue.js protocol.js favicon.svg site/
+      - name: Restore independent game previews
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/previews
+            site/catalogue-index.json
+          key: hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-
+      - name: Restore independent branding
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            site/fonts
+            site/favicon.png
+            site/apple-touch-icon.png
+            site/social-preview.png
+          key: hub-brand-v2-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh') }}
+      - name: Choose preview and branding sources
+        id: mode
+        run: |
+          if node scripts/validate-previews.mjs site; then
+            echo "full=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "full=true" >> "$GITHUB_OUTPUT"
+            rm -rf site/previews
+            mkdir -p site/previews
+          fi
+          if node scripts/validate-assets.mjs site --branding-only; then
+            echo "brand=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "brand=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo '[]' > site/catalogue-index.json
+      - name: Install image tools when needed
+        if: steps.mode.outputs.full == 'true' || steps.mode.outputs.brand == 'true'
+        run: command -v convert >/dev/null && fc-match 'DejaVu Sans' | grep -qi dejavu || bash scripts/install-preview-deps.sh
+      - name: Rebuild branding only when missing
+        if: steps.mode.outputs.brand == 'true'
+        run: bash scripts/build-branding.sh
+      - run: npm install --no-save --package-lock=false playwright@1.56.1 && npx playwright install --with-deps chromium
+      - name: Capture previews on preview cache miss
+        if: steps.mode.outputs.full == 'true'
+        run: |
+          node scripts/capture-previews.mjs site/previews
+          for f in site/previews/*.png; do
+            convert "$f" -quality 86 "${f%.png}.webp"
+            rm "$f"
+          done
+      - run: node scripts/validate-assets.mjs site
+      - run: node scripts/audit-hub.mjs
+      - name: Verify live games inside built hub
+        run: node scripts/audit-integration.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hub-browser-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: hub-audit/
+          if-no-files-found: warn
+; then
+              echo "heavy=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "heavy=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "heavy=false" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
