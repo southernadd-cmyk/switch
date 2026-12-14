@@ -29,14 +29,14 @@ try{
    const logo=page.locator('header img.brand-icon');assert.equal(await logo.getAttribute('src'),'favicon.svg');assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
-    await document.fonts.load('24px Atkinson');await document.fonts.load('700 24px Atkinson');await document.fonts.load('24px Sniglet');await document.fonts.load('800 24px Sniglet');
+    await document.fonts.load('24px Atkinson');await document.fonts.load('700 24px Atkinson');await document.fonts.load('24px Bitcount');await document.fonts.load('700 24px Bitcount');
     const rect=e=>e.getBoundingClientRect();
     const tiles=[...document.querySelectorAll('#menu button')].map(b=>{
      const r=rect(b),parent=rect(b.closest('.comic-feature,.comic-gallery,.comic-navigation'));return {label:b.innerText,fit:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&(innerWidth<=600||r.bottom<=innerHeight+1)&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1&&r.left>=parent.left-1&&r.right<=parent.right+1,labels:[...b.querySelectorAll('strong,small,.symbol')].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const t=rect(e);return t.top>=r.top-1&&t.left>=r.left-1&&t.bottom<=r.bottom+1&&t.right<=r.right+1&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1})};
     });
     return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,5);assert.ok(await page.locator('.comic-feature').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Atkinson')&&result.fonts.includes('Sniglet'),JSON.stringify(result));
+   assert.equal(result.images,5);assert.ok(await page.locator('.comic-feature').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Atkinson')&&result.fonts.includes('Bitcount'),JSON.stringify(result));
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
