@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,spokenScanLabel,gameScanLabel} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,spokenScanLabel,gameScanLabel,createNarrator} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -32,22 +32,28 @@ let panel=menu,index=-1,timer=null,active=null,braked=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
 const speech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance});
-function say(text,done=schedule){
- clearTimeout(timer);timer=null;
- speech.speak(text,prefs,reason=>{
-  if(!['ended','disabled'].includes(reason)){
-   const notice='Speech unavailable or interrupted. Use the displayed information.';
-   if(!status.textContent.includes(notice))status.textContent=[status.textContent,notice].filter(Boolean).join(' — ');
-  }
-  done(reason);
- });
+const narrator=createNarrator(speech);
+function speechResult(reason,done){
+ if(!['ended','disabled'].includes(reason)){
+  const notice='Speech unavailable or interrupted. Use the displayed information.';
+  if(!status.textContent.includes(notice))status.textContent=[status.textContent,notice].filter(Boolean).join(' — ');
+ }
+ done(reason);
 }
-function stop(){clearTimeout(timer);timer=null;speech.cancel()}
+function say(text,done=schedule){
+ clearTimeout(timer);timer=null;narrator.cancel();
+ narrator.read(text,prefs,reason=>speechResult(reason,done));
+}
+function sayLabel(text,done){
+ clearTimeout(timer);timer=null;narrator.cancel();
+ speech.speak(text,prefs,reason=>speechResult(reason,done));
+}
+function stop(){clearTimeout(timer);timer=null;narrator.cancel()}
 function schedule(){clearTimeout(timer);if(autoMode()&&!active&&!braked&&!parked)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
 function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
-function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;say(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
+function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=spokenScanLabel(label);b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
@@ -264,7 +270,7 @@ window.addEventListener('message',e=>{if(!active)return;const result=handleMessa
  for(const a of active.achievements??[])if(a.progress&&(gameProgress[profiles.selected][active.id+':'+a.progress.event]?.length??0)>=a.progress.target)gameAwards=unlockGameAward(gameAwards,profiles.selected,active,a.id);
  try{localStorage.setItem('switch-hub-game-progress-v1',JSON.stringify(gameProgress));localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()
  }else if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
-document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;}if(e.code==='Space'){e.preventDefault();if(autoMode()){if(prefs.spaceBrake||panel===tutorial){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(panel!==tutorial&&prefs.autoScan&&prefs.parking==='chosen'&&!active){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
+document.addEventListener('keydown',e=>{if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}if(e.code==='Space'||e.key==='Enter'){e.preventDefault();const key=e.code==='Space'?'Space':'Enter';const now=performance.now();const allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}if(!allowed)return;lastInput[key]=now;if(narrator.busy){stop();if(autoMode()&&prefs.parking==='chosen'){index=-1;paint();parked=true;status.textContent='Narration skipped. Enter to resume scanning.'}else{paint();schedule();}return;}}if(e.code==='Space'){e.preventDefault();if(autoMode()){if(prefs.spaceBrake||panel===tutorial){braked=!braked;stop();if(!braked)schedule();status.textContent=braked?'Scanning paused':'Scanning resumed'}}else advance()}else if(e.key==='Enter'){e.preventDefault();if(parked){parked=false;scanLoops=0;advance()}else if(index>=0){buttons()[index]?.click();if(panel!==tutorial&&prefs.autoScan&&prefs.parking==='chosen'&&!active&&!narrator.busy){stop();index=-1;paint();parked=true;status.textContent='Scanning parked. Enter to resume.'}}}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(!active)reset()});
 reset();
 function supportView(title,text){
