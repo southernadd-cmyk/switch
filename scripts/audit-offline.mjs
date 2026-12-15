@@ -25,7 +25,7 @@ try{
  await page.evaluate(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,largeText:true})));
  await context.setOffline(true);
  await page.reload();
- await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+ await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5&&document.querySelector('#status').textContent.includes('Offline'));
  assert.equal(await page.locator('html').getAttribute('data-large-text'),'true');
  assert.match(await page.locator('#status').innerText(),/Offline/);
  await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
