@@ -318,8 +318,9 @@ export function createHybridSpeech({device,enhanced,setTimer=setTimeout,clearTim
 // A false return means the game must use its own native controller.
 export function createGameSpeechBridge({speech,preferences,authorize}){
  let current=null;
- function reset(){
+ function reset({preserveCurrentDocument=false}={}){
   if(!current)return;
+  if(preserveCurrentDocument){try{if(current.document&&current.caller.document===current.document)return}catch{}}
   const old=current;current=null;speech.cancel();
   try{old.done('cancelled')}catch{}
  }
@@ -332,7 +333,8 @@ export function createGameSpeechBridge({speech,preferences,authorize}){
   const prefs=preferences();
   if(!prefs.enhancedSpeech)return false;
   reset();
-  const request={caller,done};current=request;
+  let document;try{document=caller.document}catch{}
+  const request={caller,done,document};current=request;
   try{
    speech.speak(text,prefs,reason=>{
     if(current!==request)return;
