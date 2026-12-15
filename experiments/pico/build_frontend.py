@@ -34,6 +34,11 @@ for word in sorted(words):
     if len(chunks)==1 and chunks[0] and all(c in m.vocab or c in "()" for c in chunks[0]):
         lex[word]=chunks[0]
 reference={p:m._tokens(m.phonemize(p,language="en")[0]) for p in phrases}
+# Fail the asset build if any fixed menu label cannot fit the supported model.
+for p in phrases:
+    if p not in heldout:
+        chunks=m.phonemize(p,language="en")
+        assert len(chunks)==1 and 2 < len(reference[p]) <= 352, f"Unsupported contextual label: {p}"
 # Preserve contextual pronunciation for known complete labels. Keep held-out
 # phrases out of this map so dynamic composition can be evaluated independently.
 labels={key:reference[p] for p in phrases if p not in heldout for key in (p.lower(),p.lower().rstrip('.'))}
