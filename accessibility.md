@@ -154,3 +154,9 @@ Physical switch use has been reported by the project maintainer for The Office S
 Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) AA as a web accessibility target, particularly keyboard access/no keyboard trap, focus order/visibility/not obscured, contrast, reflow/text resize, target size, pause/stop/hide and status messages. A full criteria-by-criteria assessment, screen reader and switch-device testing, and feedback from disabled players are required before claiming conformance. Browser speech, local storage, network/live game availability and switch hardware mappings may differ. No claim of medical suitability or universal compatibility is made.
 
 This guide should be updated whenever the scan contract, settings, navigation, profile behaviour or integrated game requirements change. Report accessibility issues through the repository issue tracker with reproducible steps and no identifiable learner information.
+
+## 13. Platform switch access acceptance (HUB-A11Y06)
+
+The hub's native HTML buttons support direct click actions as well as its built-in Space/Enter scanner. For an external OS scanner, disable automatic hub scanning to avoid competing automatic highlights. Mobile browser emulation tests cover touch and semantic click activation in Chromium and WebKit, player selection, practice counts and a fixture iframe return. They do not exercise the OS accessibility service, real switch hardware, Safari on iOS or actual mobile game runtimes.
+
+On physical Android and iOS devices, enable the platform's switch accessibility service, configure select/next according to the device and test native focus traversal, a single activation per press, profile choice, calibration, a complete launch/return for each game, speech, and recovery from focus loss. Record device, OS, browser, switch mapping, release, and outcomes; do not claim compatibility until these tests pass.
