@@ -27,7 +27,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js favicon.svg site/
+      - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js offline-worker.js favicon.svg site/
       - uses: actions/setup-node@v4
         with:
           node-version: 22
