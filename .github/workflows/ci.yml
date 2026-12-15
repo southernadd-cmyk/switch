@@ -129,6 +129,7 @@ jobs:
             rm "$f"
           done
       - run: node scripts/validate-assets.mjs site
+      - run: node scripts/version-offline.mjs site
       - run: node scripts/audit-accessibility.mjs
       - run: node scripts/audit-hub.mjs
       - run: node scripts/audit-mobile-access.mjs
