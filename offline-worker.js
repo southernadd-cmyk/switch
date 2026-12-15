@@ -1,11 +1,11 @@
 // Only the launcher shell is cached. Games and optional voice assets have independent lifecycles.
-const CACHE='switch-hub-shell-v1';
+const CACHE='switch-hub-shell-v2-__BUILD_ID__';
 const base=new URL('./',self.location.href);
 const files=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/AtkinsonHyperlegible-Regular.ttf','fonts/AtkinsonHyperlegible-Bold.ttf','fonts/Kablammo.ttf'];
 const urls=files.map(p=>new URL(p,base).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
+ await cache.addAll(urls.map(url=>new Request(url,{cache:'default'})));
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('switch-hub-shell-')&&key!==CACHE)await caches.delete(key);
@@ -24,7 +24,7 @@ self.addEventListener('fetch',e=>{
   const cache=await caches.open(CACHE);
   const key=navigation?new URL('index.html',base).href:url.href;
   const hit=await cache.match(key);
-  if(hit&&!optional)return hit;
+  if(hit)return hit;
   try{
    const response=await fetch(req);
    if(response.ok&&response.type==='basic'&&optional)try{await cache.put(key,response.clone())}catch{}
