@@ -131,6 +131,14 @@ jobs:
       - run: node scripts/validate-assets.mjs site
       - run: node scripts/version-offline.mjs site
       - run: node scripts/audit-accessibility.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Audit enhanced speech coverage with generated pronunciation assets
+        run: |
+          pip install 'kittenml==0.9.9' 'onnxruntime>=1.20,<2' soundfile
+          python experiments/pico/build_frontend.py
+          node scripts/audit-enhanced-labels.mjs
       - run: node scripts/audit-hub.mjs
       - run: node scripts/audit-mobile-access.mjs
       - run: node scripts/audit-offline.mjs
