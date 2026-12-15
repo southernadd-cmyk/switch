@@ -51,6 +51,19 @@ try{
    await child.waitForFunction(()=>{const p=window.NarbeScanManager?.getSettings?.();return p?.autoScan===true&&p.scanInterval===5000&&p.parking==='chosen'},null,{timeout:20000});
    await child.evaluate(()=>window.NarbeVoiceManager.updateSettings({rate:1.2}));
    await page.waitForFunction(()=>window.NarbeVoiceManager.getSettings().rate===1.2,null,{timeout:20000});
+   // A deliberately unavailable name tests persistence independently of the
+   // runner's installed voices. Keep TTS off; this is a protocol test.
+   const preferred={ttsEnabled:false,voiceName:'Audit unavailable voice',voiceIndex:7,rate:.75,pitch:1.25,volume:.5};
+   await page.evaluate(p=>window.NarbeVoiceManager.updateSettings(p),preferred);
+   await child.waitForFunction(expected=>{
+    const p=window.NarbeVoiceManager?.getSettings?.();
+    return p&&Object.entries(expected).every(([k,v])=>p[k]===v);
+   },preferred,{timeout:20000});
+   await child.evaluate(()=>window.NarbeVoiceManager.updateSettings({rate:1.5,pitch:.75,volume:.25}));
+   const changed={...preferred,rate:1.5,pitch:.75,volume:.25};
+   await page.waitForFunction(expected=>Object.entries(expected).every(([k,v])=>window.NarbeVoiceManager.getSettings()[k]===v),changed,{timeout:20000});
+   console.log('PASS '+game.id+' full speech preference exchange, unavailable voice identity retained');
+
    // Exercise the real host protocol using the live game's own iframe and published manifest.
    const expected={office:5,taxi:6,deadsignal:4,pipes:4,merlin:5}[game.id];
    assert.equal(entry.achievements.length,expected,game.id+' live achievement manifest incomplete');
@@ -111,10 +124,19 @@ try{
    await page.locator('#menu button').filter({hasText:'Select profile'}).click();
    assert.ok(await page.locator('#profiles').isVisible());
    await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
+   const secondVoice={ttsEnabled:false,voiceName:'Audit second player voice',voiceIndex:2,rate:1,pitch:1,volume:.75};
+   await page.evaluate(p=>window.NarbeVoiceManager.updateSettings(p),secondVoice);
+   const profiles=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')));
+   for(const [k,v] of Object.entries(changed))assert.equal(profiles.slots[0][k],v,game.id+' first voice profile '+k);
+
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click();
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
    await child.waitForURL(url=>url.origin===origin&&url.pathname.startsWith(entry.path),{timeout:30000});
+   await child.waitForFunction(expected=>{
+    const p=window.NarbeVoiceManager?.getSettings?.();
+    return p&&Object.entries(expected).every(([k,v])=>p[k]===v);
+   },secondVoice,{timeout:20000});
    assert.deepEqual(await stateRequest(),[],game.id+' awards leaked across profiles');
    const first=entry.achievements[0];
    await send(first.progress?{type:'hub-achievement-progress',eventId:first.progress.event,occurrenceId:'audit-0'}:{type:'hub-achievement-unlocked',achievementId:first.id});
@@ -125,6 +147,11 @@ try{
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().waitFor();
    assert.equal((await awards())[0].length,expected);
    assert.deepEqual((await awards()).slice(2),[[],[]]);
+   for(const [k,v] of Object.entries(secondVoice))assert.equal(await page.evaluate(k=>window.NarbeVoiceManager.getSettings()[k],k),v,game.id+' speech after reload '+k);
+   await page.locator('#menu button').filter({hasText:'Select profile'}).click();
+   await page.locator('#profile-controls button').filter({hasText:'Player 1'}).click();
+   for(const [k,v] of Object.entries(changed))assert.equal(await page.evaluate(k=>window.NarbeVoiceManager.getSettings()[k],k),v,game.id+' restored speech profile '+k);
+   console.log('PASS '+game.id+' speech preferences, profile isolation and reload');
    console.log('PASS '+game.id+' achievement UI, profile isolation and reload');
    console.log('PASS '+game.id+' live manifest, iframe startup, shared settings both directions, exit message');
   }catch(error){failures.push(game.id+': '+error.message);console.error(failures.at(-1));await page.screenshot({path:'hub-audit/failure-'+game.id+'.png'}).catch(()=>{});}
