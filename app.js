@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -28,11 +28,21 @@ let gameProgress=progressState(null);try{gameProgress=progressState(JSON.parse(l
 let gameAwards=gameAwardsState(null);try{gameAwards=gameAwardsState(JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')))}catch{}
 let achievements=achievementState(null,history);
 try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
-let panel=menu,index=-1,timer=null,epoch=0,active=null,braked=false;
+let panel=menu,index=-1,timer=null,active=null,braked=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
-function say(text,done=()=>{}){const id=++epoch; if(!prefs.ttsEnabled||!window.speechSynthesis){done();return} speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);let ended=false;const finish=()=>{if(!ended&&id===epoch){ended=true;done()}};u.rate=prefs.rate;u.pitch=prefs.pitch;u.volume=prefs.volume;const voices=speechSynthesis.getVoices();const voice=voices.find(v=>v.name===prefs.voiceName);if(voice)u.voice=voice;u.onend=finish;u.onerror=finish;speechSynthesis.speak(u)}
-function stop(){clearTimeout(timer);timer=null;epoch++;window.speechSynthesis?.cancel()}
+const speech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance});
+function say(text,done=schedule){
+ clearTimeout(timer);timer=null;
+ speech.speak(text,prefs,reason=>{
+  if(!['ended','disabled'].includes(reason)){
+   const notice='Speech unavailable or interrupted. Use the displayed information.';
+   if(!status.textContent.includes(notice))status.textContent=[status.textContent,notice].filter(Boolean).join(' — ');
+  }
+  done(reason);
+ });
+}
+function stop(){clearTimeout(timer);timer=null;speech.cancel()}
 function schedule(){clearTimeout(timer);if(autoMode()&&!active&&!braked&&!parked)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
@@ -107,7 +117,7 @@ function renderAdvanced(){
   toggle('highContrast','High contrast');toggle('largeText','Larger text');toggle('reducedMotion','Reduced motion');cycle('highlight',['yellow','cyan','white','pink'],'Highlight colour');
   nav('speech','Speech options');nav('scan','Scanning options');
  }else if(advancedPage==='speech'){
-  const voices=window.speechSynthesis?.getVoices()??[],available=voices.slice(0,100);
+  const available=speech.voices().slice(0,100);
   const current=available.find(v=>v.name===prefs.voiceName);
   button(advancedControls,'Voice: '+(current?.name??'System default'),()=>{const i=available.findIndex(v=>v.name===prefs.voiceName);const voice=available[i+1];prefs={...prefs,voiceName:voice?.name??null,voiceIndex:voice?i+1:0};save()},'Cycle available voices');
   cycle('rate',[0.5,0.75,1,1.25,1.5,2],'Speech speed',v=>v+'×');
