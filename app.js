@@ -122,7 +122,7 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g,source='catalogue'){gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus()}
+function launch(g,source='catalogue'){if(!navigator.onLine){status.textContent='Games require an internet connection. Hub settings remain available offline.';say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus()}
 function exit(){
  if(!active)return;
  const target=returnChoice;returnChoice=null;
@@ -363,6 +363,9 @@ function renderCatalogue(list){
 }
 
 renderCatalogue([]);
+if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('offline-worker.js',document.baseURI)).catch(()=>{});
+window.addEventListener('offline',()=>{if(!active){status.textContent='Offline — hub settings available; games require internet.';sayLabel(status.textContent,schedule)}});
+window.addEventListener('online',()=>{if(!active&&panel===menu){reset();if(!navigator.onLine)status.textContent='Offline — hub settings available; games require internet.'}});
 fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(index=>loadCatalogue(location.origin,fetch,extendRegistry(index))).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
 frame.addEventListener('load',()=>{gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
