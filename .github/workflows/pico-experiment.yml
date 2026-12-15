@@ -1,0 +1,41 @@
+name: Pico browser feasibility
+on:
+  pull_request:
+    paths:
+      - 'experiments/pico/**'
+      - '.github/workflows/pico-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install reference engine (development runner only)
+        run: pip install 'kittenml==0.9.9' 'onnxruntime>=1.20,<2' soundfile
+      - name: Generate genuine reference inputs and audio
+        run: python experiments/pico/prepare_reference.py
+      - name: Install browser test runner
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Execute real INT4 graph in browser
+        run: node experiments/pico/run-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pico-benchmark
+          path: |
+            pico-benchmark/*report.json
+            pico-benchmark/provenance.json
+            pico-benchmark/*.wav
+            pico-benchmark/fixture.json
+          if-no-files-found: warn
