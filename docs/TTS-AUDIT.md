@@ -37,3 +37,39 @@ Audit date: 15 December 2026. Source inspection of the six default-branch applic
 Fake engine tests must cover normal completion, unavailable API, thrown calls, delayed start, missing end, late/stale end/error, cancellation, disabled speech, slow and long narration, repeated requests and exactly-once completion. Browser tests must cover both switch modes, wait enabled/disabled, brake and parking, profile change, game launch and return, speech preferences both directions and visual equivalents. Real-device checks must cover actual audio output, voice selection, browser activation, speech interruption, physical switches and representative nonvisual gameplay. Do not claim audible speech or physical accessibility from simulated events alone.
 
 Existing integration audit checks speech-enabled state and rate exchange, not actual voice output or all settings. No complete audible test was performed in TTS01.
+
+
+## Implementation record — 15 December 2026
+
+| Stage | Merged change | Evidence |
+| --- | --- | --- |
+| TTS02 | [Hub #35](https://github.com/southernadd-cmyk/switch/pull/35) | Bounded speech lifecycle, fake-engine regression tests |
+| TTS03 | [Hub #36](https://github.com/southernadd-cmyk/switch/pull/36) | Concise scan labels, regression tests |
+| TTS04 | [Hub #37](https://github.com/southernadd-cmyk/switch/pull/37) | Chunked narration, cancellation, replay |
+| TTS05 | [Hub #38](https://github.com/southernadd-cmyk/switch/pull/38) | Scan timing, brake, parking, visibility, simulated speech events |
+| TTS06 | [Hub #39](https://github.com/southernadd-cmyk/switch/pull/39) | Name-first voice resolution, profile persistence, voice-list refresh |
+| TTS07 | [Cab #44](https://github.com/southernadd-cmyk/taxi/pull/44), [Pipes #22](https://github.com/southernadd-cmyk/pipes/pull/22), [MERLIN #103](https://github.com/southernadd-cmyk/merlin/pull/103), [Dead Signal #170](https://github.com/southernadd-cmyk/deadsignal/pull/170), [Office #1161](https://github.com/southernadd-cmyk/wrestler/pull/1161) | All five game PRs passed CI and merged; voice fallback persistence addressed, rate-aware deadlines in Cab/Pipes/MERLIN, stale standalone callbacks in Dead Signal |
+| TTS08 | This change | Expanded live integration audit; results must be read from CI, not assumed from implementation |
+
+The original findings above are the baseline, not a statement that the same bugs remain in current source. The live integration test now checks every shared voice field with TTS disabled, including a deliberately unavailable name, child-to-parent changes, second-profile inheritance, reload and restoration of the first profile. Passing this test establishes settings exchange, not acoustic correctness.
+
+## Manual acceptance still required
+
+Use the actual deployed hub and game versions, recording date, browser/OS, switch model, audio output and test result.
+
+| Test | Expected result |
+| --- | --- |
+| Hub voice picker with voices initially unavailable | Saved selection survives; list refreshes; selected voice returns when available |
+| One-switch automatic scan, wait on/off | Full interval after speech with wait enabled; independent cadence with wait disabled |
+| Two-switch manual, repeated presses, brake and parking | No accidental action, correct neutral and recovery behaviour |
+| Long narration at 0.5x and interrupted speech | Complete understandable instructions or deliberate dismissal; replay available; no deadlock |
+| Profile A/B, launch and exit every game | Distinct voices/rates/volume retained; hub resumes safely |
+| Office | Spoken recruitment label, financial inspection, star ratings and commentary casting |
+| Cab | Spoken destination, route instructions, help and relaxed mode |
+| Pipes | Spoken entry, row/column, shape, special squares, preview, board summary and Run water consequence |
+| Dead Signal | Narration, replay, journal, crew speech and safe interruption |
+| MERLIN | Spell and target information, rival narration, board inspection and help |
+| Speech disabled/unavailable | Visual equivalents and switch navigation remain usable |
+| Explicit help | Audible local request where supported; no implication of remote notification |
+
+Actual physical switches and audible playback cannot be certified by CI. Record partial or failed scenarios explicitly. No claim of WCAG conformance.
