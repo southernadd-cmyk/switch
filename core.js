@@ -32,6 +32,12 @@ export function gameInformation(game){
  return {overview,challenge,session,controls:'One-switch or two-switch scanning with shared speech and scan settings.',difficulty:'Depends on game options and experience.'};
 }
 
+export function gameDescriptionSpeech(game){
+ const info=gameInformation(game);
+ const save=game.profileSaves===1?'Game progress is saved separately for this player.':'Game saves are shared on this browser.';
+ return [game.title,info.overview,info.challenge,info.session,info.controls,info.difficulty,save].map(s=>String(s).trim().replace(/[.!?]+$/,'')).join('. ')+'.';
+}
+
 export function recentState(raw,entries=games){
  return Array.from({length:4},(_,i)=>Array.isArray(raw?.[i])?[...new Set(raw[i].filter(id=>entries===null?validAchievementId(id):entries.some(g=>g.id===id)))].slice(0,5):[]);
 }
