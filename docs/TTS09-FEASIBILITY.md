@@ -35,3 +35,32 @@ Prioritise installed natural browser voices and optionally pre-generated compres
 ## Decision
 
 Proceed to TTS09B isolated measurement prototype, not production integration. No verified total download or demonstrated synthesis yet. The 15 MB budget and 500 ms warm target are proposed engineering gates, not measured results.
+
+
+## TTS09D — Measured fixed-phrase results
+
+Successful CI run: https://github.com/southernadd-cmyk/switch/actions/runs/49528297890
+Artifacts: https://github.com/southernadd-cmyk/switch/actions/runs/49528297890/artifacts/16873175563
+
+Chromium 141, Ubuntu 24.04 CI runner, ONNX Runtime Web 1.22.0, WASM single-thread, English INT4 Pico, Eleanor, "Select profile." Reference preparation uses kittenml 0.9.9.
+
+| Metric | Measured |
+| --- | ---: |
+| Model bytes (local file) | 3,969,655 |
+| Reference fixture bytes | 5,425 |
+| Cold runtime wire bytes (CDP) | 1,861,914 |
+| Fixed-fixture transfer estimate | 5,836,994 |
+| Initialisation | 1,056.1 ms |
+| Cold inference | 307.1 ms |
+| Warm inference runs | 247.6, 246.8, 249.8 ms |
+| Mean warm inference | 248.1 ms |
+| Browser audio duration | 1.575 s |
+| Remaining 15 MB budget | 9,163,006 bytes |
+
+The browser graph executed and produced finite non-silent PCM. This is not an acoustic quality judgement. The reference WAV and browser WAV are available in the CI artifact for listening. The model and fixture were loaded locally; only the runtime transfer was directly measured on the network. The complete arbitrary-text frontend, voice packs, shell, audio playback delay and cache behaviour are not included. No guarantee of comparable speed on older PCs or mobile devices.
+
+## Decision
+
+Proceed with a bounded arbitrary-text frontend feasibility experiment. Inspect the upstream English phonemizer and voice style data; measure exact transferred assets, compare token sequences against the reference on numbers, coordinates, names, punctuation and ordinary phrases. Avoid a large Python/NLP runtime or remote inference service. Reject unsupported input safely rather than inventing pronunciation data. Keep device speech as the default and fallback. Do not integrate into production until end-to-end download and latency gates, intelligibility, cancellation, and offline caching are verified. If the complete frontend exceeds the budget, investigate compact dictionary/rule-based frontend or pre-generated clips instead.
+
+The fixed-phrase result passes the provisional graph-level size and timing targets; full TTS acceptance remains pending.
