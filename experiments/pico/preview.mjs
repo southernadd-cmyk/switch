@@ -20,6 +20,7 @@ function play(pcm){
 export function cancelPreview(){engine?.cancel();stopAudio()}
 export async function preparePreview(){
  // Only called from an explicit user action.
+ if(prepared)return;
  if(!preparing)preparing=(async()=>{
   if(!navigator.serviceWorker||!window.caches)throw Error('Offline cache unsupported');
   const reg=await navigator.serviceWorker.register(new URL('cache-worker.js',base),{scope:base.pathname});
@@ -29,7 +30,8 @@ export async function preparePreview(){
    const check=()=>{if(worker.state==='activated'){worker.removeEventListener('statechange',check);resolve()}else if(worker.state==='redundant'){worker.removeEventListener('statechange',check);reject(Error('Voice download failed'))}};
    worker.addEventListener('statechange',check);check();
   });
-  engine=createEngine({load:()=>loadPico(base),play,stop:stopAudio,fallback:(_text,e)=>{throw e}});
+  const cache=await caches.open('pico-experiment-v1');
+  engine=createEngine({load:()=>loadPico(base,{cache}),play,stop:stopAudio,fallback:(_text,e)=>{throw e}});
   await engine.ready();prepared=true;
  })().catch(e=>{preparing=null;prepared=false;throw e});
  return preparing;
