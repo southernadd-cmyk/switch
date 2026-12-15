@@ -5,10 +5,10 @@ const base=new URL('./',import.meta.url);
 async function refreshPronunciation(cache){
  if(!navigator.onLine)return;
  try{
-  const marker=new URL('pronunciation-menu-v5',base);
+  const marker=new URL('pronunciation-menu-v6',base);
   if(await cache.match(marker))return;
   const names=['labels.json','lexicon.json'];
-  const responses=await Promise.all(names.map(n=>fetch(new URL(n+'?pronunciation=5',base),{cache:'reload'})));
+  const responses=await Promise.all(names.map(n=>fetch(new URL(n+'?pronunciation=6',base),{cache:'reload'})));
   if(responses.some(r=>!r.ok))return;
   for(const r of responses){const data=await r.clone().json();if(!data||typeof data!=='object'||Array.isArray(data))return}
   for(let i=0;i<names.length;i++)await cache.put(new URL(names[i],base),responses[i]);
