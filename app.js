@@ -377,6 +377,16 @@ document.addEventListener('keydown',e=>{
  if(document.hidden)return;
  const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
  if(!key)return;
+ // Tab/assistive-technology focus can differ from the internal switch cursor.
+ // Preserve the native button activation path when a real focused button is
+ // outside the scan highlight. Do not change ordinary Space/Enter HID scanning.
+ const focused=document.activeElement;
+ if(key==='Enter'&&focused instanceof HTMLButtonElement&&panel.contains(focused)&&!focused.classList.contains('scanned')&&!e.repeat){
+  const now=performance.now();
+  if(!acceptSwitch(lastInput[key],now,prefs.inputSensitivity,false)){e.preventDefault();return}
+  lastInput[key]=now;
+  return;
+ }
  e.preventDefault();
  const now=performance.now(),allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);
  if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}
