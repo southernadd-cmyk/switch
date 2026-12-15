@@ -26,7 +26,8 @@ try{
   if(!navigator.serviceWorker.controller)await new Promise(r=>navigator.serviceWorker.addEventListener('controllerchange',r,{once:true}));
   const c=await caches.open('pico-experiment-v1');return (await c.keys()).map(r=>r.url);
  });
- if(entries.length!==13)throw Error('Incomplete cache: '+entries.length);
+ const expected=['index.html','engine.mjs','frontend.mjs',...runtime,'model.onnx','lexicon.json','vocab.json','labels.json','eleanor.bin','edith.bin','otis.bin','frank.bin'].map(n=>new URL(n,url).href).sort();
+ if(JSON.stringify(entries.sort())!==JSON.stringify(expected))throw Error('Unexpected cache contents: '+JSON.stringify(entries));
  await ctx.setOffline(true);
  await page.reload({waitUntil:'load'});
  const results=await page.evaluate(async()=>{
