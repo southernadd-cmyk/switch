@@ -227,6 +227,20 @@ try{
       }
      }
     }
+    // Use the actual scanner for Taxi: pointer clicks can be blocked by
+    // the game overlay even when its button is visible.
+    if(game.id==='taxi'){
+     for(let n=0;n<18;n++){
+      const before=await child.evaluate(()=>window.__auditSpeech.length);
+      await child.locator('body').press('Space',{timeout:3000});
+      await page.waitForTimeout(250);
+      const fresh=await child.evaluate(n=>window.__auditSpeech.slice(n).at(-1)?.text||'',before);
+      if(/^Learn to drive\. Practise a fare with no pressure\.$/i.test(fresh)){
+       await child.locator('body').press('Enter',{timeout:3000});
+       gameplay.actions.push('Scanner: '+fresh);break;
+      }
+     }
+    }
     if(await start.count()||gameplay.actions.length){
      if(!gameplay.actions.length){const label=await start.innerText();await start.click({timeout:4000});gameplay.actions.push(label);}
      await page.waitForTimeout(900);
@@ -272,6 +286,8 @@ try{
      gameplay.observed=await child.evaluate(()=>window.__auditSpeech||[]);
     }else {gameplay.blocker='No matching visible start button';gameplay.visibleButtons=await child.getByRole('button').filter({visible:true}).allTextContents();}
    }catch(e){gameplay.blocker=String(e)}
+   // Preserve partial observations even when a later navigation step fails.
+   gameplay.observed=await child.evaluate(()=>window.__auditSpeech||[]).catch(()=>gameplay.observed);
    gameplay.observed=gameplay.observed.map(request=>{
     const o=request.options;
     const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
