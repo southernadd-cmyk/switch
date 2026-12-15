@@ -203,11 +203,32 @@ try{
      pipes:/^start game/i,
      merlin:/\b(new game|start game|start battle|play game|play|start|begin|new battle)\b/i
     };
-    const start=child.getByRole('button',{name:starts[game.id]}).filter({visible:true}).first();
-    if(await start.count()){
-     const label=await start.innerText();
-     await start.click({timeout:4000});
-     gameplay.actions.push(label);
+    // Merlin may expose canvas or custom scanner controls rather than buttons.
+    // Wait for its initial scanner announcement and inspect semantic controls.
+    let start=child.getByRole('button',{name:starts[game.id]}).filter({visible:true}).first();
+    if(game.id==='merlin'&&!await start.count()){
+     await child.locator('body').press('Space');
+     await page.waitForTimeout(350);
+     const candidates=child.locator('[data-scan], [data-speech], [role="button"], button').filter({visible:true});
+     gameplay.controlSnapshot=await candidates.evaluateAll(els=>els.map(el=>({text:el.textContent?.trim(),label:el.getAttribute('aria-label'),speech:el.getAttribute('data-speech')})).slice(0,40));
+     const custom=candidates.filter({hasText:/\b(start|begin|new battle|play)\b/i}).first();
+     if(await custom.count())start=custom;
+     else {
+      // Only select a positively identified start announcement, never a
+      // random scan stop such as reset or exit.
+      for(let n=0;n<12;n++){
+       const latest=await child.evaluate(()=>window.__auditSpeech?.at(-1)?.text||'');
+       if(/\b(start|begin|new battle|play game)\b/i.test(latest)&&!/how to play|tutorial|exit|resume|reset/i.test(latest)){
+        await child.locator('body').press('Enter');
+        gameplay.actions.push('Scanner: '+latest);
+        break;
+       }
+       await child.locator('body').press('Space');await page.waitForTimeout(250);
+      }
+     }
+    }
+    if(await start.count()||gameplay.actions.length){
+     if(!gameplay.actions.length){const label=await start.innerText();await start.click({timeout:4000});gameplay.actions.push(label);}
      await page.waitForTimeout(900);
      for(let n=0;n<16;n++){
       await child.locator('body').press('Space',{timeout:3000});
