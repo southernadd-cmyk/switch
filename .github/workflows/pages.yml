@@ -119,7 +119,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: site/pico
-          key: pico-preview-v1-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
+          key: pico-preview-v1-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
       - uses: actions/setup-python@v5
         if: steps.pico.outputs.cache-hit != 'true'
         with:
