@@ -1,0 +1,154 @@
+# Switch Game Hub — accessibility specification
+
+This is the canonical hub accessibility reference for players, carers, developers and testers. It describes the implementation on the hub and the acceptance requirements for integrated games. Requirements are not automatically verified features of every game.
+
+## 1. Purpose and scope
+
+Provide meaningful, independent, enjoyable choice-based play for people who use one or two assistive switches or benefit from simplified controls. Avoid equating achievements with ability, educational attainment or clinical progress. Preserve player agency, including the option to pause, repeat information, change preferences and leave a game.
+
+The hub is a browser launcher; individual games implement their own mechanics and access interfaces. The following distinguishes implemented hub behaviour from game requirements and test targets. No independent WCAG certification or universal assistive-device compatibility is claimed.
+
+## 2. Input contract
+
+| Input | Automatic (one switch) | Manual (two switches) |
+| --- | --- | --- |
+| Enter | Select current highlighted button; resume parking | Select current highlighted button |
+| Space | Toggle brake when enabled; otherwise no scan action | Advance one scan stop |
+| Pointer/touch | Activate button | Activate button |
+| Tab | Native keyboard focus navigation | Native keyboard focus navigation |
+
+Configure a keyboard-emulating single switch to Enter; for two switches configure Next to Space and Select to Enter. Standalone games may offer different bindings; in hub mode follow this contract. Do not make Space a second Select input in automatic hub mode when Space Brake is enabled.
+
+The hub intercepts Space/Enter while its scanner is active. Tab focus and scan highlight are distinct: do not assume Enter activates an unscanned Tab-focused item. Conventional keyboard and screen reader interaction needs dedicated manual verification.
+
+### Scan behaviour implemented in the hub
+
+- Each screen starts at a neutral position, with no choice highlighted. Enter at a neutral stop does not activate a game action.
+- Scan order follows the buttons in the current panel's DOM. Home order is Select profile, Recently played (when available), Achievements, Accessibility settings, About, featured Play and gallery items/pagination.
+- After the final choice, scanning passes through a neutral stop before the first choice. Manual mode advances only on Space; automatic mode uses the configured interval.
+- A visible outline and text status communicate the current choice. Short spoken labels are optional. Decorative icons are hidden from assistive semantics.
+- Keydown auto-repeat is ignored. Each key has its own minimum accepted-press interval. Holding a switch is not a required action.
+- Space Brake pauses/resumes automatic scanning without selecting an item. Selection is still possible when a choice is highlighted.
+- Off parking scans continuously; Chosen parking parks after a selection in the hub; Auto parking parks after the selected number of completed loops. Enter resumes parked scanning rather than selecting an action.
+- Wait for speech delays the next automatic scan step until the utterance finishes or reports an error. Without it the interval continues independently. Browser speech availability and event delivery vary.
+- Changing panels resets the scan to neutral. Returning to the hub focuses its first button and restarts its scanner. The hub stops scanning while a game is active and when its document is hidden; visibility restoration resets the hub scanner.
+- The tutorial deliberately allows practice of braking and bypasses normal parking rules.
+
+### Integrated game requirements
+
+Core play, setup, pause, help, decisions, results and exit must be reachable through either switch mode. No mandatory pointer precision, rapid sequence, simultaneous inputs, sustained hold, timed reactions or extra keys. Optional keyboard shortcuts must never be the only route.
+
+Use predictable neutral stops, visible and spoken focus, supported scan interval/filtering, brake, parking and speech-wait settings. Preserve useful selection context on Back in nested grids, lists and submenus where appropriate; provide a scannable Back choice. Avoid accidental actions after held input, focus changes, speech interruption or screen transitions. Automatic opponent turns and unattended animation should not demand repeated presses. An explicit accessible exit is required; a long-press return shortcut is not required.
+
+## 3. Implemented hub settings and defaults
+
+| Setting | Default | Available choices / behaviour |
+| --- | --- | --- |
+| Scan mode | Automatic | Automatic or manual |
+| Scan interval | 2 seconds | 1, 2, 3, 4, 5 seconds |
+| Speech | On | On/off |
+| Space Brake | On | On/off in automatic mode |
+| Input filter | 50 ms | 50, 100, 200, 300 ms |
+| Wait for speech | Off | On/off |
+| Scan parking | Off | Off, chosen, auto |
+| Loops before parking | 2 | 1, 2, 3 |
+| Voice | System default | Browser-provided voices (up to first 100 in UI) |
+| Speech speed | 1× | 0.5, 0.75, 1, 1.25, 1.5, 2× |
+| Speech volume | 100% | 25, 50, 75, 100% |
+| Speech pitch | 1 | 0.5, 0.75, 1, 1.25, 1.5 |
+| High contrast | Off | On/off |
+| Larger text | Off | On/off |
+| Reduced motion | Off | On/off; OS reduced-motion preference also respected by hub CSS |
+| Highlight colour | Yellow | Yellow, cyan, white, pink |
+
+Basic settings are in Accessibility settings. Input filtering is in Test and calibrate switches. Display, speech and scanning pages sit under Advanced accessibility. Settings are saved per player; the game preference bridge carries scan and voice settings, not a universal display preference contract. Game-specific controls may offer additional options.
+
+## 4. Speech, information and cognitive access
+
+The hub uses browser speech synthesis, cancels superseded announcements and keeps visual text/status equivalents. It offers repeatable game information, About, tutorial instructions, guidance, player summaries and achievement descriptions, plus a test speech action. Speech is optional and is not a screen reader replacement. Voice availability, pronunciation, audio routing, browser autoplay policies and speech completion depend on environment.
+
+Games must use concise choice labels (especially during scanning), preserve complete descriptions in an accessible detail/review action, and communicate meaningful state changes and risks without requiring colour, sound or animation alone. Explain rules and consequences before committing. Offer replay of critical instructions, board summaries or status when appropriate. Avoid competing announcements, unnecessary confirmation screens and time limits on reading. If speech is interrupted or unavailable, visible controls and text must remain usable. Help and recovery must be reachable without relying solely on speech.
+
+## 5. Visual, motor and layout access
+
+The hub uses native buttons, meaningful headings, named panels, a live text status region, focus styling, explicit active-profile labels and aria-pressed for the selected profile. Atkinson Hyperlegible is used for functional text; Kablammo is decorative display typography. High contrast and large-text modes favour the functional font. Preview images and symbols supplement rather than replace textual labels.
+
+Routine desktop screens are designed to avoid scrolling (CSS uses a fixed viewport for widths above 600 px and heights at least 420 px). Small/narrow layouts can scroll; do not claim scroll-free operation at all screen sizes. Larger catalogues, milestones and guidance are paginated.
+
+Games must keep essential controls visible, provide sufficiently large and spaced targets, support a clear focus outline and selected-state text/shape, avoid colour-only meaning, avoid flashing or distracting effects, and provide reduced-motion or simpler presentation options where applicable. Verify zoom, reflow, text sizing, focus not obscured, contrast, orientation and small viewports; CSS alone does not demonstrate conformance. Prefer pagination over requiring switch users to scroll.
+
+## 6. Practice and supported independence
+
+Calibration displays Space, Enter, filtered presses and successful practice selections. The player can adjust scan mode, scan speed and filtering, reset counters and practise without launching a game. The guided tutorial covers target acquisition, a choice among alternatives, and returning safely through neutral stops. It supports both switch modes without changing saved preferences; mistakes are retryable.
+
+The Teachers and carers area is reached through Accessibility settings. It includes setup, session planning, troubleshooting, privacy guidance, read-only local summaries and profile management. Guidance and summaries are paginated and repeatable through speech. Encourage the player to choose pacing and preferences; avoid interpreting launches or milestone counts as capability measures.
+
+## 7. Profiles, game saves and privacy
+
+Select profile is the first front-page navigation option. Four local slots display Player 1–4 with active/new labels. A new slot copies current preferences. The header displays the active player and switch mode. Selection restores that slot's saved preferences and resets the scanner. Back to games returns directly to the launcher.
+
+Hub preferences, up to five distinct recent launches, milestone visibility/state, game awards and cumulative game events are local and profile-scoped. No login, password, remote account or learner-report upload is implemented. The slots are not private from other users of the same browser.
+
+### Game save contract v1
+
+- Only games advertising profileSaves: 1 in the deployed manifest receive a hubProfile query parameter (32 lowercase hexadecimal characters).
+- Store gameplay data under switch-hub-save-v1:<hubProfile>:<game-id>:<record>. Keep shared access preferences separate.
+- Validate a same-origin parent and /switch/ host path; invalid or malformed profile context must not overwrite standalone saves. Never silently fall back to legacy progress in profile mode.
+- Keep standalone and other host save namespaces intact. No automatic legacy migration is promised. The hub retains random slot identities across reloads and rotates an identity when clearing a slot.
+- Unintegrated games retain shared saves; the game information screen labels the advertised behaviour. Verify actual storage isolation before declaring support.
+- If the hub cannot persist a required save identity, it blocks an opted-in launch and provides an explanation.
+- This is logical separation among trusted same-origin applications, not security isolation or authentication.
+
+### Clearing a profile
+
+Accessibility settings → Teachers and carers → Manage profiles. A separate confirmation explains permanent data loss; Cancel is first, and the warning can be read aloud. Confirmation clears only that player's hub state and records under its namespaced game prefix. Inactive slots become available; the active slot receives default settings. Other profiles and standalone/shared records are preserved. No built-in recovery is offered. Storage quotas, browser clearing, private browsing and different devices can affect persistence.
+
+See [profile and preference protocol](docs/PROTOCOL.md) for the authoritative wire contract.
+
+## 8. Optional achievements
+
+Personal milestones recognise exploration and practice, including distinct game launches and tutorial completion. Game achievements are manifest-defined; the hub tracks direct unlocks and distinct occurrence IDs for cumulative events per profile and game. Earned/not-yet-earned labels are visible and can be spoken. Hide milestones removes the achievement display from that profile's view, not the underlying data. No competitive pressure, required goals, scores or assessment claims. Developers must emit events only at real completed gameplay milestones; never unlock from another player's shared save.
+
+## 9. Game-specific acceptance requirements
+
+| Game | Accessibility approach and checks |
+| --- | --- |
+| The Office | Management and match choices instead of precision wrestling controls; verify short recruitment scan labels, full financial details on inspection, quarter-star ratings spoken, commentary pause/replay, guided options, readable match presentation, career and unfinished-match recovery. |
+| Switch Cab | Discrete route choices; verify relaxed play removes police/rival pressure and strikes, GPS options and clear destination/route descriptions; check both modes and avoid forced reaction timing. |
+| Dead Signal | Turn-based narrative and tactical choices; verify hub Space Brake rather than Space-to-select, inherited preferences, repeatable status, journal without unnecessary confirmation, relaxed recovery, readable cockpit and alternative presentation. |
+| Oh No, Pipes! | Row/column scanning; verify Back restores the row, spoken entry and pipe shape/preview, board summary and special-square descriptions; explain Run water commitment and Undo consequences before selection; ensure board is intelligible without colour. |
+| MERLIN | Turn-based grid, spell and movement choices; verify spoken coordinates/targets and creature identification, optional visual IDs, tutorial and spell library, automatic opponent turns, accessible battle outcomes and Back/exit. |
+
+These are acceptance targets, not blanket statements that all scenarios have passed. Check the specific deployed game version and its own documentation.
+
+## 10. Integration requirements
+
+Use [manifest v1](docs/MANIFEST.md), [shared settings and exit protocol](docs/PROTOCOL.md) and [achievement protocol](docs/game-achievements.md). Preserve existing Narbe compatibility identifiers. The hub checks active iframe and exact origin for incoming messages; same-origin games are trusted, and the iframe sandbox is not an independent security boundary. Do not send sensitive learner data.
+
+Games must inherit supported scan and speech preferences before normal play, handle updates, and allow standalone use if no host exists. Provide a scannable exit that uses the supported host return message (focusBackButton or closeApp). Parent scanning is suspended during play. Do not rely on Escape being received by the parent from within an iframe. Shared display settings beyond the documented bridge are not guaranteed.
+
+## 11. Verification and release checklist
+
+Record game/release, date, device, switch hardware/mapping, browser/OS, viewport, settings, expected/actual result and unresolved issues.
+
+| Area | Required verification |
+| --- | --- |
+| Input | Both modes with keyboard equivalents AND physical switches; neutral, wrap, brake, all parking modes, debounce, held keys, accidental double actions. |
+| Navigation | Every required action reachable, Back/cancel, nested row restoration, first/last choices, no hidden selectable controls, return from game, focus and visibility changes. |
+| Speech | On/off, voice/speed/volume, wait, replay, cancellation, unavailable speech and visual equivalents; test actual audio with assistive devices. |
+| Layout | Default/large text/high contrast/reduced motion; all essential controls fit supported desktop viewports, narrow screen reflow, browser zoom, focus and contrast, forced colours. |
+| Gameplay | Representative full sessions, tutorials, relaxed options, non-colour board/state information, interrupted actions and save recovery. |
+| Profiles | Switch from home, preferences restored, unique game identities, progress/history/achievement isolation, reload, invalid launch, clear/cancel, standalone preservation. |
+| Host | Real manifest, shared settings both directions, focus ownership, exit, standalone fallback, validated and deduplicated achievement messages. |
+
+### Evidence available
+
+The hub browser audit covers 1920×1080, 1753×772, 1366×768, 1280×720, 1024×768, 768×1024 and 390×844, including tile bounds, labels, keyboard scan order, settings, calibration, profiles, tutorial, achievements and management. The live integration audit launches the five original games and checks manifest definitions, preference exchange, synthetic achievement events, thresholds/duplicates, profile achievement isolation and reload. PR #32 passed these checks for the front-page profile change ([PR](https://github.com/southernadd-cmyk/switch/pull/32)). These checks do not play through every gameplay event or prove that every live game save is isolated.
+
+Physical switch use has been reported by the project maintainer for The Office Switch Edition, Switch Cab and Oh No, Pipes!; hardware model, browser, release and full test matrix were not recorded here. This is limited project-reported evidence, not a comprehensive physical-switch audit. Dead Signal and MERLIN need documented physical-switch acceptance; all games need repeatable release-specific testing. Browser/OS assistive technologies (including screen readers and platform switch control), full gameplay, real speech output and WCAG audit remain separate manual work.
+
+## 12. Standards and limitations
+
+Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) AA as a web accessibility target, particularly keyboard access/no keyboard trap, focus order/visibility/not obscured, contrast, reflow/text resize, target size, pause/stop/hide and status messages. A full criteria-by-criteria assessment, screen reader and switch-device testing, and feedback from disabled players are required before claiming conformance. Browser speech, local storage, network/live game availability and switch hardware mappings may differ. No claim of medical suitability or universal compatibility is made.
+
+This guide should be updated whenever the scan contract, settings, navigation, profile behaviour or integrated game requirements change. Report accessibility issues through the repository issue tracker with reproducible steps and no identifiable learner information.
