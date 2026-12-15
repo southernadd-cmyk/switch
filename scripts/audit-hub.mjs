@@ -118,6 +118,7 @@ try{
    assert.ok(await page.locator('#player').isVisible());
    assert.match(await page.locator('#game').getAttribute('src'),/\/taxi\/$/);
    await page.locator('#back').click();
+   assert.equal(await page.locator('#menu .feature-play').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true,'Return restores featured focus');
    // Remove the test-only featured launch before exercising existing profile/history assertions.
    await page.evaluate(()=>{localStorage.removeItem('switch-hub-recent-v1');localStorage.removeItem('switch-hub-achievements-v1')});
    await page.reload();
@@ -187,12 +188,14 @@ try{
    await page.locator('#info-controls button').filter({hasText:'Play The Office'}).click();
    assert.ok(await page.locator('#player').isVisible());
    await page.locator('#back').click();
+   assert.equal(await page.locator('#menu [data-game="office"]').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true,'Return restores catalogue focus');
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-recent-v1'))),[[],['office'],[],[]]);
    await page.locator('#menu button').filter({hasText:'Recently played'}).click();
    assert.match(await page.locator('#recent-controls').innerText(),/Play again: The Office/);
    await page.locator('#recent-controls button').filter({hasText:'Play again: The Office'}).click();
    assert.ok(await page.locator('#player').isVisible());
    await page.locator('#back').click();
+   assert.equal(await page.locator('#menu [data-return-recent="true"]').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true,'Return restores recent navigation focus');
    await page.locator('#menu button').filter({hasText:'Select profile'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Player 1'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
