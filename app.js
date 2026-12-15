@@ -14,7 +14,7 @@ const profilePanel=document.querySelector('#profiles'),profileControls=document.
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
 const supportPanel=document.querySelector('#support'),supportTitle=document.querySelector('#support-title'),supportText=document.querySelector('#support-text'),supportControls=document.querySelector('#support-controls');
-let history=recentState(null),catalogue=[],catalogueIndex=0;
+let history=recentState(null),catalogue=[],catalogueIndex=0,returnChoice=null;
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')),null)}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
 let advancedPage='display',enhancedPreview=null,previewBusy=false,previewEpoch=0;
@@ -122,8 +122,26 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g){gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus()}
-function exit(){if(!active)return;gameSpeech.reset();active=null;frame.src='about:blank';player.hidden=true;show(menu);menu.querySelector('button')?.focus()}
+function launch(g,source='catalogue'){gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus()}
+function exit(){
+ if(!active)return;
+ const target=returnChoice;returnChoice=null;
+ gameSpeech.reset();active=null;frame.src='about:blank';player.hidden=true;
+ if(target)catalogueIndex=target.page;
+ // Keep the catalogue page and restore by stable identity, not old numeric index:
+ // a first launch inserts the Recently played button and shifts scan positions.
+ show(menu);
+ const all=buttons();
+ let choice=target?.source==='feature'?all.find(b=>b.dataset.feature===target.id):target?.source==='recent'?all.find(b=>b.dataset.returnRecent==='true'):all.find(b=>b.dataset.game===target?.id);
+ if(!choice&&target){const position=catalogue.findIndex(g=>g.id===target.id);if(position>=0){catalogueIndex=catalogue.length<=5?0:Math.floor(position/3);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}}
+ if(!choice)choice=buttons().find(b=>b.dataset.returnRecent==='true')||buttons()[0];
+ if(!choice)return;
+ stop();index=buttons().indexOf(choice);paint();choice.focus({preventScroll:true});
+ // A completed game returns to an immediately usable choice. Auto scanning
+ // resumes after its announcement and dwell; manual scanning stays here.
+ sayLabel(choice.dataset.speech||choice.textContent,prefs.waitForSpeech?schedule:()=>{});
+ if(!prefs.waitForSpeech)schedule();
+}
 back.addEventListener('click',exit);
 function showGameInfo(g){
  const info=gameInformation(g);
@@ -302,7 +320,7 @@ function renderRecent(){
  recentControls.replaceChildren();
  const entries=history[profiles.selected].map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)).filter(Boolean);
  recentNote.textContent=entries.length?'Launch a recently played game. Saved progress, if any, is managed by the game.':'No recently launched games for this player.';
- entries.forEach((g,i)=>{button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g),i===0?'Most recently launched':'Launch game again').dataset.speech=gameScanLabel(g,{action:'Play again'});});
+ entries.forEach((g,i)=>{button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g,'recent'),i===0?'Most recently launched':'Launch game again').dataset.speech=gameScanLabel(g,{action:'Play again'});});
  button(recentControls,'Back to games',()=>show(menu));
 }
 function renderCatalogue(list){
@@ -312,7 +330,7 @@ function renderCatalogue(list){
  const el=(tag,cls,text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
  const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');nav.append(el('h2','comic-heading','Navigation'),el('p','comic-home','⌂ Home'));menu.append(nav);
  button(nav,'Select profile',()=>{renderProfiles();show(profilePanel)},'Choose your player and saved preferences','♙');
- if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻');
+ if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻').dataset.returnRecent='true';
  button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
  button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
  button(nav,'About',openAbout,'Accessibility design and game information','ⓘ');
@@ -322,7 +340,7 @@ function renderCatalogue(list){
   hero.style.setProperty('--feature-image','url("'+new URL('previews/'+feature.id+'.webp',document.baseURI).href+'")');
   hero.append(el('h2','comic-heading','Featured game'));
   const copy=el('div','feature-copy');copy.append(el('span','feature-title',feature.title),el('p','feature-description',feature.id==='taxi'?'Pick up passengers and explore the city at your own pace.':feature.description));hero.append(copy);
-  const play=button(hero,'Play '+feature.title,()=>launch(feature));play.dataset.speech=gameScanLabel(feature,{action:'Play'});play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
+  const play=button(hero,'Play '+feature.title,()=>launch(feature,'feature'));play.dataset.feature=feature.id;play.dataset.speech=gameScanLabel(feature,{action:'Play'});play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
  }else hero.append(el('p','feature-title','Choose your next adventure'));
 
  const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
