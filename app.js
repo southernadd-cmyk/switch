@@ -20,7 +20,7 @@ const advanced=document.querySelector('#advanced'),advancedControls=document.que
 let advancedPage='display',enhancedPreview=null,previewBusy=false,previewEpoch=0;
 async function restoreEnhanced(){
  if(!prefs.enhancedSpeech||enhancedPreview?.speechReady()||previewBusy)return;
- try{if(!window.caches||!await caches.has('pico-experiment-v1'))return;enhancedPreview??=await import('./pico/preview.mjs');await enhancedPreview.restorePreview()}catch{}
+ try{if(!window.caches||!await caches.has('pico-experiment-v1'))return;enhancedPreview??=await import('./pico/preview.mjs');await enhancedPreview.restorePreview();refreshVoicePicker()}catch{}
 }
 function cancelEnhanced(){previewEpoch++;enhancedPreview?.cancelPreview();previewBusy=false}
 async function downloadEnhanced(){
@@ -141,9 +141,40 @@ function showGameInfo(g){
  button(infoControls,'Back to games',()=>show(menu));
  show(infoPanel);stop();say(spoken,schedule);
 }
+const enhancedVoiceNames=['eleanor','edith','otis','frank'];
+const displayEnhancedVoice=v=>v[0].toUpperCase()+v.slice(1);
+function voicePickerLabel(){
+ if(prefs.enhancedSpeech)return 'Voice: '+displayEnhancedVoice(prefs.enhancedVoice)+' (Enhanced'+(prefs.pitch!==1?' — device fallback: pitch':!enhancedPreview?.speechReady()?' — device fallback':'')+')';
+ return 'Voice: '+voiceSelectionLabel(speech.voices(),prefs)+' (Device)';
+}
+async function cycleSpeechVoice(){
+ if(previewBusy)return;
+ const list=speech.voices();
+ if(prefs.enhancedSpeech){
+  const i=enhancedVoiceNames.indexOf(prefs.enhancedVoice);
+  if(i<3){prefs={...prefs,enhancedVoice:enhancedVoiceNames[i+1]};save();return}
+  const first=nextVoicePreference(list,{voiceName:null});
+  prefs={...prefs,...first,enhancedSpeech:false};save();return;
+ }
+ const next=nextVoicePreference(list,prefs);
+ const currentName=voiceSelectionLabel(list,prefs);
+ const wraps=!next||next.voiceIndex===0||next.voiceName===currentName;
+ if(!wraps){prefs={...prefs,...next};save();return}
+ if(!enhancedPreview?.previewReady()){
+  if(next){prefs={...prefs,...next};save()}
+  else {advancedPage='enhanced';renderAdvanced();reset();status.textContent='Download enhanced voices to add them to the voice selector.'}
+  return;
+ }
+ stop();const id=++previewEpoch;previewBusy=true;
+ try{
+  await enhancedPreview.unlockAudio();
+  if(id!==previewEpoch)return;
+  prefs={...prefs,enhancedSpeech:true,enhancedVoice:'eleanor',pitch:1};save();
+ }catch{if(id===previewEpoch){previewBusy=false;schedule();status.textContent='Enhanced audio unavailable. Device speech remains active.'}}
+}
 function renderAdvanced(){
  advancedControls.replaceChildren();
- advancedTitle.textContent=({display:'Display options',speech:'Speech options',enhanced:'Enhanced voice preview',scan:'Advanced scanning'})[advancedPage];
+ advancedTitle.textContent=({display:'Display options',speech:'Speech options',enhanced:'Enhanced voice downloads',scan:'Advanced scanning'})[advancedPage];
  const toggle=(key,label)=>button(advancedControls,label+': '+(prefs[key]?'On':'Off'),()=>{prefs={...prefs,[key]:!prefs[key]};save()});
  const cycle=(key,values,label,format=String)=>button(advancedControls,label+': '+format(prefs[key]),()=>{prefs={...prefs,[key]:values[(values.indexOf(prefs[key])+1)%values.length]};save()});
  const nav=(page,label)=>button(advancedControls,label,()=>{advancedPage=page;renderAdvanced();reset()});
@@ -151,24 +182,20 @@ function renderAdvanced(){
   toggle('highContrast','High contrast');toggle('largeText','Larger text');toggle('reducedMotion','Reduced motion');cycle('highlight',['yellow','cyan','white','pink'],'Highlight colour');
   nav('speech','Speech options');nav('scan','Scanning options');
  }else if(advancedPage==='speech'){
-  const voiceButton=button(advancedControls,'Voice: '+voiceSelectionLabel(speech.voices(),prefs),()=>{
-   const next=nextVoicePreference(speech.voices(),prefs);
-   if(next){prefs={...prefs,...next};save()}
-   else say('No compatible voices are available yet. Try again when voices have loaded.');
-  },'Cycle available English voices');
+  const voiceButton=button(advancedControls,voicePickerLabel(),cycleSpeechVoice,'Cycle device and downloaded enhanced voices');
   voiceButton.dataset.voicePicker='true';
   cycle('rate',[0.5,0.75,1,1.25,1.5,2],'Speech speed',v=>v+'×');
   cycle('volume',[0.25,0.5,0.75,1],'Speech volume',v=>Math.round(v*100)+'%');
   cycle('pitch',[0.5,0.75,1,1.25,1.5],'Speech pitch');
-  button(advancedControls,'Test speech',()=>{stop();say('This is your current speech voice.',schedule)});
+  button(advancedControls,'Test speech',()=>{stop();say('Welcome to the game hub.',schedule)});
   nav('enhanced','Enhanced voices');
   nav('display','Display options');
  }else if(advancedPage==='enhanced'){
-  cycle('enhancedVoice',['eleanor','edith','otis','frank'],'Preview voice',v=>v[0].toUpperCase()+v.slice(1));
+  cycle('enhancedVoice',['eleanor','edith','otis','frank'],'Enhanced voice',v=>v[0].toUpperCase()+v.slice(1));
   button(advancedControls,'Enhanced hub speech: '+(prefs.enhancedSpeech?'On':'Off'),()=>{if(prefs.enhancedSpeech){prefs={...prefs,enhancedSpeech:false};save();return}if(!enhancedPreview?.previewReady()){status.textContent='Download voices first.';return}stop();const id=++previewEpoch;previewBusy=true;enhancedPreview.unlockAudio().then(()=>{if(id!==previewEpoch)return;prefs={...prefs,enhancedSpeech:true};save();status.textContent='Enhanced hub speech enabled.'},()=>{if(id!==previewEpoch)return;previewBusy=false;schedule();status.textContent='Audio unavailable. Device speech remains active.'})},'Uses device speech if enhanced audio is unavailable. Pitch other than 1 uses device speech.');
   button(advancedControls,enhancedPreview?.previewReady()?'Voices ready — check again':'Download enhanced voices',downloadEnhanced,'Optional download (up to 17 MB uncompressed). Enable enhanced hub speech separately.');
   button(advancedControls,'Preview selected voice',testEnhanced,enhancedPreview?.previewReady()?'Play sample':'Download voices first');
-  nav('speech','Device speech options');
+  nav('speech','Speech options');
  }else{
   toggle('waitForSpeech','Wait for speech');cycle('parking',['off','chosen','auto'],'Scan parking');cycle('loopsBeforeParking',[1,2,3],'Loops before parking');
   nav('display','Display options');nav('speech','Speech options');
@@ -180,10 +207,10 @@ function renderAdvanced(){
 function refreshVoicePicker(){
  const b=advancedControls.querySelector('[data-voice-picker]');
  if(!b)return;
- const label='Voice: '+voiceSelectionLabel(speech.voices(),prefs);
+ const label=voicePickerLabel();
  b.querySelector('strong').textContent=label;
  b.dataset.speech=spokenScanLabel(label);
- b.dataset.status=label+' — Cycle available English voices';
+ b.dataset.status=label+' — Cycle device and downloaded enhanced voices';
 }
 try{window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoicePicker)}catch{}
 function openTutorial(){
