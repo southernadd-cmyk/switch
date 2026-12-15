@@ -5,6 +5,7 @@ import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
 import { games } from '../core.js';
 import { validate } from '../catalogue.js';
+import { tokenize } from '../experiments/pico/frontend.mjs';
 
 const origin='https://southernadd-cmyk.github.io', root=resolve('site');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
@@ -20,6 +21,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('hub-audit',{recursive:true});
 const failures=[],speechAudit=[];
+const assets=await Promise.all(['lexicon','vocab','labels'].map(n=>readFile('pico-frontend/'+n+'.json','utf8').then(JSON.parse))).catch(()=>null);
 try{
  for(const game of games){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
@@ -60,8 +62,15 @@ try{
    await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true);
    for(let n=0;n<12;n++){await child.locator('body').press('Space');await page.waitForTimeout(160)}
    const observed=await child.evaluate(()=>window.__auditSpeech||[]);
-   speechAudit.push({game:game.id,observed});
-   console.log('Speech audit '+game.id+': '+observed.length+' captured requests');
+   const results=observed.map(request=>{
+    const o=request.options;
+    const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
+    let coverage='not-tested',reason;
+    if(assets){try{tokenize(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
+    return {...request,bypass,coverage,reason};
+   });
+   speechAudit.push({game:game.id,observed:results});
+   console.log('Speech audit '+game.id+': '+JSON.stringify({requests:results.length,unsupported:results.filter(r=>r.coverage==='unsupported'),bypassed:results.filter(r=>r.bypass)}));
    await page.evaluate(()=>{window.NarbeScanManager.updateSettings({autoScan:true,scanSpeedIndex:4,parking:'chosen'});});
    await child.waitForFunction(()=>{const p=window.NarbeScanManager?.getSettings?.();return p?.autoScan===true&&p.scanInterval===5000&&p.parking==='chosen'},null,{timeout:20000});
    await child.evaluate(()=>window.NarbeVoiceManager.updateSettings({rate:1.2}));
