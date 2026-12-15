@@ -1,4 +1,4 @@
-import {readFile,writeFile,readdir,stat} from 'node:fs/promises';
+import {readFile,writeFile,readdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
@@ -14,6 +14,6 @@ const id=hash.digest('hex').slice(0,16);
 await writeFile(worker,source.replace('__BUILD_ID__',id));
 const shellBytes=shell.reduce((n,p)=>n+sizes[p],0);
 const previewBytes=files.filter(p=>p.startsWith('previews/')).map(p=>sizes[p]);
-assert.ok(shellBytes<=2*1024*1024,'Hub shell exceeds 2 MiB budget');
-assert.ok(previewBytes.every(n=>n<=512*1024),'Individual preview exceeds 512 KiB budget');
 console.log(JSON.stringify({id,shellBytes,previewBytes:previewBytes.reduce((a,b)=>a+b,0),largestPreview:Math.max(0,...previewBytes),files:sizes},null,2));
+assert.ok(shellBytes<=2*1024*1024,'Hub shell exceeds 2 MiB budget: '+shellBytes);
+assert.ok(previewBytes.every(n=>n<=512*1024),'Individual preview exceeds 512 KiB budget');
