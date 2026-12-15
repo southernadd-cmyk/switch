@@ -18,6 +18,10 @@ let history=recentState(null),catalogue=[],catalogueIndex=0;
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')),null)}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
 let advancedPage='display',enhancedPreview=null,previewBusy=false,previewEpoch=0;
+async function restoreEnhanced(){
+ if(!prefs.enhancedSpeech||enhancedPreview?.speechReady()||previewBusy)return;
+ try{if(!window.caches||!await caches.has('pico-experiment-v1'))return;enhancedPreview??=await import('./pico/preview.mjs');await enhancedPreview.restorePreview()}catch{}
+}
 function cancelEnhanced(){previewEpoch++;enhancedPreview?.cancelPreview();previewBusy=false}
 async function downloadEnhanced(){
  if(previewBusy)return;
@@ -312,7 +316,9 @@ window.addEventListener('message',e=>{if(!active)return;const result=handleMessa
  for(const a of active.achievements??[])if(a.progress&&(gameProgress[profiles.selected][active.id+':'+a.progress.event]?.length??0)>=a.progress.target)gameAwards=unlockGameAward(gameAwards,profiles.selected,active,a.id);
  try{localStorage.setItem('switch-hub-game-progress-v1',JSON.stringify(gameProgress));localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()
  }else if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
+document.addEventListener('click',()=>{void restoreEnhanced()},{capture:true});
 document.addEventListener('keydown',e=>{
+ if(e.code==='Space'||e.key==='Enter')void restoreEnhanced();
  if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}
  if(document.hidden)return;
  const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
