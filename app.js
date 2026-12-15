@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,spokenScanLabel,gameScanLabel,createNarrator} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -124,9 +124,12 @@ function renderAdvanced(){
   toggle('highContrast','High contrast');toggle('largeText','Larger text');toggle('reducedMotion','Reduced motion');cycle('highlight',['yellow','cyan','white','pink'],'Highlight colour');
   nav('speech','Speech options');nav('scan','Scanning options');
  }else if(advancedPage==='speech'){
-  const available=speech.voices().slice(0,100);
-  const current=available.find(v=>v.name===prefs.voiceName);
-  button(advancedControls,'Voice: '+(current?.name??'System default'),()=>{const i=available.findIndex(v=>v.name===prefs.voiceName);const voice=available[i+1];prefs={...prefs,voiceName:voice?.name??null,voiceIndex:voice?i+1:0};save()},'Cycle available voices');
+  const voiceButton=button(advancedControls,'Voice: '+voiceSelectionLabel(speech.voices(),prefs),()=>{
+   const next=nextVoicePreference(speech.voices(),prefs);
+   if(next){prefs={...prefs,...next};save()}
+   else say('No compatible voices are available yet. Try again when voices have loaded.');
+  },'Cycle available English voices');
+  voiceButton.dataset.voicePicker='true';
   cycle('rate',[0.5,0.75,1,1.25,1.5,2],'Speech speed',v=>v+'×');
   cycle('volume',[0.25,0.5,0.75,1],'Speech volume',v=>Math.round(v*100)+'%');
   cycle('pitch',[0.5,0.75,1,1.25,1.5],'Speech pitch');
@@ -138,6 +141,17 @@ function renderAdvanced(){
  }
  button(advancedControls,'Back to settings',()=>{renderSettings();show(settings)});
 }
+// Voice enumeration is asynchronous on several browsers. Update the label
+// in place, without resetting focus, scan timing, or saved profile settings.
+function refreshVoicePicker(){
+ const b=advancedControls.querySelector('[data-voice-picker]');
+ if(!b)return;
+ const label='Voice: '+voiceSelectionLabel(speech.voices(),prefs);
+ b.querySelector('strong').textContent=label;
+ b.dataset.speech=spokenScanLabel(label);
+ b.dataset.status=label+' — Cycle available English voices';
+}
+try{window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoicePicker)}catch{}
 function openTutorial(){
  lesson=0;lessonMode=prefs.autoScan;renderTutorial();show(tutorial);readLesson();
 }
