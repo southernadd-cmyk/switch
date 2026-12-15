@@ -1,0 +1,86 @@
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFile,mkdir,writeFile} from 'node:fs/promises';
+import {resolve,extname} from 'node:path';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const require=createRequire(import.meta.url);
+const root=resolve('site'), output=resolve('hub-audit');
+await mkdir(output,{recursive:true});
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
+const server=createServer(async(req,res)=>{
+ try{
+  const path=new URL(req.url,'http://localhost').pathname;
+  if(!path.startsWith('/switch/'))throw Error('Outside hub');
+  const file=resolve(root,path.slice(8)||'index.html');
+  if(!file.startsWith(root+'/'))throw Error('Outside root');
+  res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});
+  res.end(await readFile(file));
+ }catch{if(!res.headersSent)res.writeHead(404);res.end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const browser=await chromium.launch(), results=[];
+const axeSource=require.resolve('axe-core/axe.min.js');
+async function inspect(page,screen,config){
+ await page.evaluate(()=>document.fonts.ready);
+ await page.addScriptTag({path:axeSource});
+ const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
+ const layout=await page.evaluate(()=>{
+  const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+  const controls=[...document.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(visible);
+  const measurements=controls.map(e=>{const r=e.getBoundingClientRect();return {name:e.innerText||e.getAttribute('aria-label')||e.id,tag:e.tagName,width:r.width,height:r.height,x:r.x,y:r.y,right:r.right,bottom:r.bottom,small:r.width<24||r.height<24,clipped:r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5}});
+  const labels=controls.flatMap(e=>[...e.querySelectorAll('strong,small')].filter(visible).map(label=>{const b=e.getBoundingClientRect(),r=label.getBoundingClientRect();return {text:label.innerText,clipped:r.left<b.left-1||r.right>b.right+1||r.top<b.top-1||r.bottom>b.bottom+1||label.scrollHeight>label.clientHeight+1||label.scrollWidth>label.clientWidth+1}}));
+  const focus=[];
+  for(const e of controls){e.focus({preventScroll:true});const r=e.getBoundingClientRect(),s=getComputedStyle(e);const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);focus.push({name:e.innerText||e.id,focused:document.activeElement===e,outline:s.outlineStyle,outlineWidth:s.outlineWidth,outlineColor:s.outlineColor,obscured:!hit||!e.contains(hit)})}
+  document.activeElement?.blur();
+  return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,measurements,labels,focus};
+ });
+ const issues=[...axe.violations.map(v=>'axe:'+v.id),...layout.measurements.filter(v=>v.small).map(v=>'target:'+v.name),...layout.measurements.filter(v=>v.clipped&&config.desktop).map(v=>'viewport:'+v.name),...layout.labels.filter(v=>v.clipped).map(v=>'label:'+v.text),...layout.focus.filter(v=>!v.focused||v.obscured&&config.desktop).map(v=>'focus:'+v.name)];
+ if(layout.scrollWidth>layout.width+1)issues.push('horizontal-scroll');
+ if(config.desktop&&layout.scrollHeight>layout.height+1)issues.push('vertical-scroll');
+ results.push({config,screen,issues,axe,layout});
+ if(issues.length)await page.screenshot({path:output+'/a11y-'+config.name+'-'+screen+'.png',fullPage:true});
+ console.log(config.name,screen,issues.length?issues.join('; '):'PASS');
+}
+const configurations=[
+ {name:'desktop',width:1280,height:720,desktop:true},
+ {name:'compact',width:1024,height:768,desktop:true},
+ {name:'wide-short',width:1753,height:772,desktop:true},
+ {name:'tablet',width:768,height:1024,desktop:true},
+ {name:'mobile',width:390,height:844,desktop:false},
+ {name:'large-contrast',width:1280,height:720,desktop:true,largeText:true,highContrast:true},
+ {name:'compact-large',width:1024,height:768,desktop:true,largeText:true,highContrast:true},
+ {name:'mobile-large',width:390,height:844,desktop:false,largeText:true,highContrast:true}
+];
+try{
+ for(const config of configurations){
+  const page=await browser.newPage({viewport:{width:config.width,height:config.height}});
+  try{
+   await page.addInitScript(p=>localStorage.setItem('switch-hub-v1',JSON.stringify(p)),{ttsEnabled:false,autoScan:false,largeText:!!config.largeText,highContrast:!!config.highContrast});
+   await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length>=5);
+   const click=async(s,label)=>page.locator(s+' button').filter({hasText:label}).first().click();
+   await inspect(page,'menu',config);
+   await click('#menu','Select profile');await inspect(page,'profiles',config);await click('#profile-controls','Back to games');
+   await click('#menu','Accessibility settings');await inspect(page,'settings',config);
+   await click('#settings','Advanced accessibility');await inspect(page,'advanced-display',config);
+   await click('#advanced-controls','Speech options');await inspect(page,'advanced-speech',config);
+   await click('#advanced-controls','Display options');await click('#advanced-controls','Scanning options');await inspect(page,'advanced-scan',config);
+   await click('#advanced-controls','Back to settings');
+   await click('#settings','Test and calibrate switches');await inspect(page,'calibration',config);await click('#calibration-controls','Back to settings');
+   await click('#settings','Teachers and carers');await inspect(page,'support',config);await click('#support-controls','Back to settings');
+   await click('#settings','Back to games');
+   await click('#menu','About');await inspect(page,'about',config);await click('#support-controls','Back to games');
+   await page.locator('#menu .comic-game').first().click();await inspect(page,'game-info',config);await click('#info-controls','Back to games');
+   await click('#menu','Achievements');await inspect(page,'achievements',config);
+  }catch(e){results.push({config,screen:'navigation',issues:[String(e)]});console.error(config.name,e)}
+  finally{await page.close()}
+ }
+}finally{
+ await browser.close();server.close();
+ await writeFile(output+'/accessibility-report.json',JSON.stringify({scope:'Hub launcher only; automated WCAG rules and geometry heuristics, not certification. Mobile vertical scrolling is currently permitted.',results},null,2));
+}
+const navigationFailures=results.filter(r=>r.screen==='navigation');
+assert.equal(navigationFailures.length,0,'Audit navigation failures; see accessibility-report.json');
+assert.ok(results.length>=configurations.length*11,'Incomplete audit coverage');
+console.log('Measured',results.length,'screen/configuration combinations;',results.filter(r=>r.issues.length).length,'with findings. Baseline report; remediation tracked separately.');
