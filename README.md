@@ -1,53 +1,111 @@
 # Switch Game Hub
 
-A browser-based collection of switch-accessible games designed for meaningful play through simple, consistent choice-making. Players can choose a game, adjust access preferences, practise using switches and explore personal achievements.
+**Free browser games designed for meaningful play using one or two switches.**
 
-## Accessibility design
+[Play the Switch Game Hub](https://southernadd-cmyk.github.io/switch/) · [Accessibility specification](accessibility.md) · [Report an issue](https://github.com/southernadd-cmyk/switch/issues)
 
-These games are designed around accessible choice-making, so players who use switches or find conventional game controls difficult can enjoy meaningful play with greater independence.
+Switch Game Hub brings together games built around accessible choice-making rather than precise aiming, rapid reactions or complicated controls. It is intended for players who use assistive switches and anyone who benefits from predictable interaction, adjustable pacing and spoken information. The aim is independent, enjoyable play, not assessment or therapy.
 
-- One or two switches: automatic scanning or manual stepping, with clear selection feedback.
-- Adjustable scan speed, input filtering, speech and options to pause or repeat information.
-- Large, readable controls and clear focus indicators; important information is not intended to rely on colour alone.
-- Choice-based play reduces demands for precise aiming, rapid presses and complex button combinations.
-- Practice, relaxed play or turn-based decisions where appropriate; optional achievements without competitive pressure.
+## Getting started
 
-The five original games share a design approach and a preference bridge. Individual games have different mechanics and may expose different display or pacing options. This is an accessibility design commitment, not a claim of independent WCAG certification or universal device compatibility. See [Accessibility design and verification](docs/ACCESSIBILITY.md) for the shared requirements, game-specific considerations, verification checklist and limitations.
+1. Open the hub in a modern browser. No account or installation is required.
+2. Choose **Select profile**, the first navigation option, to choose one of four local player slots.
+3. Connect switches configured to send Enter and, if applicable, Space. Keyboard equivalents can be used for practice.
+4. Open **Accessibility settings** to change scan mode, speed or speech, or use **Test and calibrate switches** and **Getting started**.
+5. Select a game to read its description, controls, session type, difficulty and save behaviour, then choose Play. The featured game and recent-game shortcuts can launch directly.
+6. Use the game's return-to-hub action when finished.
+
+| Input | One-switch automatic scanning | Two-switch manual scanning |
+| --- | --- | --- |
+| Enter | Select highlighted choice; resume parked scan | Select highlighted choice |
+| Space | Pause/resume scanning if Space Brake is enabled | Advance to next choice |
+| Mouse/touch | Select a visible button | Select a visible button |
+
+New players start with automatic scanning, a two-second scan interval, speech and Space Brake enabled. Existing preferences are retained. See [the accessibility specification](accessibility.md) for all settings, scan behaviour and limitations.
 
 ## Games
 
-| Game | Deployment path | Play style |
-|---|---|---|
-| The Office | /wrestler/switch/ | Wrestling management and match decisions |
-| Switch Cab | /taxi/ | Route choices and passenger journeys |
-| Dead Signal | /deadsignal/ | Story, exploration and tactical decisions |
-| Oh No, Pipes! | /pipes/ | Turn-based spatial puzzles |
-| MERLIN - The Battle of Camlann | /merlin/ | Turn-based wizard strategy |
+| Game | Style | Play / source |
+| --- | --- | --- |
+| The Office — Switch Edition | Wrestling management, recruitment and match decisions | [Play](https://southernadd-cmyk.github.io/wrestler/switch/) · [Source](https://github.com/southernadd-cmyk/wrestler) |
+| Switch Cab | Taxi journeys and discrete route decisions, including relaxed play | [Play](https://southernadd-cmyk.github.io/taxi/) · [Source](https://github.com/southernadd-cmyk/taxi) |
+| Dead Signal | Turn-based space exploration, story and tactical encounters | [Play](https://southernadd-cmyk.github.io/deadsignal/) · [Source](https://github.com/southernadd-cmyk/deadsignal) |
+| Oh No, Pipes! | Spatial puzzles with row/column selection | [Play](https://southernadd-cmyk.github.io/pipes/) · [Source](https://github.com/southernadd-cmyk/pipes) |
+| MERLIN - The Battle of Camlann | Turn-based wizard battles, spellcasting and movement | [Play](https://southernadd-cmyk.github.io/merlin/) · [Source](https://github.com/southernadd-cmyk/merlin) |
 
-The launcher uses real game previews and a featured game, with a monitor-style interface. Atkinson Hyperlegible is used for functional text and Kablammo for display headings; both are SIL Open Font License fonts. High-contrast and large-text modes prioritise readability.
+These are the five original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
 
-## Player tools
+## Hub features
 
-Front-page navigation includes Achievements, Accessibility settings and About, with Recently played appearing after a launch. Teachers and carers is available within Accessibility settings. New installations default to automatic scanning at two-second intervals with speech enabled. Saved manual-scanning preferences remain unchanged. Navigation and Tab order start with the left menu, then featured play and the game gallery. Settings include switch calibration, a practice tutorial, profiles and advanced scan, speech and display preferences. Four local profile slots store preferences, recent games and optional milestones; they are not private accounts. Game saves are not separated by profile. Achievements are optional, private on the browser, and never assessment scores.
+- **Select profile:** four local slots, active-player label, automatic preference saving and separate history and milestones.
+- **Recently played:** up to five distinct recent games per player, with a quick replay option.
+- **Achievements:** optional personal milestones and game-specific achievements, with earned/not-yet-earned labels and a hide/show preference.
+- **Accessibility settings:** automatic/manual scanning, scan interval, speech and Space Brake; advanced display, speech and scanning settings.
+- **Practice:** calibration counters, input filtering, a selectable practice target and a guided one-/two-switch tutorial that does not change saved controls.
+- **Teachers and carers:** guidance on setup, play sessions, troubleshooting and privacy; read-only player summaries and confirmed local profile deletion.
+- **About:** accessible design overview with spoken information.
+- **Game catalogue:** real previews, featured game, game information, validated live manifests and paginated browsing as the catalogue grows.
 
-## Architecture and integration
+## Profiles, progress and privacy
 
-The hub loads validated live game manifests and launches the deployed games in a same-origin iframe. It passes scan and speech preferences and accepts validated messages only from the active frame at the expected origin. Same-origin games are trusted code, not isolated security principals. Parent scanning stops while a game owns focus. The game can request a return to the launcher. Existing compatibility identifiers in the protocol are retained to avoid breaking game integrations.
+Player slots are stored in the current browser on the hub's origin. They are not authenticated accounts, cloud saves or private access boundaries. New slots copy the current access preferences. Switching profiles restores saved preferences.
 
-- [Manifest format](docs/MANIFEST.md)
-- [Preference bridge](docs/PROTOCOL.md)
-- [Game achievements](docs/game-achievements.md)
-- [Accessibility design](docs/ACCESSIBILITY.md)
+Game progress is separated **only when the deployed game's manifest declares profileSaves: 1** and its implementation honours the profile save contract. Games without opt-in retain shared gameplay saves. The game information screen states the advertised save behaviour. Original standalone saves are preserved; they are not automatically imported into a new profile.
 
-For a new game, publish a valid hub.config.json at the root of its deployed repository, set hubs.switch to true, and use stable IDs and paths confined to that game. The daily or manually requested catalogue discovery identifies eligible public repositories owned by the project owner; the five original entries retain their registered paths. New games can use their manifest artwork until a dedicated preview is available. Larger catalogues paginate. Preserve required copyright and licence notices in reused code.
+To clear a slot, open Accessibility settings → Teachers and carers → Manage profiles. A separate confirmation explains permanent deletion of that player's settings, recent history, milestones, game awards, cumulative progress and namespaced game records. Cancel preserves data. Clearing an inactive slot makes it available again; clearing the active slot restores defaults. Other profiles and shared standalone saves remain intact. Browser storage deletion may also remove data; there is no built-in recovery or sync.
 
-## Deployment and verification
+Achievements are for enjoyment. They are not grades, clinical outcomes, measures of ability or evidence of time spent playing. The hub does not upload learner summaries.
 
-Routine pushes publish using independent cached branding and game-preview assets. HTML/CSS changes reuse both; branding changes regenerate only branding, and capture/discovery recipe changes or missing preview caches require a full refresh. The scheduled or manually requested full Pages build refreshes discovery and live screenshots, validates assets and runs the hub browser audit. Main pushes run syntax and unit checks; significant PRs and scheduled/manual CI run full browser and live integration checks. A cold cache may require a full rebuild.
+## Accessibility approach
 
-Run npm run check and npm test for local syntax and unit checks. Browser audits exercise navigation, scan preferences, profiles, achievements, support pages and live protocol integration. Physical device testing and manual visual/accessibility checks remain necessary; synthetic integration events do not establish that every game milestone or accessibility scenario has been played through.
+The launcher provides scan highlighting and text status, optional browser speech, adjustable scan speed, neutral scan stops, input filtering, parking, speech wait, high contrast, larger text and reduced motion. Routine desktop interaction is designed to fit one screen; narrow displays may scroll. Each game must independently implement accessible gameplay, exit routes and compatible shared preferences.
 
-### Managing local profiles
-Accessibility settings → Teachers and carers → Manage profiles lets a parent, teacher or carer clear a single saved player slot. The confirmation screen describes permanent loss of that player's hub preferences, history, milestones, game awards and cumulative progress. Cancel preserves all data. Clearing an inactive slot makes it available again; clearing the active slot resets it to default accessibility preferences and retains the active slot. Other player profiles and shared game saves remain untouched. This is a local management tool, not authenticated administrator access.
+See [accessibility.md](accessibility.md) for the current implementation, developer requirements, game-specific acceptance criteria, physical-switch evidence and known limitations. WCAG 2.2 AA is a design target, not a certification claim.
 
-Profile-aware game saves are being introduced through explicit manifest opt-in. Integrated games store separate progress for each local player; unintegrated games retain shared saves. Game information identifies which behaviour applies. Clearing a profile removes its namespaced game records and replaces its save identity. Original standalone saves remain separate and untouched.
+## Development and integration
+
+The hub uses HTML, CSS and JavaScript modules, with no framework required at runtime.
+
+| File | Purpose |
+| --- | --- |
+| index.html / style.css | Semantic panels, responsive launcher and visual access settings |
+| app.js | Navigation, scanning, speech, profiles, game hosting and support screens |
+| core.js | Preferences, profile and achievement state, game metadata and save identities |
+| catalogue.js | Manifest validation, catalogue loading and pagination |
+| scripts/ | Discovery, preview capture, asset validation and browser/integration audits |
+| docs/ | Integration contracts and developer documentation |
+
+Games run in a same-origin iframe. Parent scanning stops while a game owns input; the hub accepts validated messages from the active frame and expected origin. Same-origin games are trusted code, not isolated security principals. Scan and speech preferences are exchanged through the existing compatibility bridge. Display preferences are not guaranteed to propagate.
+
+### Adding a game
+
+1. Publish the game on the project owner's GitHub Pages origin with a valid hub.config.json alongside the deployed entry point.
+2. Use a stable unique game ID, version, title, description and launch path within that game's directory. Set hubs.switch to true; retain the separate Benny compatibility flag where appropriate.
+3. Implement the [preference and exit protocol](docs/PROTOCOL.md) and follow [accessibility.md](accessibility.md).
+4. Opt in to profile saves only after implementing and testing the v1 contract. Declare optional achievements only when real gameplay events support them.
+5. Run standalone and hub integration tests. The scheduled/manual discovery build identifies eligible public repositories; the original five retain registered paths. Provide meaningful artwork and preserve all required credits.
+
+Technical references: [Manifest](docs/MANIFEST.md) · [Preference bridge and profile saves](docs/PROTOCOL.md) · [Game achievements](docs/game-achievements.md).
+
+## Running and testing locally
+
+Use a current Node.js version (CI uses Node 22) and serve the project through HTTP rather than opening index.html directly.
+
+```sh
+npm run check
+npm test
+```
+
+For local UI development, a static HTTP server can serve the repository at /switch/. Full integration additionally requires the built site assets, Playwright Chromium and the live same-origin game deployments. Follow the checked-in GitHub Actions workflow for build prerequisites.
+
+- scripts/audit-hub.mjs: browser layout, keyboard scanning, calibration, profiles, settings, tutorial, achievements and support screens.
+- scripts/audit-integration.mjs: live game manifests, iframe startup/exit, preference exchange, achievement thresholds, duplicates, profile isolation and reload.
+- scripts/validate-assets.mjs: reusable branding and preview asset validation.
+
+Routine pushes publish using independently cached branding and game-preview assets. Scheduled or manually requested full Pages builds refresh discovery and live screenshots; a cold cache may require a full rebuild. Main pushes run syntax/unit checks; relevant PRs and scheduled/manual CI run browser and integration checks. Automated results are not proof of full physical-device accessibility.
+
+## Credits and reporting
+
+The hub retains compatibility with [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Functional typography uses Atkinson Hyperlegible; display headings use Kablammo (both SIL Open Font License). See individual game repositories for their code, art, audio, narrative and third-party licence notices. Do not assume that all game assets share a single licence.
+
+When reporting a problem, include the game, browser/device, switch mode, access settings, steps to reproduce, expected and actual behaviour. Do not include personal learner information. Physical switch feedback is particularly valuable.
