@@ -375,6 +375,10 @@ document.addEventListener('keydown',e=>{
  if(e.code==='Space'||e.key==='Enter')void restoreEnhanced();
  if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}
  if(document.hidden)return;
+ // A real focused button remains operable through native accessibility activation.
+ // Built-in scan controls are unchanged when no distinct button owns focus.
+ const focused=document.activeElement;
+ if(e.key==='Enter'&&!e.repeat&&focused?.matches('button:focus-visible')&&panel.contains(focused)&&!focused.classList.contains('scanned')){stop();return}
  const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
  if(!key)return;
  e.preventDefault();
