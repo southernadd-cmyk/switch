@@ -7,7 +7,7 @@ export function createEngine({load,play,stop,fallback}){
   return loading;
  }
  function cancel(){epoch++;stop();}
- function speak(text,voice){
+ function speak(text,voice,options={}){
   cancel();
   const id=epoch;
   const task=async()=>{
@@ -15,9 +15,9 @@ export function createEngine({load,play,stop,fallback}){
    try{
     const engine=await ready();
     if(id!==epoch)return 'cancelled';
-    const pcm=await engine.synthesize(text,voice);
+    const pcm=await engine.synthesize(text,voice,options);
     if(id!==epoch)return 'cancelled';
-    await play(pcm);
+    await play(pcm,options);
     return id===epoch?'played':'cancelled';
    }catch(e){
     if(id!==epoch)return 'cancelled';
@@ -39,12 +39,12 @@ export async function loadPico(base=new URL('./',import.meta.url),{cache}={}){
  const [model,lex,vocab,labels]=await Promise.all([fetchAsset('model.onnx').then(r=>r.arrayBuffer()),...['lexicon.json','vocab.json','labels.json'].map(n=>fetchAsset(n).then(r=>r.json()))]);
  const session=await ort.InferenceSession.create(model,{executionProviders:['wasm']});
  const voices=new Map();
- async function synthesize(text,voice){
+ async function synthesize(text,voice,{rate=1}={}){
   if(!['eleanor','edith','otis','frank'].includes(voice))throw Error('Unknown voice');
   const ids=tokenize(text,lex,vocab,labels);
   if(!voices.has(voice))voices.set(voice,fetchAsset(voice+'.bin').then(r=>r.arrayBuffer()).then(b=>new Float32Array(b)).catch(e=>{voices.delete(voice);throw e}));
   const style=styleFor(await voices.get(voice),ids);
-  const inputs={input_ids:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),style:new ort.Tensor('float32',style,[1,256]),speed:new ort.Tensor('float32',Float32Array.of(1),[1])};
+  const inputs={input_ids:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),style:new ort.Tensor('float32',style,[1,256]),speed:new ort.Tensor('float32',Float32Array.of(Math.min(2,Math.max(.5,rate))),[1])};
   let result;
   try{
    result=await session.run(inputs);
