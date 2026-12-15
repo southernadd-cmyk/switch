@@ -6,7 +6,11 @@ Games are not downloaded automatically. Offline catalogue entries are unavailabl
 
 The worker is scoped to the hub and does not cache game paths or optional neural voice assets. Existing voice download storage is unchanged; full offline enhanced narration from the launcher is not verified. Browser storage eviction, private browsing and managed-device policies may prevent offline operation.
 
-The installed shell is kept coherent until a new worker activates. Increment the shell cache version when changing shell assets; deploy a changed worker with each shell revision. No forced activation mid-session. Older hub shell caches are removed on activation, without touching saves, game caches or voice assets.
+The installed shell is kept coherent until a new worker activates. The build generates a content hash of the worker, shell assets and previews and embeds it in the cache name. This automatically invalidates the shell when any of those assets change. Preview images are cache-first for the installed version. The first installation may reuse HTTP-cached assets. No forced activation mid-session. Older hub shell caches are removed on activation, without touching saves, game caches or voice assets.
+
+## Asset budgets
+
+The build checks a 2 MiB uncompressed shell budget and 512 KiB maximum per preview. The build log records actual file sizes. These are initial guardrails, not measured network transfer or latency claims. Game assets and optional voices remain outside the launcher budget.
 
 ## Game-by-game feasibility
 

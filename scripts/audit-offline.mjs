@@ -3,7 +3,7 @@ import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
-const root=resolve('site'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
+const root=resolve('site'),mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
 const server=createServer(async(req,res)=>{
  try{
   const p=new URL(req.url,'http://localhost').pathname;
@@ -34,7 +34,7 @@ try{
  assert.ok(await page.locator('#settings').isVisible());
  await page.locator('#settings button').filter({hasText:'Back to games'}).click();
  assert.equal(await page.locator('#menu .feature-play').count(),0);
- const keys=await page.evaluate(async()=>{const c=await caches.open('switch-hub-shell-v1');return (await c.keys()).map(r=>new URL(r.url).pathname)});
+ const keys=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('switch-hub-shell-v2-'));if(!key)throw Error('Missing versioned shell cache');const c=await caches.open(key);return (await c.keys()).map(r=>new URL(r.url).pathname)});
  assert.ok(keys.includes('/switch/app.js'));
  assert.ok(keys.every(k=>k.startsWith('/switch/')&&!k.startsWith('/switch/pico/')));
  await context.setOffline(false);

@@ -134,6 +134,8 @@ jobs:
         with:
           path: site/pico
           key: ${{ steps.pico.outputs.cache-primary-key }}
+      - name: Version offline shell and check asset budgets
+        run: node scripts/version-offline.mjs site
       - name: Validate complete deployment
         run: |
           node scripts/validate-assets.mjs site
