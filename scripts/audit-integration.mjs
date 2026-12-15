@@ -234,6 +234,19 @@ try{
       await child.locator('body').press('Space',{timeout:3000});
       await page.waitForTimeout(180);
      }
+     // Advance one more known, safe choice in each disposable game session.
+     // Never select arbitrary highlighted controls.
+     const nextLabels={office:/^Skip introduction$/i,taxi:/^Straight on(?:, GPS way)?$/i,deadsignal:/^Launch(?::.*)?$/i,pipes:/^Row 1$/i,merlin:/^Begin as Merlin$/i};
+     const next=child.locator('button, [role="button"], [data-scan], [data-speech]').filter({visible:true}).filter({hasText:nextLabels[game.id]}).first();
+     if(await next.count()){
+      try{
+       const label=await next.innerText();
+       await next.click({timeout:3000});
+       gameplay.actions.push(label);
+       await page.waitForTimeout(800);
+       for(let n=0;n<12;n++){await child.locator('body').press('Space',{timeout:3000});await page.waitForTimeout(180)}
+      }catch(e){gameplay.nextBlocker=String(e)}
+     }else gameplay.nextBlocker='No matching second-stage control';
      gameplay.observed=await child.evaluate(()=>window.__auditSpeech||[]);
     }else {gameplay.blocker='No matching visible start button';gameplay.visibleButtons=await child.getByRole('button').filter({visible:true}).allTextContents();}
    }catch(e){gameplay.blocker=String(e)}
