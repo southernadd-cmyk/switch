@@ -54,3 +54,22 @@ export async function previewVoice(voice){
  return speakEnhanced('Welcome to the game hub.',{enhancedVoice:voice,rate:1,volume:1});
 }
 
+
+let restoring;
+export async function restorePreview(){
+ if(speechReady())return;
+ if(!restoring)restoring=(async()=>{
+  if(!await caches.has('pico-experiment-v1'))return;
+  const cache=await caches.open('pico-experiment-v1');
+  for(const name of ['model.onnx','lexicon.json','labels.json','vocab.json','eleanor.bin','edith.bin','otis.bin','frank.bin','ort.wasm.min.mjs','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm']){
+   if(!await cache.match(new URL(name,base)))return;
+  }
+  // Do not reinstall or initiate a new model download from a saved preference.
+  if(!prepared){
+   engine=createEngine({load:()=>loadPico(base,{cache}),play,stop:stopAudio,fallback:(_text,e)=>{throw e}});
+   await engine.ready();prepared=true;
+  }
+  await unlockAudio();
+ })().finally(()=>{restoring=null});
+ return restoring;
+}
