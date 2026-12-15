@@ -19,13 +19,15 @@ const browser=await chromium.launch();
 try{
  const context=await browser.newContext();
  const page=await context.newPage();
+ page.on('pageerror',error=>console.error('Offline fixture page error:',error));
+ page.on('console',message=>{if(message.type()==='error')console.error('Browser:',message.text())});
  await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
  await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
  await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
- await page.evaluate(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,largeText:true})));
+ await page.evaluate(()=>{localStorage.removeItem('switch-hub-profiles-v1');localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,largeText:true}))});
  await context.setOffline(true);
  await page.reload();
- await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5&&document.querySelector('#status').textContent.includes('Offline'));
+ try{await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5&&document.querySelector('#status').textContent.includes('Offline'))}catch(error){console.error('Offline reload state:',await page.evaluate(()=>({online:navigator.onLine,controller:!!navigator.serviceWorker.controller,gameCount:document.querySelectorAll('#menu .comic-game').length,status:document.querySelector('#status')?.textContent,body:document.body.innerText.slice(0,1000)})));throw error}
  assert.equal(await page.locator('html').getAttribute('data-large-text'),'true');
  assert.match(await page.locator('#status').innerText(),/Offline/);
  await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
