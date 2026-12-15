@@ -68,7 +68,7 @@ function sayLabel(text,done){
  speech.speak(text,prefs,reason=>speechResult(reason,done));
 }
 function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarration=false;narrator.cancel()}
-function schedule(){clearTimeout(timer);timer=null;if(autoMode()&&!active&&!braked&&!parked&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
+function schedule(){clearTimeout(timer);timer=null;if(autoMode()&&!active&&!braked&&!parked&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
 function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
@@ -157,7 +157,7 @@ function renderAdvanced(){
   nav('display','Display options');
  }else if(advancedPage==='enhanced'){
   button(advancedControls,'Preview voice: '+enhancedVoice[0].toUpperCase()+enhancedVoice.slice(1),()=>{const voices=['eleanor','edith','otis','frank'];enhancedVoice=voices[(voices.indexOf(enhancedVoice)+1)%voices.length];try{localStorage.setItem('switch-hub-enhanced-preview-v1',enhancedVoice)}catch{}renderAdvanced();reset()},'Choose one of four optional neural voices');
-  button(advancedControls,enhancedPreview?.previewReady()?'Voices ready — reload':'Download enhanced voices',downloadEnhanced,'Optional download; model and four voices cached locally. Device speech remains active.');
+  button(advancedControls,enhancedPreview?.previewReady()?'Voices ready — check again':'Download enhanced voices',downloadEnhanced,'Optional download (up to 17 MB uncompressed). Device speech remains active.');
   button(advancedControls,'Preview selected voice',testEnhanced,enhancedPreview?.previewReady()?'Play sample':'Download voices first');
   nav('speech','Device speech options');
  }else{
@@ -321,6 +321,7 @@ document.addEventListener('keydown',e=>{
  if(!allowed)return;
  lastInput[key]=now;
  // An accepted press dismisses detailed narration, never activates a choice.
+ if(previewBusy){stop();paint();schedule();return}
  if(narrator.busy){
   const shouldPark=parkAfterNarration;
   stop();
@@ -343,6 +344,7 @@ document.addEventListener('keydown',e=>{
  const choice=buttons()[index];
  if(!choice)return;
  stop();choice.click();
+ if(previewBusy)return;
  if(panel!==tutorial&&autoMode()&&prefs.parking==='chosen'&&!active){
   if(narrator.busy)parkAfterNarration=true;else parkScanning();
  }else if(!prefs.waitForSpeech||!speech.busy)schedule();
