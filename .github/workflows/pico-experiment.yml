@@ -34,6 +34,10 @@ jobs:
           node --test experiments/pico/frontend.test.mjs
           python experiments/pico/build_frontend.py
           node experiments/pico/text-benchmark.mjs
+      - name: Test offline lifecycle
+        run: |
+          node --test experiments/pico/engine.test.mjs
+          node experiments/pico/offline-benchmark.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -44,4 +48,5 @@ jobs:
             pico-benchmark/*.wav
             pico-benchmark/fixture.json
             pico-frontend/text-report.json
+            pico-frontend/offline-report.json
           if-no-files-found: warn
