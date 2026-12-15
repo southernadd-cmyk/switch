@@ -29,6 +29,11 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Execute real INT4 graph in browser
         run: node experiments/pico/run-browser.mjs
+      - name: Test compact frontend
+        run: |
+          node --test experiments/pico/frontend.test.mjs
+          python experiments/pico/build_frontend.py
+          node experiments/pico/text-benchmark.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -38,4 +43,5 @@ jobs:
             pico-benchmark/provenance.json
             pico-benchmark/*.wav
             pico-benchmark/fixture.json
+            pico-frontend/text-report.json
           if-no-files-found: warn
