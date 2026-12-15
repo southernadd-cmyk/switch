@@ -206,3 +206,21 @@ export function createSpeechController({engine,Utterance,setTimer=setTimeout,cle
  }
  return {speak,cancel,voices,get busy(){return current!==null}};
 }
+
+
+// Speech-only formatting. Never shorten arbitrary titles or remove meaningful state.
+export function spokenScanLabel(label){
+ return String(label??'').trim()
+  .replace(/\s+/g,' ')
+  .replace(/^Auto Scan:/i,'Automatic scanning:')
+  .replace(/^Scan: (\d+) seconds?$/i,(_,n)=>'Scan interval: '+n+' '+(n==='1'?'second':'seconds'))
+  .replace(/^(Input filter: \d+) ms$/i,'$1 milliseconds')
+  .replace(/^(Speech speed: [\d.]+)×$/,'$1 times')
+  .replace(/^(Speech volume: \d+)%$/,'$1 percent')
+  .replace(/^More games \((\d+)\/(\d+)\)$/,'More games. Page $1 of $2')
+  .replace(/\s+—\s+/g,'. ');
+}
+export function gameScanLabel(game,{action='',unavailable=false}={}){
+ const title=String(game?.id==='merlin'?'Merlin':game?.title??'').trim();
+ return [action,title,unavailable?'unavailable':''].filter(Boolean).join(' ');
+}
