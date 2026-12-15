@@ -1,7 +1,7 @@
 export const games=[{id:'office',title:'The Office',displayTitle:'The Office',description:'Wrestling management',symbol:'🏆',path:'/wrestler/switch/'},{id:'taxi',title:'Switch Cab',description:'Taxi driving',symbol:'🚕',path:'/taxi/'},{id:'deadsignal',title:'Dead Signal',description:'Space adventure',symbol:'🚀',path:'/deadsignal/'},{id:'pipes',title:'Oh No, Pipes!',description:'Pipe puzzle',symbol:'🔧',path:'/pipes/'},{id:'merlin',title:'MERLIN - The Battle of Camlann',displayTitle:'MERLIN - The Battle of Camlann',description:'Wizard strategy',symbol:'✨',path:'/merlin/'}];
-export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:false,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow'};
+export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:false,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,enhancedSpeech:false,enhancedVoice:'eleanor',rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow'};
 export function nextStop(index,count){return index>=count-1?-1:index+1}
-export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','spaceBrake','waitForSpeech','highContrast','largeText','reducedMotion'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3],highlight:['yellow','cyan','white','pink']}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(raw?.voiceName===null)p.voiceName=null;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;return p}
+export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','enhancedSpeech','spaceBrake','waitForSpeech','highContrast','largeText','reducedMotion'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3],highlight:['yellow','cyan','white','pink'],enhancedVoice:['eleanor','edith','otis','frank']}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(raw?.voiceName===null)p.voiceName=null;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;return p}
 export function trusted(event,frame,origin){return event.source===frame&&event.origin===origin}
 
 export function acceptSwitch(previous,now,interval,repeat=false){return !repeat&&(previous===undefined||now-previous>=interval)}
@@ -286,4 +286,29 @@ export function voiceSelectionLabel(available,prefs){
  if(prefs.voiceName&&!Array.from(available??[]).some(v=>v.name===prefs.voiceName))
   return prefs.voiceName+' (unavailable)';
  return voice?.name??'System default';
+}
+
+// Opt-in neural routing: cancellation never completes an obsolete scan step.
+// Device speech remains the immediate fallback for unsupported or unavailable voices.
+export function createHybridSpeech({device,enhanced,setTimer=setTimeout,clearTimer=clearTimeout}){
+ let request=null;
+ function cancel(){
+  const old=request;request=null;if(old)clearTimer(old.timer);
+  try{enhanced.cancel()}catch{}device.cancel();
+ }
+ function speak(text,prefs,done=()=>{}){
+  cancel();
+  if(!prefs.ttsEnabled||!String(text??'').trim()){done('disabled');return}
+  const r={};request=r;
+  const complete=reason=>{if(request!==r)return;request=null;clearTimer(r.timer);done(reason)};
+  const fallback=()=>{if(request!==r||r.fallback)return;r.fallback=true;clearTimer(r.timer);try{enhanced.cancel()}catch{}device.speak(text,prefs,complete)};
+  if(!prefs.enhancedSpeech||!enhanced.ready()||prefs.pitch!==1){fallback();return}
+  // If neural playback stalls, keep switch scanning recoverable.
+  r.timer=setTimer(fallback,Math.min(90000,Math.max(6000,3000+Math.ceil(String(text).length/(10*Math.max(.5,prefs.rate||1))*1000))));
+  Promise.resolve().then(()=>request===r&&!r.fallback?enhanced.speak(text,prefs):'cancelled').then(result=>{
+   if(request!==r||r.fallback)return;
+   if(result==='played')complete('ended');else fallback();
+  },fallback);
+ }
+ return {speak,cancel,voices:()=>device.voices(),get busy(){return request!==null}};
 }
