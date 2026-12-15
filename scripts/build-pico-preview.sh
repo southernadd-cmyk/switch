@@ -20,4 +20,4 @@ from huggingface_hub import hf_hub_download
 dest=pathlib.Path(sys.argv[1])
 shutil.copyfile(hf_hub_download("KittenML/kitten-tts-2-pico","README.md",revision="a5632deac7d92f6178db814d933eba746a97f2dc"),dest/"MODEL-README.md")
 PY
-curl --fail --silent --show-error --location --retry 3 https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/LICENSE -o "$destination/ONNXRUNTIME-LICENSE.txt"
+curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE -o "$destination/ONNXRUNTIME-LICENSE.txt"
