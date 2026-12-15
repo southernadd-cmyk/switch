@@ -14,12 +14,29 @@ words=set("zero one two three four five six seven eight nine ten eleven twelve t
 import re
 for phrase in phrases:
     words.update(re.findall(r"[a-z]+",phrase.lower()))
+# Extract candidate vocabulary from the hub's own source. Keep it bounded and
+# deterministic; code identifiers are candidates, not guaranteed spoken words.
+from collections import Counter
+counts=Counter()
+for path in [pathlib.Path(n) for n in ("app.js","core.js","protocol.js","catalogue.js","index.html")]:
+    if path.is_file():
+        counts.update(re.findall(r"\b[a-zA-Z]{2,30}\b",path.read_text(encoding="utf-8").lower()))
+words.update(w for w,_ in sorted(counts.items(),key=lambda item:(-item[1],item[0]))[:3000])
+# Representative dynamic game labels, not a claim of full game coverage.
+heldout=["Recruit a wrestler.","Return to the main menu.","Water enters row 3, column 1.","Turn right in 25 metres.","Your shields are low.","Raise the dead.","You have 100 pounds.","Scan speed is 12 seconds.","Select player two."]
+for p in heldout:
+    words.update(re.findall(r"[a-z]+",p.lower()))
+phrases.extend(heldout)
 lex={}
 for word in sorted(words):
     chunks=m.phonemize(word,language="en")
-    if len(chunks)==1:
+    if len(chunks)==1 and chunks[0] and all(c in m.vocab or c in "()" for c in chunks[0]):
         lex[word]=chunks[0]
 reference={p:m._tokens(m.phonemize(p,language="en")[0]) for p in phrases}
+# Preserve contextual pronunciation for known complete labels. Keep held-out
+# phrases out of this map so dynamic composition can be evaluated independently.
+labels={p.lower():reference[p] for p in phrases if p not in heldout}
+(out/"labels.json").write_text(json.dumps(labels,separators=(",",":")))
 (out/"lexicon.json").write_text(json.dumps(lex,ensure_ascii=False,separators=(",",":")))
 (out/"reference.json").write_text(json.dumps(reference))
 shutil.copyfile(root/"vocab.json",out/"vocab.json")
