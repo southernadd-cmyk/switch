@@ -210,8 +210,14 @@ try{
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('narbe-voice-settings')).rate),1.25);
    await page.locator('#advanced-controls button').filter({hasText:'Display options'}).click();
    await page.locator('#advanced-controls button').filter({hasText:'Scanning options'}).click();
+   const readWait=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('narbe-scan-settings')).waitForSpeech);
+   const initialWait=await readWait();
    await page.locator('#advanced-controls button').filter({hasText:'Wait for speech:'}).click();
-   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('narbe-scan-settings')).waitForSpeech),true);
+   assert.equal(await readWait(),!initialWait);
+   await page.locator('#advanced-controls button').filter({hasText:'Wait for speech:'}).click();
+   assert.equal(await readWait(),initialWait);
+   if(!initialWait)await page.locator('#advanced-controls button').filter({hasText:'Wait for speech:'}).click();
+   assert.equal(await readWait(),true);
    await page.locator('#advanced-controls button').filter({hasText:'Back to settings'}).click();
    await page.locator('#settings button').filter({hasText:'Back to games'}).click();
    await page.locator('#menu button').filter({hasText:'Select profile'}).click();

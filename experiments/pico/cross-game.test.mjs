@@ -26,3 +26,5 @@ for(const [repo,path,sha] of fixtures){
   voice.cancel();
  });
 }
+
+test('enhanced profiles cannot disable speech-aware scanning, including old saved preferences',()=>{assert.equal(preferences({}).waitForSpeech,true);assert.equal(preferences({waitForSpeech:false}).waitForSpeech,false);assert.equal(preferences({enhancedSpeech:true,waitForSpeech:false}).waitForSpeech,true)});
