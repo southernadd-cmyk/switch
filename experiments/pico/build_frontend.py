@@ -11,6 +11,14 @@ m=KittenTTS(str(root),weights="int4")
 # A deliberately bounded first vocabulary, not a claim of arbitrary English support.
 phrases=["Select profile.","Accessibility settings.","Back to games.","Scanning paused.","Scanning parked.","Water enters row three, column one.","Choose a spell.","Your ship is ready.","The crowd is cheering.","Turn left at the next junction.","I need help.","Speech is on.","Speech is off.","Player two.","Move to row five, column seven.","The wizard casts a magic bolt.","Welcome to the game hub."]
 phrases.extend(['Select profile','Recently played','Achievements','Accessibility settings','About','Play Switch Cab','The Office','Switch Cab','Dead Signal','Oh No, Pipes!','Merlin','Test and calibrate switches','Advanced accessibility','Getting started','Teachers and carers','Back to games','Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.','Automatic scanning: On','Automatic scanning: Off','Space Brake: On','Space Brake: Off','Speech: On','Speech: Off'])
+# Fixed UI labels are extracted from actual string arguments, not manually sampled.
+source=pathlib.Path('app.js').read_text(encoding='utf-8')
+import re
+for match in re.finditer(r"\b(?:button\(\w+,|say(?:Label)?\(|add\(|nav\(\s*['\"][^'\"]+['\"],)\s*(['\"])(.*?)\1",source):
+    label=match.group(2)
+    if label and re.fullmatch(r"[A-Za-z][A-Za-z ,.!?:-]*",label) and len(label)<120:
+        phrases.append(label)
+phrases=list(dict.fromkeys(phrases))
 words=set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand point minus and percent pounds seconds minutes north south east west merlin eleanor edith otis frank".split())
 import re
 for phrase in phrases:
