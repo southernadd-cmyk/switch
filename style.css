@@ -54,11 +54,11 @@ small{font-size:.75em;line-height:1.2;color:#dce7ed;overflow-wrap:anywhere;max-w
 
 
 /* Monitor theme: static, crisp screen panels. Existing scan order and controls unchanged. */
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Regular.ttf') format('truetype');font-weight:400;font-display:swap}
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Bold.ttf') format('truetype');font-weight:700;font-display:swap}
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Italic.ttf') format('truetype');font-weight:400;font-style:italic;font-display:swap}
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-BoldItalic.ttf') format('truetype');font-weight:700;font-style:italic;font-display:swap}
-@font-face{font-family:Kablammo;src:url('fonts/Kablammo.ttf') format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
+@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Italic.woff2') format('woff2');font-weight:400;font-style:italic;font-display:swap}
+@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-BoldItalic.woff2') format('woff2');font-weight:700;font-style:italic;font-display:swap}
+@font-face{font-family:Kablammo;src:url('fonts/Kablammo.woff2') format('woff2');font-weight:400;font-display:swap}
 :root{--ink:#0b141d;--panel:#182b39;--line:#7999ac;--accent:#ffe152;--screen:#101f2a;--signal:#78b4ff}
 body{font-family:Atkinson,system-ui,sans-serif;font-size:clamp(16px,min(1.7vw,3vh),25px);gap:clamp(7px,1vh,13px);padding:clamp(8px,1.2vw,20px)}
 header{align-items:center;border:2px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--screen)}
