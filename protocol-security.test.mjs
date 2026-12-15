@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferences,profileSaveKeys,profileLaunchUrl} from '../core.js';
-import {handleMessage,SCAN,VOICE,messages} from '../protocol.js';
+import {preferences,profileSaveKeys,profileLaunchUrl} from './core.js';
+import {handleMessage,SCAN,VOICE,messages} from './protocol.js';
 const frame={},origin='https://southernadd-cmyk.github.io';
 const player=preferences({autoScan:false,scanInterval:5000,ttsEnabled:true,rate:1.5,voiceName:'My voice',pitch:.75,volume:.5,waitForSpeech:true});
 const game={id:'taxi',path:'/taxi/',achievements:[{id:'one'},{id:'many',progress:{event:'trip',target:3}}]};
