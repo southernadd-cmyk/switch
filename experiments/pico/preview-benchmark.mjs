@@ -6,6 +6,7 @@ import {chromium} from 'playwright';
 const assets=resolve('site/pico'),root=resolve('.');
 const server=createServer(async(req,res)=>{try{
  const path=new URL(req.url,'http://localhost').pathname;
+ if(path==='/taxi/'||path.startsWith('/taxi/?')){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Test game</title>');return}
  if(!path.startsWith('/switch/'))throw Error('scope');
  const name=path.slice(8)||'index.html';
  const allowed=['index.html','app.js','core.js','style.css','catalogue.js','protocol.js','favicon.svg'];
@@ -46,6 +47,18 @@ try{
  // Unknown text must still be spoken through the native controller.
  // Native fallback is covered by the deterministic hybrid controller tests.
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).enhancedVoice),'edith');
- const report={hubScanAudio:true,profilePreference:true,optIn:true,selectedVoice:'Edith',webAudioStarted:true,previewCompleted:true,deviceSpeechUnchanged:true,requests:requests.length,scope:'Browser playback lifecycle; no listening or deployed transfer measurement.'};
+ assert.equal(await page.evaluate(()=>window.SwitchHubSpeech.speak(window,'Select profile.',()=>{})),false);
+ // Launch the hub's real taxi entry against an isolated same-origin game document.
+ await page.locator('#menu button').filter({hasText:'Play Switch Cab'}).click();
+ await page.waitForFunction(()=>document.querySelector('#game').contentWindow?.location.pathname==='/taxi/');
+ const frame=page.frames().find(f=>f.url().includes('/taxi/'));
+ if(!frame)throw Error('Missing test game frame');
+ const before=await page.evaluate(()=>window.__audioStarted);
+ const outcome=await frame.evaluate(()=>new Promise(resolve=>{
+  if(!parent.SwitchHubSpeech.speak(window,'Select player two.',resolve))resolve('declined');
+ }));
+ assert.equal(outcome,'ended');
+ assert.ok(await page.evaluate(n=>window.__audioStarted>n,before),'Game speech uses shared neural audio');
+ const report={gameBridgeAudio:true,hubScanAudio:true,profilePreference:true,optIn:true,selectedVoice:'Edith',webAudioStarted:true,previewCompleted:true,deviceSpeechUnchanged:true,requests:requests.length,scope:'Browser playback lifecycle; no listening or deployed transfer measurement.'};
  await writeFile('pico-frontend/preview-report.json',JSON.stringify(report,null,2));console.log(report);
 }finally{await browser.close();server.close()}

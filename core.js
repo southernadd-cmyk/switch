@@ -312,3 +312,37 @@ export function createHybridSpeech({device,enhanced,setTimer=setTimeout,clearTim
  }
  return {speak,cancel,voices:()=>device.voices(),get busy(){return request!==null}};
 }
+
+
+// Same-origin embedded games may borrow the existing hub speech controller.
+// A false return means the game must use its own native controller.
+export function createGameSpeechBridge({speech,preferences,authorize}){
+ let current=null;
+ function reset({preserveCurrentDocument=false}={}){
+  if(!current)return;
+  if(preserveCurrentDocument){try{if(current.document&&current.caller.document===current.document)return}catch{}}
+  const old=current;current=null;speech.cancel();
+  try{old.done('cancelled')}catch{}
+ }
+ function cancel(caller){
+  if(!authorize(caller)||current?.caller!==caller)return false;
+  reset();return true;
+ }
+ function speak(caller,text,done){
+  if(!authorize(caller)||typeof text!=='string'||!text.trim()||text.length>2000||typeof done!=='function')return false;
+  const prefs=preferences();
+  if(!prefs.enhancedSpeech)return false;
+  reset();
+  let document;try{document=caller.document}catch{}
+  const request={caller,done,document};current=request;
+  try{
+   speech.speak(text,prefs,reason=>{
+    if(current!==request)return;
+    current=null;
+    if(authorize(caller)){try{done(reason)}catch{}}
+   });
+   return true;
+  }catch{if(current===request){current=null;speech.cancel()}return false}
+ }
+ return {speak,cancel,reset};
+}
