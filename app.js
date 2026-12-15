@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -17,8 +17,7 @@ const supportPanel=document.querySelector('#support'),supportTitle=document.quer
 let history=recentState(null),catalogue=[],catalogueIndex=0;
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')),null)}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
-let advancedPage='display',enhancedVoice='eleanor',enhancedPreview=null,previewBusy=false,previewEpoch=0;
-try{const saved=localStorage.getItem('switch-hub-enhanced-preview-v1');if(['eleanor','edith','otis','frank'].includes(saved))enhancedVoice=saved}catch{}
+let advancedPage='display',enhancedPreview=null,previewBusy=false,previewEpoch=0;
 function cancelEnhanced(){previewEpoch++;enhancedPreview?.cancelPreview();previewBusy=false}
 async function downloadEnhanced(){
  if(previewBusy)return;
@@ -31,9 +30,10 @@ async function downloadEnhanced(){
  }catch{if(id===previewEpoch){previewBusy=false;reset();status.textContent='Enhanced voices unavailable. Device speech still works.'}}
 }
 async function testEnhanced(){
- if(previewBusy||!enhancedPreview?.previewReady())return;
+ if(previewBusy)return;
+ if(!enhancedPreview?.previewReady()){status.textContent='Download voices first.';return}
  stop();const id=++previewEpoch;previewBusy=true;status.textContent='Playing enhanced voice preview.';
- try{await enhancedPreview.previewVoice(enhancedVoice);if(id===previewEpoch){previewBusy=false;status.textContent='Voice preview complete.';schedule()}}
+ try{await enhancedPreview.previewVoice(prefs.enhancedVoice);if(id===previewEpoch){previewBusy=false;status.textContent='Voice preview complete.';schedule()}}
  catch{if(id===previewEpoch){previewBusy=false;status.textContent='Preview unavailable. Using device speech.';say('Welcome to the game hub.',schedule)}}
 }
 
@@ -50,7 +50,8 @@ try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-ac
 let panel=menu,index=-1,timer=null,active=null,braked=false,parkAfterNarration=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
-const speech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance});
+const deviceSpeech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance});
+const speech=createHybridSpeech({device:deviceSpeech,enhanced:{ready:()=>enhancedPreview?.speechReady()===true,speak:(text,p)=>enhancedPreview.speakEnhanced(text,p),cancel:()=>enhancedPreview?.cancelPreview()}});
 const narrator=createNarrator(speech);
 function speechResult(reason,done){
  if(!['ended','disabled'].includes(reason)){
@@ -156,8 +157,9 @@ function renderAdvanced(){
   nav('enhanced','Enhanced voices');
   nav('display','Display options');
  }else if(advancedPage==='enhanced'){
-  button(advancedControls,'Preview voice: '+enhancedVoice[0].toUpperCase()+enhancedVoice.slice(1),()=>{const voices=['eleanor','edith','otis','frank'];enhancedVoice=voices[(voices.indexOf(enhancedVoice)+1)%voices.length];try{localStorage.setItem('switch-hub-enhanced-preview-v1',enhancedVoice)}catch{}renderAdvanced();reset()},'Choose one of four optional neural voices');
-  button(advancedControls,enhancedPreview?.previewReady()?'Voices ready — check again':'Download enhanced voices',downloadEnhanced,'Optional download (up to 17 MB uncompressed). Device speech remains active.');
+  cycle('enhancedVoice',['eleanor','edith','otis','frank'],'Preview voice',v=>v[0].toUpperCase()+v.slice(1));
+  button(advancedControls,'Enhanced hub speech: '+(prefs.enhancedSpeech?'On':'Off'),()=>{if(prefs.enhancedSpeech){prefs={...prefs,enhancedSpeech:false};save();return}if(!enhancedPreview?.previewReady()){status.textContent='Download voices first.';return}stop();const id=++previewEpoch;previewBusy=true;enhancedPreview.unlockAudio().then(()=>{if(id!==previewEpoch)return;prefs={...prefs,enhancedSpeech:true};save();status.textContent='Enhanced hub speech enabled.'},()=>{if(id!==previewEpoch)return;previewBusy=false;schedule();status.textContent='Audio unavailable. Device speech remains active.'})},'Uses device speech if enhanced audio is unavailable. Pitch other than 1 uses device speech.');
+  button(advancedControls,enhancedPreview?.previewReady()?'Voices ready — check again':'Download enhanced voices',downloadEnhanced,'Optional download (up to 17 MB uncompressed). Enable enhanced hub speech separately.');
   button(advancedControls,'Preview selected voice',testEnhanced,enhancedPreview?.previewReady()?'Play sample':'Download voices first');
   nav('speech','Device speech options');
  }else{
