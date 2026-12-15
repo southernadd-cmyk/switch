@@ -28,6 +28,7 @@ async function inspect(page,screen,config){
  const layout=await page.evaluate(()=>{
   const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const controls=[...document.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(visible);
+  const speechLabels=controls.map(e=>e.dataset.speech).filter(Boolean);
   const measurements=controls.map(e=>{const r=e.getBoundingClientRect();return {name:e.innerText||e.getAttribute('aria-label')||e.id,tag:e.tagName,width:r.width,height:r.height,x:r.x,y:r.y,right:r.right,bottom:r.bottom,small:r.width<24||r.height<24,clipped:r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5}});
   // Font ink can extend past a line box without being clipped. Measure rendered
   // text fragments against the actual clipping boundary, not scrollHeight on
@@ -43,7 +44,7 @@ async function inspect(page,screen,config){
   const focus=[];
   for(const e of controls){e.focus({preventScroll:true});const r=e.getBoundingClientRect(),s=getComputedStyle(e);const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);focus.push({name:e.innerText||e.id,focused:document.activeElement===e,outline:s.outlineStyle,outlineWidth:s.outlineWidth,outlineColor:s.outlineColor,obscured:!hit||!e.contains(hit)})}
   document.activeElement?.blur();
-  return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,measurements,labels,focus};
+  return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,measurements,labels,focus,speechLabels};
  });
  const issues=[...axe.violations.map(v=>'axe:'+v.id),...layout.measurements.filter(v=>v.small).map(v=>'target:'+v.name),...layout.measurements.filter(v=>v.clipped&&config.desktop).map(v=>'viewport:'+v.name),...layout.labels.filter(v=>v.clipped).map(v=>'label:'+v.text),...layout.focus.filter(v=>!v.focused||v.obscured&&config.desktop).map(v=>'focus:'+v.name)];
  if(layout.scrollWidth>layout.width+1)issues.push('horizontal-scroll');

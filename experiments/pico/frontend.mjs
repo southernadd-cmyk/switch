@@ -9,7 +9,9 @@ export function numberWords(n){
  return small[Math.floor(n/1000)]+' thousand'+(n%1000?(n%1000<100?' and ':' ')+numberWords(n%1000):'');
 }
 export function tokenize(text,lex,vocab,labels={}){
- const raw=String(text).toLowerCase().trim();
+ const raw=String(text).toLowerCase().trim().replace(/\s+/g,' ').replace(/\s*[—–:]\s*/g,', ');
+ const exact=String(text).toLowerCase().trim().replace(/\s+/g,' ');
+ if(Object.hasOwn(labels,exact))return labels[exact].slice();
  if(Object.hasOwn(labels,raw))return labels[raw].slice();
  // Reject decimals, negative values, dates and grouped numbers until supported.
  if(/[\d][.,][\d]|[-+][\d]|\d[/:%-]/.test(raw))throw Error('Unsupported numeric format');
