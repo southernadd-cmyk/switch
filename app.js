@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -153,7 +153,7 @@ function showGameInfo(g){
  }
  const saveNote=g.profileSaves===1?'Game progress is saved separately for this player.':'Game saves are shared on this browser.';
  const note=document.createElement('p');note.textContent=saveNote;infoContent.append(note);
- const spoken=[g.title,info.overview,info.challenge,info.session,info.controls,info.difficulty,saveNote].join('. ');
+ const spoken=gameDescriptionSpeech(g);
  infoControls.replaceChildren();
  button(infoControls,'Play '+g.title,()=>launch(g),'Launch game').dataset.speech=gameScanLabel(g,{action:'Play'});
  button(infoControls,'Read information',()=>{stop();say(spoken,schedule)},'Repeat spoken description');
