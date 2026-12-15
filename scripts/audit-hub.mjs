@@ -30,6 +30,59 @@ try{
   await fresh.keyboard.press('Space');
   assert.match(await fresh.locator('#status').innerText(),/Scanning paused/);
  }finally{await fresh.close()}
+
+ // Deterministic speech engine: verify scan timing and input without relying on
+ // installed OS voices. This checks event wiring, not actual acoustic output.
+ const timing=await browser.newPage();
+ try{
+  await timing.addInitScript(()=>{
+   localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:true,scanInterval:1000,ttsEnabled:true,waitForSpeech:true,parking:'chosen'}));
+   let utterance=null;
+   window.__speechLog=[];
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}},configurable:true});
+   Object.defineProperty(window,'speechSynthesis',{value:{
+    getVoices:()=>[],get speaking(){return !!utterance},
+    speak(u){utterance=u;window.__speechLog.push(u.text);u.onstart?.()},
+    cancel(){utterance=null}
+   },configurable:true});
+   window.__finishSpeech=()=>{const u=utterance;utterance=null;u?.onend?.()};
+  });
+  await timing.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  await timing.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+  await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Select profile');
+  await timing.waitForTimeout(1150);
+  assert.equal(await timing.locator('#menu .scanned').count(),1);
+  assert.equal(await timing.locator('#menu .scanned').getAttribute('data-speech'),'Select profile');
+  await timing.evaluate(()=>window.__finishSpeech());
+  await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Achievements');
+  await timing.keyboard.press('Space');
+  assert.match(await timing.locator('#status').innerText(),/Scanning paused/);
+  await timing.waitForTimeout(1150);
+  assert.equal(await timing.locator('#menu .scanned').getAttribute('data-speech'),'Achievements');
+  await timing.keyboard.press('Space');
+  await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Accessibility settings');
+  // Choose a normal item and verify parking ignores Space.
+  await timing.keyboard.press('Enter');
+  assert.ok(await timing.locator('#settings').isVisible());
+  assert.match(await timing.locator('#status').innerText(),/Scanning parked/);
+  await timing.keyboard.press('Space');
+  assert.match(await timing.locator('#status').innerText(),/Scanning parked/);
+  await timing.waitForTimeout(150);
+  await timing.keyboard.press('Enter');
+  assert.match(await timing.locator('#settings .scanned').getAttribute('data-speech'),/Automatic scanning/);
+  // Chosen parking waits for intentional narration rather than cutting it off.
+  await timing.locator('#settings button').filter({hasText:'Test and calibrate switches'}).click();
+  assert.ok(await timing.locator('#calibration').isVisible());
+  const count=await timing.evaluate(()=>window.__speechLog.length);
+  await timing.waitForTimeout(1150);
+  assert.equal(await timing.evaluate(()=>window.__speechLog.length),count);
+  await timing.keyboard.press('Enter'); // dismiss narration, not select practice target
+  assert.match(await timing.locator('#switch-report').innerText(),/Practice selections: 0/);
+  await timing.evaluate(()=>window.NarbeScanManager.updateSettings({waitForSpeech:false,parking:'off'}));
+  await timing.waitForFunction(()=>document.querySelector('#calibration .scanned')!==null);
+  const first=await timing.locator('#calibration .scanned').getAttribute('data-speech');
+  await timing.waitForFunction(previous=>document.querySelector('#calibration .scanned')?.dataset.speech!==previous,first);
+ }finally{await timing.close()}
  for(const [width,height] of [[1920,1080],[1753,772],[1366,768],[1280,720],[1024,768],[768,1024],[390,844]]){
   const page=await browser.newPage({viewport:{width,height}});
   try{
