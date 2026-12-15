@@ -10,7 +10,7 @@ const results=[...texts].sort().map(text=>{try{return {text,tokens:tokenize(text
 await writeFile('hub-audit/enhanced-speech-coverage.json',JSON.stringify({scope:'Actual audited hub screen labels plus calibration narration; token coverage, not acoustic playback',results},null,2));
 console.log(JSON.stringify({total:results.length,passed:results.filter(r=>r.pass).length,failures:results.filter(r=>!r.pass)},null,2));
 assert.ok(texts.size>=40,'Incomplete label collection');
-// Dynamic labels can include unsupported device voice names and arbitrary manifest text.
-// Report every failure, but gate the known main menu and calibration labels.
+// Every rendered label in the audited configuration must be supported.
+assert.deepEqual(results.filter(r=>!r.pass),[],'Enhanced speech coverage regression');
 const required=['Select profile','Achievements','Accessibility settings','About','Play Switch Cab','The Office','Switch Cab','Dead Signal','Oh No, Pipes!','Merlin','Recently played','Test and calibrate switches','Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.'];
 for(const t of required)assert.ok(tokenize(t,lex,vocab,labels).length>2,t);
