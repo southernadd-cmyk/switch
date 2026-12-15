@@ -1,5 +1,21 @@
 import {createEngine,loadPico} from './engine.mjs';
 const base=new URL('./',import.meta.url);
+// Refresh only the small pronunciation tables for existing voice downloads.
+// Model and voice packs are unchanged. Offline users keep their cached tables.
+async function refreshPronunciation(cache){
+ if(!navigator.onLine)return;
+ try{
+  const marker=new URL('pronunciation-menu-v2',base);
+  if(await cache.match(marker))return;
+  const names=['labels.json','lexicon.json'];
+  const responses=await Promise.all(names.map(n=>fetch(new URL(n,base),{cache:'reload'})));
+  if(responses.some(r=>!r.ok))return;
+  for(const r of responses){const data=await r.clone().json();if(!data||typeof data!=='object'||Array.isArray(data))return}
+  for(let i=0;i<names.length;i++)await cache.put(new URL(names[i],base),responses[i]);
+  await cache.put(marker,new Response('ready'));
+ }catch{}
+}
+
 let context,source,finish,engine,gain,prepared=false,preparing,epoch=0;
 function stopAudio(){
  const node=source;source=null;
@@ -31,6 +47,7 @@ export async function preparePreview(){
    worker.addEventListener('statechange',check);check();
   });
   const cache=await caches.open('pico-experiment-v1');
+  await refreshPronunciation(cache);
   engine=createEngine({load:()=>loadPico(base,{cache}),play,stop:stopAudio,fallback:(_text,e)=>{throw e}});
   await engine.ready();prepared=true;
  })().catch(e=>{preparing=null;prepared=false;throw e});
@@ -61,6 +78,7 @@ export async function restorePreview(){
  if(!restoring)restoring=(async()=>{
   if(!await caches.has('pico-experiment-v1'))return;
   const cache=await caches.open('pico-experiment-v1');
+  await refreshPronunciation(cache);
   for(const name of ['model.onnx','lexicon.json','labels.json','vocab.json','eleanor.bin','edith.bin','otis.bin','frank.bin','ort.wasm.min.mjs','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm']){
    if(!await cache.match(new URL(name,base)))return;
   }
