@@ -224,3 +224,35 @@ export function gameScanLabel(game,{action='',unavailable=false}={}){
  const title=String(game?.id==='merlin'?'Merlin':game?.title??'').trim();
  return [action,title,unavailable?'unavailable':''].filter(Boolean).join(' ');
 }
+
+
+// Intentional narration uses small utterances; scan labels remain single utterances.
+export function narrationChunks(text,rate=1){
+ const limit=Math.max(60,Math.floor(180*Math.min(1,Math.max(.5,rate))));
+ const words=String(text??'').trim().split(/\s+/).filter(Boolean);
+ const chunks=[];let part='';
+ for(const word of words){
+  if(part&&part.length+1+word.length>limit){chunks.push(part);part=''}
+  part+=(part?' ':'')+word;
+  if(/[.!?]$/.test(word)&&part.length>=limit/2){chunks.push(part);part=''}
+ }
+ if(part)chunks.push(part);
+ return chunks;
+}
+export function createNarrator(speech){
+ let current=null;
+ function cancel(){current=null;speech.cancel()}
+ function read(text,prefs,done=()=>{}){
+  cancel();
+  const chunks=narrationChunks(text,prefs.rate);
+  if(!chunks.length){done('disabled');return}
+  const request={index:0};current=request;
+  function next(reason){
+   if(current!==request)return;
+   if(reason!=='ended'||request.index===chunks.length){current=null;done(reason);return}
+   speech.speak(chunks[request.index++],prefs,next);
+  }
+  next('ended');
+ }
+ return {read,cancel,get busy(){return current!==null}};
+}
