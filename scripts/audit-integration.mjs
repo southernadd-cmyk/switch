@@ -197,11 +197,11 @@ try{
     await page.evaluate(()=>{window.NarbeScanManager.updateSettings({autoScan:false,parking:'off'});window.NarbeVoiceManager.updateSettings({ttsEnabled:true,rate:1,pitch:1,volume:0})});
     await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===true);
     const starts={
-     office:/^(new game|start game|start career|new career|play game|play)$/i,
+     office:/\b(new game|start game|start career|new career|play game|play|start|begin|new save|new manager)\b/i,
      taxi:/^(learn to drive|relaxed shift|start a taxi shift|start shift)/i,
      deadsignal:/^new expedition/i,
      pipes:/^start game/i,
-     merlin:/^(new game|start game|start battle|play game|play)$/i
+     merlin:/\b(new game|start game|start battle|play game|play|start|begin|new battle)\b/i
     };
     const start=child.getByRole('button',{name:starts[game.id]}).filter({visible:true}).first();
     if(await start.count()){
@@ -214,7 +214,7 @@ try{
       await page.waitForTimeout(180);
      }
      gameplay.observed=await child.evaluate(()=>window.__auditSpeech||[]);
-    }else gameplay.blocker='No matching visible start button';
+    }else {gameplay.blocker='No matching visible start button';gameplay.visibleButtons=await child.getByRole('button').filter({visible:true}).allTextContents();}
    }catch(e){gameplay.blocker=String(e)}
    gameplay.observed=gameplay.observed.map(request=>{
     const o=request.options;
