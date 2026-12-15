@@ -184,6 +184,49 @@ try{
    await stateRequest();
    assert.equal((await awards())[0].length,expected);
    if(!first.progress||first.progress.target===1)assert.ok((await awards())[1].includes(game.id+':'+first.id));
+   // Sample gameplay in the disposable second profile, after the protocol
+   // assertions, so exploring a game cannot contaminate the achievement tests.
+   const gameplay={game:game.id,phase:'gameplay',actions:[],observed:[]};
+   try{
+    await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true,null,{timeout:10000});
+    await child.evaluate(()=>{
+     const platform=window.NarbePlatform?.speech;
+     if(platform)platform.speak=()=>({started:Promise.resolve(true),finished:Promise.resolve({reason:'end',started:true}),cancel(){}});
+     window.__auditSpeech.length=0;
+    });
+    await page.evaluate(()=>{window.NarbeScanManager.updateSettings({autoScan:false,parking:'off'});window.NarbeVoiceManager.updateSettings({ttsEnabled:true,rate:1,pitch:1,volume:0})});
+    await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===true);
+    const starts={
+     office:/^(new game|start game|start career|new career|play game|play)$/i,
+     taxi:/^(learn to drive|relaxed shift|start a taxi shift|start shift)/i,
+     deadsignal:/^new expedition/i,
+     pipes:/^start game/i,
+     merlin:/^(new game|start game|start battle|play game|play)$/i
+    };
+    const start=child.getByRole('button',{name:starts[game.id]}).filter({visible:true}).first();
+    if(await start.count()){
+     const label=await start.innerText();
+     await start.click({timeout:4000});
+     gameplay.actions.push(label);
+     await page.waitForTimeout(900);
+     for(let n=0;n<16;n++){
+      await child.locator('body').press('Space',{timeout:3000});
+      await page.waitForTimeout(180);
+     }
+     gameplay.observed=await child.evaluate(()=>window.__auditSpeech||[]);
+    }else gameplay.blocker='No matching visible start button';
+   }catch(e){gameplay.blocker=String(e)}
+   gameplay.observed=gameplay.observed.map(request=>{
+    const o=request.options;
+    const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
+    let coverage='not-tested',reason;
+    if(assets){try{tokenize(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
+    return {...request,bypass,coverage,reason};
+   });
+   speechAudit.push(gameplay);
+   console.log('Gameplay speech audit '+game.id+': '+JSON.stringify(gameplay));
+   // Restore the second profile's exact preferences before persistence checks.
+   await page.evaluate(p=>window.NarbeVoiceManager.updateSettings(p),secondVoice);
    await page.reload();
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().waitFor();
    assert.equal((await awards())[0].length,expected);
