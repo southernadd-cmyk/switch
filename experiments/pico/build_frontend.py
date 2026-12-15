@@ -36,6 +36,8 @@ for path in [pathlib.Path(n) for n in ("app.js","core.js","protocol.js","catalog
     if path.is_file():
         counts.update(re.findall(r"\b[a-zA-Z]{2,30}\b",path.read_text(encoding="utf-8").lower()))
 words.update(w for w,_ in sorted(counts.items(),key=lambda item:(-item[1],item[0]))[:3000])
+from source_vocabulary import collect
+words.update(collect())
 # Representative dynamic game labels, not a claim of full game coverage.
 heldout=["Recruit a wrestler.","Return to the main menu.","Water enters row 3, column 1.","Turn right in 25 metres.","Your shields are low.","Raise the dead.","You have 100 pounds.","Scan speed is 12 seconds.","Select player two."]
 for p in heldout:
