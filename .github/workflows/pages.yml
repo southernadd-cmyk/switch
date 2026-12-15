@@ -114,6 +114,26 @@ jobs:
             convert "$f" -quality 86 "${f%.png}.webp"
             rm "$f"
           done
+      - name: Restore optional neural voice assets
+        id: pico
+        uses: actions/cache/restore@v4
+        with:
+          path: site/pico
+          key: pico-preview-v1-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
+      - uses: actions/setup-python@v5
+        if: steps.pico.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.11'
+      - name: Build optional neural voice assets
+        if: steps.pico.outputs.cache-hit != 'true'
+        run: |
+          pip install 'kittenml==0.9.9' 'onnxruntime>=1.20,<2' soundfile
+          bash scripts/build-pico-preview.sh site/pico
+      - uses: actions/cache/save@v4
+        if: steps.pico.outputs.cache-hit != 'true'
+        with:
+          path: site/pico
+          key: ${{ steps.pico.outputs.cache-primary-key }}
       - name: Validate complete deployment
         run: |
           node scripts/validate-assets.mjs site
