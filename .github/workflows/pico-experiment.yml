@@ -38,6 +38,8 @@ jobs:
         run: |
           node --test experiments/pico/engine.test.mjs
           node experiments/pico/offline-benchmark.mjs
+      - name: Audit five merged game speech adapters
+        run: node --test experiments/pico/cross-game.test.mjs
       - name: Test built hub voice preview
         run: |
           bash scripts/build-pico-preview.sh site/pico
