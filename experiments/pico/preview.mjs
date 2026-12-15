@@ -1,23 +1,23 @@
 import {createEngine,loadPico} from './engine.mjs';
 const base=new URL('./',import.meta.url);
-let context,source,finish,engine,prepared=false,preparing;
+let context,source,finish,engine,gain,prepared=false,preparing,epoch=0;
 function stopAudio(){
  const node=source;source=null;
- if(node){try{node.stop()}catch{}node.disconnect()}
+ if(node){try{node.stop()}catch{}node.disconnect();gain?.disconnect();gain=null}
  const done=finish;finish=null;done?.();
 }
-function play(pcm){
+function play(pcm,{volume=1}={}){
  return new Promise((resolve,reject)=>{
   try{
    if(!context||context.state!=='running')throw Error('Audio unavailable');
    const buffer=context.createBuffer(1,pcm.length,24000);buffer.copyToChannel(pcm,0);
-   const node=context.createBufferSource();source=node;node.buffer=buffer;node.connect(context.destination);
-   finish=resolve;node.onended=()=>{if(source===node){source=null;finish=null;node.disconnect();resolve()}};
+   const node=context.createBufferSource();source=node;node.buffer=buffer;gain=context.createGain();gain.gain.value=Math.max(0,Math.min(1,volume));node.connect(gain);gain.connect(context.destination);
+   finish=resolve;node.onended=()=>{if(source===node){source=null;finish=null;node.disconnect();gain?.disconnect();gain=null;resolve()}};
    node.start();
   }catch(e){reject(e)}
  });
 }
-export function cancelPreview(){engine?.cancel();stopAudio()}
+export function cancelPreview(){epoch++;engine?.cancel();stopAudio()}
 export async function preparePreview(){
  // Only called from an explicit user action.
  if(prepared)return;
@@ -37,9 +37,39 @@ export async function preparePreview(){
  return preparing;
 }
 export function previewReady(){return prepared}
-export async function previewVoice(voice){
- if(!prepared)throw Error('Download voices first');
+export async function unlockAudio(){
  context??=new AudioContext();
  await context.resume();
- return engine.speak('Welcome to the game hub.',voice);
+}
+export function speechReady(){return prepared&&context?.state==='running'}
+export async function speakEnhanced(text,prefs){
+ if(!speechReady())throw Error('Enhanced audio unavailable');
+ return engine.speak(text,prefs.enhancedVoice,{rate:prefs.rate,volume:prefs.volume});
+}
+export async function previewVoice(voice){
+ if(!prepared)throw Error('Download voices first');
+ const id=++epoch;
+ await unlockAudio();
+ if(id!==epoch)return 'cancelled';
+ return speakEnhanced('Welcome to the game hub.',{enhancedVoice:voice,rate:1,volume:1});
+}
+
+
+let restoring;
+export async function restorePreview(){
+ if(speechReady())return;
+ if(!restoring)restoring=(async()=>{
+  if(!await caches.has('pico-experiment-v1'))return;
+  const cache=await caches.open('pico-experiment-v1');
+  for(const name of ['model.onnx','lexicon.json','labels.json','vocab.json','eleanor.bin','edith.bin','otis.bin','frank.bin','ort.wasm.min.mjs','ort-wasm-simd-threaded.mjs','ort-wasm-simd-threaded.wasm']){
+   if(!await cache.match(new URL(name,base)))return;
+  }
+  // Do not reinstall or initiate a new model download from a saved preference.
+  if(!prepared){
+   engine=createEngine({load:()=>loadPico(base,{cache}),play,stop:stopAudio,fallback:(_text,e)=>{throw e}});
+   await engine.ready();prepared=true;
+  }
+  await unlockAudio();
+ })().finally(()=>{restoring=null});
+ return restoring;
 }
