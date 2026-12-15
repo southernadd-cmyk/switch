@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSpeechController,defaults} from './core.js';
+import {createSpeechController,defaults,narrationChunks,createNarrator} from './core.js';
 
 function fixture(overrides={}){
  let clock=0,next=0;const timers=new Map(),utterances=[];let cancelled=0;
@@ -22,3 +22,29 @@ test('late events cannot finish replacement or restart cancelled scanning',()=>{
 test('disabled and unavailable complete immediately',()=>{const f=fixture(),done=[];f.controller.speak('Muted',{...defaults,ttsEnabled:false},r=>done.push(r));createSpeechController().speak('No API',defaults,r=>done.push(r));assert.deepEqual(done,['disabled','unavailable']);assert.equal(f.utterances.length,0)});
 test('native exceptions and errors recover',()=>{const f=fixture({cancel(){throw Error('cancel')},getVoices(){throw Error('voices')},speak(){throw Error('speak')}}),done=[];f.controller.speak('Label',defaults,r=>done.push(r));assert.deepEqual(done,['error']);assert.deepEqual(f.controller.voices(),[]);assert.equal(f.timers.size,0);const g=fixture();g.controller.speak('Label',defaults,r=>done.push(r));g.utterances[0].onerror();assert.deepEqual(done,['error','error'])});
 test('slow long speech has a longer but bounded completion window',()=>{const f=fixture(),done=[];f.controller.speak('word '.repeat(400),{...defaults,rate:.5},r=>done.push(r));f.utterances[0].onstart();f.tick(10000);assert.deepEqual(done,[]);f.tick(80000);assert.deepEqual(done,['timeout'])});
+
+test('narration splits long text without dropping words, respects slow rate',()=>{
+ const text='This is a sentence. '.repeat(30).trim();const parts=narrationChunks(text,.5);
+ assert.ok(parts.length>1);assert.ok(parts.every(x=>x.length<=90));assert.equal(parts.join(' '),text);
+});
+test('narration speaks all chunks in order and completes once',()=>{
+ const f=fixture(),n=createNarrator(f.controller),done=[],text='A long description. '.repeat(35);
+ n.read(text,defaults,r=>done.push(r));assert.equal(n.busy,true);
+ const expected=narrationChunks(text,1);
+ for(let i=0;i<expected.length;i++){assert.equal(f.utterances[i].text,expected[i]);f.utterances[i].onend()}
+ assert.deepEqual(done,['ended']);assert.equal(n.busy,false);
+});
+test('cancelled narration cannot restart from late callbacks',()=>{
+ const f=fixture(),n=createNarrator(f.controller),done=[];
+ n.read('Many words here. '.repeat(40),defaults,r=>done.push(r));const stale=f.utterances[0].onend;
+ n.cancel();stale();f.tick(100000);assert.equal(f.utterances.length,1);assert.deepEqual(done,[]);assert.equal(n.busy,false);
+});
+test('failed narration releases the caller without reading remaining chunks',()=>{
+ const f=fixture(),n=createNarrator(f.controller),done=[];
+ n.read('Many words here. '.repeat(40),defaults,r=>done.push(r));f.tick(4000);
+ assert.deepEqual(done,['failed-to-start']);assert.equal(f.utterances.length,1);assert.equal(n.busy,false);
+});
+test('speech disabled does not leave narration active',()=>{
+ const f=fixture(),n=createNarrator(f.controller),done=[];
+ n.read('Some text',{...defaults,ttsEnabled:false},r=>done.push(r));assert.deepEqual(done,['disabled']);assert.equal(n.busy,false);
+});
