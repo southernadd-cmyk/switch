@@ -17,7 +17,26 @@ const supportPanel=document.querySelector('#support'),supportTitle=document.quer
 let history=recentState(null),catalogue=[],catalogueIndex=0;
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')),null)}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
-let advancedPage='display';
+let advancedPage='display',enhancedVoice='eleanor',enhancedPreview=null,previewBusy=false,previewEpoch=0;
+try{const saved=localStorage.getItem('switch-hub-enhanced-preview-v1');if(['eleanor','edith','otis','frank'].includes(saved))enhancedVoice=saved}catch{}
+function cancelEnhanced(){previewEpoch++;enhancedPreview?.cancelPreview();previewBusy=false}
+async function downloadEnhanced(){
+ if(previewBusy)return;
+ stop();const id=++previewEpoch;previewBusy=true;status.textContent='Downloading optional enhanced voices. Please keep this page open.';
+ try{
+  enhancedPreview??=await import('./pico/preview.mjs');
+  await enhancedPreview.preparePreview();
+  if(id!==previewEpoch)return;
+  previewBusy=false;renderAdvanced();reset();status.textContent='Enhanced voices ready to preview.';
+ }catch{if(id===previewEpoch){previewBusy=false;reset();status.textContent='Enhanced voices unavailable. Device speech still works.'}}
+}
+async function testEnhanced(){
+ if(previewBusy||!enhancedPreview?.previewReady())return;
+ stop();const id=++previewEpoch;previewBusy=true;status.textContent='Playing enhanced voice preview.';
+ try{await enhancedPreview.previewVoice(enhancedVoice);if(id===previewEpoch){previewBusy=false;status.textContent='Voice preview complete.';schedule()}}
+ catch{if(id===previewEpoch){previewBusy=false;status.textContent='Preview unavailable. Using device speech.';say('Welcome to the game hub.',schedule)}}
+}
+
 const tutorial=document.querySelector('#tutorial'),tutorialControls=document.querySelector('#tutorial-controls'),tutorialTitle=document.querySelector('#tutorial-title'),tutorialText=document.querySelector('#tutorial-text'),tutorialProgress=document.querySelector('#tutorial-progress');
 let lesson=0,lessonMode=false;
 const autoMode=()=>panel===tutorial?lessonMode:prefs.autoScan;
@@ -48,7 +67,7 @@ function sayLabel(text,done){
  clearTimeout(timer);timer=null;narrator.cancel();
  speech.speak(text,prefs,reason=>speechResult(reason,done));
 }
-function stop(){clearTimeout(timer);timer=null;parkAfterNarration=false;narrator.cancel()}
+function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarration=false;narrator.cancel()}
 function schedule(){clearTimeout(timer);timer=null;if(autoMode()&&!active&&!braked&&!parked&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
@@ -116,7 +135,7 @@ function showGameInfo(g){
 }
 function renderAdvanced(){
  advancedControls.replaceChildren();
- advancedTitle.textContent=({display:'Display options',speech:'Speech options',scan:'Advanced scanning'})[advancedPage];
+ advancedTitle.textContent=({display:'Display options',speech:'Speech options',enhanced:'Enhanced voice preview',scan:'Advanced scanning'})[advancedPage];
  const toggle=(key,label)=>button(advancedControls,label+': '+(prefs[key]?'On':'Off'),()=>{prefs={...prefs,[key]:!prefs[key]};save()});
  const cycle=(key,values,label,format=String)=>button(advancedControls,label+': '+format(prefs[key]),()=>{prefs={...prefs,[key]:values[(values.indexOf(prefs[key])+1)%values.length]};save()});
  const nav=(page,label)=>button(advancedControls,label,()=>{advancedPage=page;renderAdvanced();reset()});
@@ -134,7 +153,13 @@ function renderAdvanced(){
   cycle('volume',[0.25,0.5,0.75,1],'Speech volume',v=>Math.round(v*100)+'%');
   cycle('pitch',[0.5,0.75,1,1.25,1.5],'Speech pitch');
   button(advancedControls,'Test speech',()=>{stop();say('This is your current speech voice.',schedule)});
+  nav('enhanced','Enhanced voices');
   nav('display','Display options');
+ }else if(advancedPage==='enhanced'){
+  button(advancedControls,'Preview voice: '+enhancedVoice[0].toUpperCase()+enhancedVoice.slice(1),()=>{const voices=['eleanor','edith','otis','frank'];enhancedVoice=voices[(voices.indexOf(enhancedVoice)+1)%voices.length];try{localStorage.setItem('switch-hub-enhanced-preview-v1',enhancedVoice)}catch{}renderAdvanced();reset()},'Choose one of four optional neural voices');
+  button(advancedControls,enhancedPreview?.previewReady()?'Voices ready — reload':'Download enhanced voices',downloadEnhanced,'Optional download; model and four voices cached locally. Device speech remains active.');
+  button(advancedControls,'Preview selected voice',testEnhanced,enhancedPreview?.previewReady()?'Play sample':'Download voices first');
+  nav('speech','Device speech options');
  }else{
   toggle('waitForSpeech','Wait for speech');cycle('parking',['off','chosen','auto'],'Scan parking');cycle('loopsBeforeParking',[1,2,3],'Loops before parking');
   nav('display','Display options');nav('speech','Speech options');
