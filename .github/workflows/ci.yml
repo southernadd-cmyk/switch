@@ -119,7 +119,7 @@ jobs:
       - name: Rebuild branding only when missing
         if: steps.mode.outputs.brand == 'true'
         run: bash scripts/build-branding.sh
-      - run: npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3 && npx playwright install --with-deps chromium
+      - run: npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3 && npx playwright install --with-deps chromium webkit
       - name: Capture previews on preview cache miss
         if: steps.mode.outputs.full == 'true'
         run: |
@@ -131,6 +131,7 @@ jobs:
       - run: node scripts/validate-assets.mjs site
       - run: node scripts/audit-accessibility.mjs
       - run: node scripts/audit-hub.mjs
+      - run: node scripts/audit-mobile-access.mjs
       - name: Verify live games inside built hub
         run: node scripts/audit-integration.mjs
       - uses: actions/upload-artifact@v4
