@@ -1,0 +1,15 @@
+# HUB-A11Y07 — Offline feasibility
+
+The launcher shell is cached after a successful online visit and service-worker installation. It includes the core interface and fonts; preview images are cached when requested under worker control. Local profiles remain available subject to browser storage retention. No first-visit offline support is promised.
+
+Games are not downloaded automatically. Offline catalogue entries are unavailable and launch attempts while the browser reports offline are blocked. Reconnect and reload to refresh the live catalogue. Browser connectivity flags cannot detect every server/network failure.
+
+The worker is scoped to the hub and does not cache game paths or optional neural voice assets. Existing voice download storage is unchanged; full offline enhanced narration from the launcher is not verified. Browser storage eviction, private browsing and managed-device policies may prevent offline operation.
+
+The installed shell is kept coherent until a new worker activates. Increment the shell cache version when changing shell assets; deploy a changed worker with each shell revision. No forced activation mid-session. Older hub shell caches are removed on activation, without touching saves, game caches or voice assets.
+
+## Game-by-game feasibility
+
+All five games need independent versioned asset inventories, dependency and network audits, opt-in download sizes, storage quota handling, offline launch and representative full-session tests before advertising offline play. Office and Dead Signal require particular care for large graphics/audio; Merlin, Pipes and Cab still require verification of every gameplay asset and dependency. Do not infer readiness from an existing browser cache.
+
+CI tests offline reload, settings, saved preferences, unavailable game entries and reconnect using a local Chromium fixture. Actual deployed offline behaviour and physical devices remain separate acceptance work.
