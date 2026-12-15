@@ -246,7 +246,29 @@ try{
        await page.waitForTimeout(800);
        for(let n=0;n<12;n++){await child.locator('body').press('Space',{timeout:3000});await page.waitForTimeout(180)}
       }catch(e){gameplay.nextBlocker=String(e)}
-     }else gameplay.nextBlocker='No matching second-stage control';
+     }else {
+      // Some games expose scanner speech rather than matching DOM labels.
+      // Navigate only to a known spoken choice and select it with Enter.
+      const spoken={taxi:/^Straight on, GPS way$/i,deadsignal:/^Launch: Full campaign, Standard\. Begin the expedition\.$/i,pipes:/^Row 1$/i};
+      let selected=false;
+      if(spoken[game.id]){
+       for(let n=0;n<18;n++){
+        const before=await child.evaluate(()=>window.__auditSpeech.length);
+        await child.locator('body').press('Space',{timeout:3000});
+        await page.waitForTimeout(250);
+        const fresh=await child.evaluate(n=>window.__auditSpeech.slice(n).at(-1)?.text||'',before);
+        if(spoken[game.id].test(fresh)){
+         await child.locator('body').press('Enter',{timeout:3000});
+         gameplay.actions.push('Scanner: '+fresh);
+         selected=true;
+         await page.waitForTimeout(900);
+         for(let k=0;k<12;k++){await child.locator('body').press('Space',{timeout:3000});await page.waitForTimeout(180)}
+         break;
+        }
+       }
+      }
+      if(!selected)gameplay.nextBlocker='No matching second-stage control or fresh scanner announcement';
+     }
      gameplay.observed=await child.evaluate(()=>window.__auditSpeech||[]);
     }else {gameplay.blocker='No matching visible start button';gameplay.visibleButtons=await child.getByRole('button').filter({visible:true}).allTextContents();}
    }catch(e){gameplay.blocker=String(e)}
