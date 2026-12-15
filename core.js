@@ -189,7 +189,7 @@ export function createSpeechController({engine,Utterance,setTimer=setTimeout,cle
   try{
    utterance=new Utterance(String(text));
    utterance.rate=prefs.rate;utterance.pitch=prefs.pitch;utterance.volume=prefs.volume;
-   const voice=voices().find(v=>v.name===prefs.voiceName);
+   const voice=resolveVoice(voices(),prefs);
    if(voice)utterance.voice=voice;
    const rate=Math.max(.5,Number(prefs.rate)||1);
    const duration=Math.min(90000,Math.max(6000,3000+Math.ceil(String(text).length/(10*rate)*1000)));
@@ -255,4 +255,35 @@ export function createNarrator(speech){
   next('ended');
  }
  return {read,cancel,get busy(){return current!==null}};
+}
+
+
+// Match the Narbe English voice list and zero-based index convention.
+// A saved name is authoritative: a missing voice is a temporary playback
+// fallback, not a reason to overwrite the player's selection.
+export function compatibleVoices(available){
+ const list=Array.from(available??[]).filter(v=>v&&typeof v.name==='string');
+ const english=list.filter(v=>v.lang?.startsWith('en-')||v.lang==='en'||/english/i.test(v.name));
+ if(english.length)return english;
+ const otherEnglish=list.filter(v=>v.lang?.startsWith('en'));
+ return otherEnglish.length?otherEnglish:list.slice(0,1);
+}
+export function resolveVoice(available,prefs){
+ const list=compatibleVoices(available);
+ // Preserve an explicitly selected legacy voice if it is still installed.
+ const exact=Array.from(available??[]).find(v=>v.name===prefs.voiceName);
+ return exact??(prefs.voiceName?list[0]:list[prefs.voiceIndex]??list[0])??null;
+}
+export function nextVoicePreference(available,prefs){
+ const list=compatibleVoices(available);
+ if(!list.length)return null;
+ const index=list.findIndex(v=>v.name===prefs.voiceName);
+ const next=index<0?0:(index+1)%list.length;
+ return {voiceName:list[next].name,voiceIndex:next};
+}
+export function voiceSelectionLabel(available,prefs){
+ const voice=resolveVoice(available,prefs);
+ if(prefs.voiceName&&!Array.from(available??[]).some(v=>v.name===prefs.voiceName))
+  return prefs.voiceName+' (unavailable)';
+ return voice?.name??'System default';
 }
