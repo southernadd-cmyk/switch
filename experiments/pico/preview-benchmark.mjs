@@ -26,7 +26,7 @@ try{
  await click('#menu button','Accessibility settings');
  await click('#settings button','Advanced accessibility');
  await click('#advanced-controls button','Speech options');
- await click('#advanced-controls button','Enhanced voices');
+ await page.locator('#advanced-controls button[data-speech="Enhanced voices"]').click();
  assert.equal(requests.length,0,'No neural download before opt-in');
  await click('#advanced-controls button','Enhanced voice: Eleanor');
  assert.match(await page.locator('#advanced-controls').innerText(),/Enhanced voice: Edith/);
