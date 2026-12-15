@@ -18,6 +18,10 @@ for match in re.finditer(r"\b(?:button\(\w+,|say(?:Label)?\(|add\(|nav\(\s*['\"]
     label=match.group(2)
     if label and re.fullmatch(r"[A-Za-z][A-Za-z ,.!?:-]*",label) and len(label)<120:
         phrases.append(label)
+# Use the exact JavaScript narration path for every bundled game and save policy.
+import subprocess
+description_chunks=json.loads(subprocess.check_output(["node","scripts/game-description-speech.mjs"],text=True))
+phrases.extend(description_chunks)
 phrases=list(dict.fromkeys(phrases))
 words=set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand point minus and percent pounds seconds minutes north south east west merlin eleanor edith otis frank".split())
 import re
