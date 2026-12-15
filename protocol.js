@@ -4,7 +4,7 @@ export function scanState(p){return {autoScan:p.autoScan,scanInterval:p.scanInte
 export function voiceState(p){return {ttsEnabled:p.ttsEnabled,voiceIndex:p.voiceIndex,voiceName:p.voiceName,rate:p.rate,pitch:p.pitch,volume:p.volume}}
 export function messages(p){return [{type:SCAN+'-changed',settings:scanState(p)},{type:VOICE+'-changed',settings:voiceState(p)}]}
 export function handleMessage(event,frame,origin,p,activeGame){
- if(!frame||!trusted(event,frame,origin)||!event.data||typeof event.data!=='object')return null;
+ if(!frame||!trusted(event,frame,origin)||!event.data||typeof event.data!=='object'||Array.isArray(event.data))return null;
  const {type,action,settings}=event.data;
  if(type==='hub-achievement-progress'){
   const {eventId,occurrenceId}=event.data;
@@ -27,5 +27,21 @@ export function handleMessage(event,frame,origin,p,activeGame){
  if(!keys)return null;
  const patch={};for(const key of keys)if(Object.hasOwn(settings,key))patch[key]=settings[key];
  if(type===SCAN+'-changed'){if(!Object.hasOwn(patch,'scanInterval')&&[0,1,2,3,4].includes(patch.scanSpeedIndex))patch.scanInterval=[1000,2000,3000,4000,5000][patch.scanSpeedIndex];if(!Object.hasOwn(patch,'inputSensitivity')&&[0,1,2,3].includes(patch.inputSensitivityIndex))patch.inputSensitivity=[50,100,200,300][patch.inputSensitivityIndex]}
- return {prefs:preferences({...p,...patch})};
+ // Reject malformed values individually rather than letting normalization reset
+ // the player's existing access preferences to defaults.
+ const valid={};
+ for(const key of Object.keys(scanState(p)).concat(Object.keys(voiceState(p)))){
+  if(!Object.hasOwn(patch,key)||!Object.hasOwn(p,key))continue;
+  const value=patch[key];
+  // Normalize with the enhanced-speech constraint disabled for validation only.
+  // The final merge below still enforces speech-safe scanning.
+  const normalized=preferences({...p,enhancedSpeech:false,[key]:value});
+  if(Object.is(normalized[key],value)&&(
+   typeof value===typeof p[key]||key==='voiceName'&&(value===null||typeof value==='string')
+  ))valid[key]=value;
+ }
+ if(!Object.keys(valid).length)return null;
+ const next=preferences({...p,...valid});
+ if(Object.keys(next).every(key=>Object.is(next[key],p[key])))return null;
+ return {prefs:next};
 }
