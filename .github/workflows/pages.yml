@@ -114,18 +114,35 @@ jobs:
             convert "$f" -quality 86 "${f%.png}.webp"
             rm "$f"
           done
+      - name: Resolve game vocabulary source revisions
+        id: game_sources
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, subprocess
+          revisions = {}
+          for name in ("wrestler", "taxi", "deadsignal", "pipes", "merlin"):
+              sha = subprocess.check_output(["git", "ls-remote", "https://github.com/southernadd-cmyk/" + name + ".git", "HEAD"], text=True, timeout=60).split()[0]
+              revisions[name] = sha
+          value = json.dumps(revisions, sort_keys=True, separators=(",", ":"))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              print("revisions=" + value, file=out)
+              print("digest=" + hashlib.sha256(value.encode()).hexdigest(), file=out)
+          print(value)
+          PY
       - name: Restore optional neural voice assets
         id: pico
         uses: actions/cache/restore@v4
         with:
           path: site/pico
-          key: pico-preview-v2-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/source_vocabulary.py', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
+          key: pico-preview-v3-${{ steps.game_sources.outputs.digest }}-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/source_vocabulary.py', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
       - uses: actions/setup-python@v5
         if: steps.pico.outputs.cache-hit != 'true'
         with:
           python-version: '3.11'
       - name: Build optional neural voice assets
         if: steps.pico.outputs.cache-hit != 'true'
+        env:
+          PICO_GAME_REVISIONS: ${{ steps.game_sources.outputs.revisions }}
         run: |
           pip install 'kittenml==0.9.9' 'onnxruntime>=1.20,<2' soundfile
           bash scripts/build-pico-preview.sh site/pico
