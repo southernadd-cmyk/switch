@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -144,11 +144,10 @@ function exit(){
 }
 back.addEventListener('click',exit);
 function showGameInfo(g){
- const info=gameInformation(g);
  document.querySelector('#info-title').textContent=g.title;
  const image=document.querySelector('#info-image');image.hidden=false;image.onerror=()=>{if(g.image&&image.src!==g.image)image.src=g.image;else image.hidden=true};image.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;
  infoContent.replaceChildren();
- for(const [label,value] of [['About',info.overview],['Challenge',info.challenge],['Session',info.session],['Controls',info.controls],['Difficulty',info.difficulty]]){
+ for(const [label,value] of gameDescriptionFields(g)){
   const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));infoContent.append(p);
  }
  const saveNote=g.profileSaves===1?'Game progress is saved separately for this player.':'Game saves are shared on this browser.';
