@@ -60,8 +60,25 @@ try{
    assert.equal(await child.evaluate(()=>window.parent.NarbeScanManager.getSettings().autoScan),false);
    // Exercise the actual game scanner, without enabling audible native speech.
    await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true);
-   for(let n=0;n<12;n++){await child.locator('body').press('Space');await page.waitForTimeout(160)}
+   if(game.id==='deadsignal'){
+    // Dead Signal suppresses speech upstream when muted. Enable its speech
+    // preference but intercept the native output, preserving ticket completion.
+    await child.evaluate(()=>{
+     const platform=window.NarbePlatform?.speech;
+     if(!platform)throw Error('Missing speech platform');
+     platform.speak=()=>({started:Promise.resolve(true),finished:Promise.resolve({reason:'end',started:true}),cancel(){}});
+    });
+    await page.evaluate(()=>window.NarbeVoiceManager.updateSettings({ttsEnabled:true}));
+    await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===true);
+    await child.waitForFunction(()=>document.querySelector('[data-scan]:not([hidden])'));
+    for(let n=0;n<12;n++){await child.locator('body').press('Space');await page.waitForTimeout(180)}
+    await page.evaluate(()=>window.NarbeVoiceManager.updateSettings({ttsEnabled:false}));
+    await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===false);
+   }else{
+    for(let n=0;n<12;n++){await child.locator('body').press('Space');await page.waitForTimeout(160)}
+   }
    const observed=await child.evaluate(()=>window.__auditSpeech||[]);
+   if(game.id==='deadsignal')assert.ok(observed.length>0,'Dead Signal speech sampling captured no requests');
    const results=observed.map(request=>{
     const o=request.options;
     const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
