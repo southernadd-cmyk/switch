@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: mkdir -p site && cp index.html style.css app.js core.js catalogue.js protocol.js favicon.svg site/
+      - run: mkdir -p site && cp index.html style.css app.js core.js catalogue.js protocol.js offline-worker.js favicon.svg site/
       - name: Restore independent game previews
         uses: actions/cache/restore@v4
         with:
@@ -132,6 +132,7 @@ jobs:
       - run: node scripts/audit-accessibility.mjs
       - run: node scripts/audit-hub.mjs
       - run: node scripts/audit-mobile-access.mjs
+      - run: node scripts/audit-offline.mjs
       - name: Verify live games inside built hub
         run: node scripts/audit-integration.mjs
       - uses: actions/upload-artifact@v4
