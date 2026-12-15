@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameInformation,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,spokenScanLabel,gameScanLabel} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -49,7 +49,7 @@ function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMo
 function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;say(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parked=true;status.textContent='Scanning parked. Enter to resume.'}else schedule()}}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
-function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=label;b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
+function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=spokenScanLabel(label);b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
 function persist(){
  const root=document.documentElement;root.dataset.contrast=prefs.highContrast?'high':'normal';root.dataset.largeText=String(prefs.largeText);root.dataset.motion=prefs.reducedMotion?'reduced':'normal';root.dataset.highlight=prefs.highlight;
@@ -102,7 +102,7 @@ function showGameInfo(g){
  const note=document.createElement('p');note.textContent=saveNote;infoContent.append(note);
  const spoken=[g.title,info.overview,info.challenge,info.session,info.controls,info.difficulty,saveNote].join('. ');
  infoControls.replaceChildren();
- button(infoControls,'Play '+g.title,()=>launch(g),'Launch game');
+ button(infoControls,'Play '+g.title,()=>launch(g),'Launch game').dataset.speech=gameScanLabel(g,{action:'Play'});
  button(infoControls,'Read information',()=>{stop();say(spoken,schedule)},'Repeat spoken description');
  button(infoControls,'Back to games',()=>show(menu));
  show(infoPanel);stop();say(spoken,schedule);
@@ -189,7 +189,7 @@ function renderGameAwards(){
   achievementSummary.textContent='Choose a game to view its achievements.';
   for(const g of entries.slice(gameListPage*3,gameListPage*3+3)){
    const count=g.achievements.filter(a=>gameAwards[profiles.selected].includes(g.id+':'+a.id)).length;
-   button(achievementControls,g.title,()=>{achievementGame=g.id;achievementPage=0;renderAchievements();reset()},count+' of '+g.achievements.length+' earned');
+   button(achievementControls,g.title,()=>{achievementGame=g.id;achievementPage=0;renderAchievements();reset()},count+' of '+g.achievements.length+' earned').dataset.speech=gameScanLabel(g);
   }
   if(entries.length>3)button(achievementControls,'More games',()=>{gameListPage=(gameListPage+1)%Math.ceil(entries.length/3);renderAchievements();reset()});
   button(achievementControls,'Back to personal milestones',back);
@@ -214,7 +214,7 @@ function renderRecent(){
  recentControls.replaceChildren();
  const entries=history[profiles.selected].map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)).filter(Boolean);
  recentNote.textContent=entries.length?'Launch a recently played game. Saved progress, if any, is managed by the game.':'No recently launched games for this player.';
- entries.forEach((g,i)=>button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g),i===0?'Most recently launched':'Launch game again'));
+ entries.forEach((g,i)=>{button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g),i===0?'Most recently launched':'Launch game again').dataset.speech=gameScanLabel(g,{action:'Play again'});});
  button(recentControls,'Back to games',()=>show(menu));
 }
 function renderCatalogue(list){
@@ -234,7 +234,7 @@ function renderCatalogue(list){
   hero.style.setProperty('--feature-image','url("'+new URL('previews/'+feature.id+'.webp',document.baseURI).href+'")');
   hero.append(el('h2','comic-heading','Featured game'));
   const copy=el('div','feature-copy');copy.append(el('span','feature-title',feature.title),el('p','feature-description',feature.id==='taxi'?'Pick up passengers and explore the city at your own pace.':feature.description));hero.append(copy);
-  const play=button(hero,'Play '+feature.title,()=>launch(feature));play.dataset.speech='Play '+feature.title;play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
+  const play=button(hero,'Play '+feature.title,()=>launch(feature));play.dataset.speech=gameScanLabel(feature,{action:'Play'});play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
  }else hero.append(el('p','feature-title','Choose your next adventure'));
 
  const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
@@ -242,7 +242,7 @@ function renderCatalogue(list){
  const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
  for(const g of page.entries){
   const b=button(cards,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
-  b.classList.add('comic-game');b.dataset.game=g.id;
+  b.classList.add('comic-game');b.dataset.game=g.id;b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable});
   // Keep the full description available to speech and the status line, not crammed into the tile.
   b.querySelector('small')?.remove();
   if(!g.unavailable){
@@ -308,7 +308,7 @@ function openGuide(guide,page){
 }
 function openSupportPlayers(){
  supportView('Player summaries','Read-only summaries on this browser. Player slots are not private accounts.');
- profiles.slots.forEach((slot,index)=>{if(slot)button(supportControls,'Player '+(index+1),()=>openSupportSummary(index),index===profiles.selected?'Active player':'Saved player')});
+ profiles.slots.forEach((slot,index)=>{if(slot)button(supportControls,'Player '+(index+1),()=>openSupportSummary(index),index===profiles.selected?'Active player':'Saved player').dataset.speech='Player '+(index+1)+(index===profiles.selected?', active':'')});
  button(supportControls,'Back to teachers and carers',openSupport);
  show(supportPanel);
 }
@@ -327,7 +327,7 @@ function openSupportSummary(index,page=0){
 function openProfileAdmin(){
  supportView('Manage profiles','Choose a player to clear their local hub profile. Other players and shared standalone game saves will not be affected.');
  profiles.slots.forEach((slot,i)=>{
-  if(slot)button(supportControls,'Player '+(i+1),()=>confirmProfileClear(i),i===profiles.selected?'Active player':'Saved profile');
+  if(slot)button(supportControls,'Player '+(i+1),()=>confirmProfileClear(i),i===profiles.selected?'Active player':'Saved profile').dataset.speech='Manage player '+(i+1)+(i===profiles.selected?', active':'');
  });
  button(supportControls,'Back to teachers and carers',openSupport);
  show(supportPanel);
