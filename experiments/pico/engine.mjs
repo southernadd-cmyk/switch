@@ -31,9 +31,9 @@ export function createEngine({load,play,stop,fallback}){
  }
  return {ready,speak,cancel};
 }
-export async function loadPico(base=new URL('./',import.meta.url)){
+export async function loadPico(base=new URL('./',import.meta.url),{cache}={}){
  const url=n=>new URL(n,base).href;
- const fetchAsset=async n=>{const r=await fetch(url(n));if(!r.ok)throw Error('Asset unavailable: '+n);return r};
+ const fetchAsset=async n=>{const r=await cache?.match(url(n))||await fetch(url(n));if(!r.ok)throw Error('Asset unavailable: '+n);return r};
  const ort=await import(url('ort.wasm.min.mjs'));
  ort.env.wasm.numThreads=1;ort.env.wasm.wasmPaths=base.href;
  const [model,lex,vocab,labels]=await Promise.all([fetchAsset('model.onnx').then(r=>r.arrayBuffer()),...['lexicon.json','vocab.json','labels.json'].map(n=>fetchAsset(n).then(r=>r.json()))]);
