@@ -6,6 +6,8 @@ python experiments/pico/build_frontend.py
 for asset in model.onnx lexicon.json vocab.json labels.json eleanor.bin edith.bin otis.bin frank.bin; do
   cp "pico-frontend/$asset" "$destination/"
 done
+# Content-derived version allows clients to refresh only changed tables.
+(cd "$destination" && sha256sum lexicon.json labels.json | sha256sum | cut -d' ' -f1) > "$destination/pronunciation-version.txt"
 for asset in engine.mjs frontend.mjs cache-worker.js preview.mjs; do
   cp "experiments/pico/$asset" "$destination/"
 done
