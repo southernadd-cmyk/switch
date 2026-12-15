@@ -158,3 +158,51 @@ export function profileSaveKeys(storage,id){
  for(let i=0;i<storage.length;i++){const key=storage.key(i);if(key?.startsWith(prefix))keys.push(key)}
  return keys;
 }
+
+
+// Hub-local speech lifecycle. Inject platform and clock for deterministic tests.
+// Cancellation deliberately does not call the obsolete request's continuation.
+export function createSpeechController({engine,Utterance,setTimer=setTimeout,clearTimer=clearTimeout}={}){
+ let current=null;
+ function nativeCancel(){try{engine?.cancel()}catch{}}
+ function voices(){try{return Array.from(engine?.getVoices()??[])}catch{return []}}
+ function cancel(){
+  if(current){const old=current;current=null;old.release()}
+  nativeCancel();
+ }
+ function speak(text,prefs,done=()=>{}){
+  cancel();
+  if(!prefs.ttsEnabled||!String(text??'').trim()){done('disabled');return}
+  if(!engine||typeof Utterance!=='function'){done('unavailable');return}
+  let utterance,startTimer,endTimer,settled=false;
+  const request={release(){
+   settled=true;clearTimer(startTimer);clearTimer(endTimer);
+   if(utterance){utterance.onstart=null;utterance.onend=null;utterance.onerror=null}
+  }};
+  current=request;
+  function finish(reason,stopNative=false){
+   if(settled||current!==request)return;
+   current=null;request.release();
+   if(stopNative)nativeCancel();
+   done(reason);
+  }
+  try{
+   utterance=new Utterance(String(text));
+   utterance.rate=prefs.rate;utterance.pitch=prefs.pitch;utterance.volume=prefs.volume;
+   const voice=voices().find(v=>v.name===prefs.voiceName);
+   if(voice)utterance.voice=voice;
+   const rate=Math.max(.5,Number(prefs.rate)||1);
+   const duration=Math.min(90000,Math.max(6000,3000+Math.ceil(String(text).length/(10*rate)*1000)));
+   function started(){if(current===request&&!settled){clearTimer(startTimer)}}
+   utterance.onstart=started;
+   utterance.onend=()=>finish('ended');
+   utterance.onerror=()=>finish('error',true);
+   // Missing onstart must not freeze a scan. Some engines expose speaking
+   // without an onstart event; in that case retain the completion watchdog.
+   startTimer=setTimer(()=>{if(current!==request)return;try{if(engine.speaking)return}catch{}finish('failed-to-start',true)},4000);
+   endTimer=setTimer(()=>finish('timeout',true),duration);
+   engine.speak(utterance);
+  }catch{finish('error',true)}
+ }
+ return {speak,cancel,voices,get busy(){return current!==null}};
+}
