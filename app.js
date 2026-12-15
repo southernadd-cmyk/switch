@@ -364,9 +364,25 @@ function renderCatalogue(list){
 
 renderCatalogue([]);
 if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('offline-worker.js',document.baseURI)).catch(()=>{});
-window.addEventListener('offline',()=>{if(!active){status.textContent='Offline — hub settings available; games require internet.';sayLabel(status.textContent,schedule)}});
-window.addEventListener('online',()=>{if(!active&&panel===menu){reset();if(!navigator.onLine)status.textContent='Offline — hub settings available; games require internet.'}});
-fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]).then(index=>loadCatalogue(location.origin,fetch,extendRegistry(index))).then(list=>{catalogue=list;renderCatalogue(list);if(!active&&panel===menu)reset()});
+let catalogueEpoch=0;
+async function refreshCatalogue(){
+ const epoch=++catalogueEpoch;
+ let list;
+ if(!navigator.onLine)list=extendRegistry([]).map(g=>({...g,unavailable:true}));
+ else {
+  const extra=await fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  list=await loadCatalogue(location.origin,fetch,extendRegistry(extra));
+ }
+ if(epoch!==catalogueEpoch)return;
+ catalogue=list;
+ if(!active&&panel===menu){
+  renderCatalogue(list);reset();
+  if(!navigator.onLine)status.textContent='Offline — hub settings available; games require internet.';
+ }
+}
+window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){status.textContent='Offline — hub settings available; games require internet.';sayLabel(status.textContent,schedule)}});
+window.addEventListener('online',()=>{void refreshCatalogue()});
+void refreshCatalogue();
 frame.addEventListener('load',()=>{gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);
