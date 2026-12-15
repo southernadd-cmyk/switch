@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 const root=process.argv[2]||'site';
-const shell=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/AtkinsonHyperlegible-Regular.ttf','fonts/AtkinsonHyperlegible-Bold.ttf','fonts/Kablammo.ttf'];
+const shell=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/AtkinsonHyperlegible-Regular.woff2','fonts/AtkinsonHyperlegible-Bold.woff2','fonts/Kablammo.woff2'];
 const files=[...shell,...(await readdir(join(root,'previews'))).filter(n=>n.endsWith('.webp')).sort().map(n=>'previews/'+n)];
 const worker=join(root,'offline-worker.js'),source=await readFile(worker,'utf8');
 assert.ok(source.includes('__BUILD_ID__'),'Expected unversioned worker template');
