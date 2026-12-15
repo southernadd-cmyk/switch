@@ -1,10 +1,11 @@
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
-import { readFile,mkdir } from 'node:fs/promises';
+import { readFile,mkdir,writeFile } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
 import { games } from '../core.js';
 import { validate } from '../catalogue.js';
+import { tokenize } from '../experiments/pico/frontend.mjs';
 
 const origin='https://southernadd-cmyk.github.io', root=resolve('site');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
@@ -19,7 +20,8 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('hub-audit',{recursive:true});
-const failures=[];
+const failures=[],speechAudit=[];
+const assets=await Promise.all(['lexicon','vocab','labels'].map(n=>readFile('pico-frontend/'+n+'.json','utf8').then(JSON.parse))).catch(()=>null);
 try{
  for(const game of games){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
@@ -36,6 +38,15 @@ try{
    assert.equal(response.status(),200,game.id+' live manifest missing');
    const manifest=await response.json(), entry=validate(manifest,game,origin);
    assert.ok(entry,game.id+' not opted in');
+   await page.addInitScript(()=>{
+    if(window===window.top)return;
+    const events=[];window.__auditSpeech=events;
+    const wrap=()=>{const manager=window.NarbeVoiceManager;if(!manager||manager.__auditWrapped)return;
+     const original=manager.speak;if(typeof original!=='function')return;
+     try{manager.speak=function(text,options){if(typeof text==='string'&&text.trim())events.push({text,options:{force:!!options?.force,voice:!!options?.voice,completeUtterance:!!options?.completeUtterance,rate:options?.rate,pitch:options?.pitch,volume:options?.volume}});return original.apply(this,arguments)};manager.__auditWrapped=true}catch{}
+    };
+    setInterval(wrap,25);
+   });
    await page.addInitScript(()=>{if(window===window.top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,scanInterval:3000,inputSensitivity:100,spaceBrake:true}))});
    await page.goto(origin+'/switch/');
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
@@ -47,6 +58,19 @@ try{
    assert.ok(child,game.id+' frame failed to launch');
    await child.waitForFunction(()=>window.NarbeScanManager?.getSettings?.().scanInterval===3000&&window.NarbeVoiceManager?.getSettings?.().ttsEnabled===false,null,{timeout:20000});
    assert.equal(await child.evaluate(()=>window.parent.NarbeScanManager.getSettings().autoScan),false);
+   // Exercise the actual game scanner, without enabling audible native speech.
+   await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true);
+   for(let n=0;n<12;n++){await child.locator('body').press('Space');await page.waitForTimeout(160)}
+   const observed=await child.evaluate(()=>window.__auditSpeech||[]);
+   const results=observed.map(request=>{
+    const o=request.options;
+    const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
+    let coverage='not-tested',reason;
+    if(assets){try{tokenize(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
+    return {...request,bypass,coverage,reason};
+   });
+   speechAudit.push({game:game.id,observed:results});
+   console.log('Speech audit '+game.id+': '+JSON.stringify({requests:results.length,unsupported:results.filter(r=>r.coverage==='unsupported'),bypassed:results.filter(r=>r.bypass)}));
    await page.evaluate(()=>{window.NarbeScanManager.updateSettings({autoScan:true,scanSpeedIndex:4,parking:'chosen'});});
    await child.waitForFunction(()=>{const p=window.NarbeScanManager?.getSettings?.();return p?.autoScan===true&&p.scanInterval===5000&&p.parking==='chosen'},null,{timeout:20000});
    await child.evaluate(()=>window.NarbeVoiceManager.updateSettings({rate:1.2}));
@@ -158,4 +182,5 @@ try{
   finally{await page.unrouteAll({behavior:'wait'});await page.close()}
  }
 }finally{await browser.close();server.close()}
+await writeFile('hub-audit/game-speech-requests.json',JSON.stringify(speechAudit,null,2));
 assert.deepEqual(failures,[]);
