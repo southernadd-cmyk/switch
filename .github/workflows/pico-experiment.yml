@@ -38,6 +38,10 @@ jobs:
         run: |
           node --test experiments/pico/engine.test.mjs
           node experiments/pico/offline-benchmark.mjs
+      - name: Test built hub voice preview
+        run: |
+          bash scripts/build-pico-preview.sh site/pico
+          node experiments/pico/preview-benchmark.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -49,4 +53,5 @@ jobs:
             pico-benchmark/fixture.json
             pico-frontend/text-report.json
             pico-frontend/offline-report.json
+            pico-frontend/preview-report.json
           if-no-files-found: warn
