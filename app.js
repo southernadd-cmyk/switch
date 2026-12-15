@@ -33,9 +33,11 @@ const calibration=document.querySelector('#calibration'), calibrationControls=do
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
 const speech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance});
 function say(text,done=schedule){
+ clearTimeout(timer);timer=null;
  speech.speak(text,prefs,reason=>{
   if(!['ended','disabled'].includes(reason)){
-   status.textContent=[status.textContent,'Speech unavailable or interrupted. Use the displayed information.'].filter(Boolean).join(' — ');
+   const notice='Speech unavailable or interrupted. Use the displayed information.';
+   if(!status.textContent.includes(notice))status.textContent=[status.textContent,notice].filter(Boolean).join(' — ');
   }
   done(reason);
  });
