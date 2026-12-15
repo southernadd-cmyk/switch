@@ -78,7 +78,7 @@ function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarrati
 function schedule(){clearTimeout(timer);timer=null;if(autoMode()&&!active&&!braked&&!parked&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
-function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
+function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
 function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();status.textContent='Scanning parked. Enter to resume.';sayLabel('Scanning parked. Enter to resume.',()=>{})}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
@@ -382,7 +382,7 @@ async function refreshCatalogue(){
 }
 window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){status.textContent='Offline — hub settings available; games require internet.';sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
-void refreshCatalogue();
+queueMicrotask(()=>void refreshCatalogue());
 frame.addEventListener('load',()=>{gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);
