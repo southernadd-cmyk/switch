@@ -23,13 +23,23 @@ const browser=await chromium.launch(), results=[];
 const axeSource=require.resolve('axe-core/axe.min.js');
 async function inspect(page,screen,config){
  await page.evaluate(()=>document.fonts.ready);
- await page.addScriptTag({path:axeSource});
+ if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:axeSource});
  const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
  const layout=await page.evaluate(()=>{
   const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const controls=[...document.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(visible);
   const measurements=controls.map(e=>{const r=e.getBoundingClientRect();return {name:e.innerText||e.getAttribute('aria-label')||e.id,tag:e.tagName,width:r.width,height:r.height,x:r.x,y:r.y,right:r.right,bottom:r.bottom,small:r.width<24||r.height<24,clipped:r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5}});
-  const labels=controls.flatMap(e=>[...e.querySelectorAll('strong,small')].filter(visible).map(label=>{const b=e.getBoundingClientRect(),r=label.getBoundingClientRect();return {text:label.innerText,clipped:r.left<b.left-1||r.right>b.right+1||r.top<b.top-1||r.bottom>b.bottom+1||label.scrollHeight>label.clientHeight+1||label.scrollWidth>label.clientWidth+1}}));
+  // Font ink can extend past a line box without being clipped. Measure rendered
+  // text fragments against the actual clipping boundary, not scrollHeight on
+  // a non-scrolling label. Retain the box metrics for manual diagnosis.
+  const labels=controls.flatMap(e=>[...e.querySelectorAll('strong,small')].filter(visible).map(label=>{
+   const b=e.getBoundingClientRect(),r=label.getBoundingClientRect();
+   const range=document.createRange();range.selectNodeContents(label);
+   const fragments=[...range.getClientRects()].filter(rect=>rect.width>0&&rect.height>0);
+   const outside=rect=>rect.left<b.left+e.clientLeft-1||rect.right>b.left+e.clientLeft+e.clientWidth+1||rect.top<b.top+e.clientTop-1||rect.bottom>b.top+e.clientTop+e.clientHeight+1;
+   const clipped=outside(r)||fragments.some(outside);
+   return {text:label.innerText,clipped,box:{width:r.width,height:r.height},scroll:{width:label.scrollWidth,height:label.scrollHeight},fragments:fragments.map(rect=>({x:rect.x,y:rect.y,width:rect.width,height:rect.height}))};
+  }));
   const focus=[];
   for(const e of controls){e.focus({preventScroll:true});const r=e.getBoundingClientRect(),s=getComputedStyle(e);const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);focus.push({name:e.innerText||e.id,focused:document.activeElement===e,outline:s.outlineStyle,outlineWidth:s.outlineWidth,outlineColor:s.outlineColor,obscured:!hit||!e.contains(hit)})}
   document.activeElement?.blur();
@@ -83,4 +93,6 @@ try{
 const navigationFailures=results.filter(r=>r.screen==='navigation');
 assert.equal(navigationFailures.length,0,'Audit navigation failures; see accessibility-report.json');
 assert.ok(results.length>=configurations.length*11,'Incomplete audit coverage');
-console.log('Measured',results.length,'screen/configuration combinations;',results.filter(r=>r.issues.length).length,'with findings. Baseline report; remediation tracked separately.');
+console.log('Measured',results.length,'screen/configuration combinations;',results.filter(r=>r.issues.length).length,'with findings.');
+const issues=results.flatMap(r=>r.issues.map(issue=>r.config.name+'/'+r.screen+': '+issue));
+assert.deepEqual(issues,[],'Accessibility regression findings; inspect the JSON report and screenshots');
