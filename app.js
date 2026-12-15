@@ -193,7 +193,12 @@ function renderAdvanced(){
  }else if(advancedPage==='enhanced'){
   cycle('enhancedVoice',['eleanor','edith','otis','frank'],'Enhanced voice',v=>v[0].toUpperCase()+v.slice(1));
   button(advancedControls,'Enhanced hub speech: '+(prefs.enhancedSpeech?'On':'Off'),()=>{if(prefs.enhancedSpeech){prefs={...prefs,enhancedSpeech:false};save();return}if(!enhancedPreview?.previewReady()){status.textContent='Download voices first.';return}stop();const id=++previewEpoch;previewBusy=true;enhancedPreview.unlockAudio().then(()=>{if(id!==previewEpoch)return;prefs={...prefs,enhancedSpeech:true};save();status.textContent='Enhanced hub speech enabled.'},()=>{if(id!==previewEpoch)return;previewBusy=false;schedule();status.textContent='Audio unavailable. Device speech remains active.'})},'Uses device speech if enhanced audio is unavailable. Pitch other than 1 uses device speech.');
-  button(advancedControls,enhancedPreview?.previewReady()?'Voices ready — check again':'Download enhanced voices',downloadEnhanced,'Optional download (up to 17 MB uncompressed). Enable enhanced hub speech separately.');
+  if(enhancedPreview?.previewReady()){
+   // A completed download is information, not another selectable scan stop.
+   const note=document.createElement('p');note.textContent='Enhanced voices downloaded and ready to use.';
+   note.setAttribute('role','status');note.className='enhanced-download-status';
+   advancedControls.append(note);
+  }else button(advancedControls,'Download enhanced voices',downloadEnhanced,'Optional download (up to 17 MB uncompressed).');
   button(advancedControls,'Preview selected voice',testEnhanced,enhancedPreview?.previewReady()?'Play sample':'Download voices first');
   nav('speech','Speech options');
  }else{
