@@ -5,7 +5,7 @@ import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
 import { games } from '../core.js';
 import { validate } from '../catalogue.js';
-import { tokenize } from '../experiments/pico/frontend.mjs';
+import { narrationTokens } from '../experiments/pico/frontend.mjs';
 
 const origin='https://southernadd-cmyk.github.io', root=resolve('site');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
@@ -40,7 +40,7 @@ try{
    assert.ok(entry,game.id+' not opted in');
    await page.addInitScript(()=>{
     if(window===window.top)return;
-    const events=[];window.__auditSpeech=events;
+    const events=[];window.__auditSpeech=events;window.__auditOutput=[];
     const wrap=()=>{const manager=window.NarbeVoiceManager;if(!manager||manager.__auditWrapped)return;
      const original=manager.speak;if(typeof original!=='function')return;
      try{manager.speak=function(text,options){if(typeof text==='string'&&text.trim())events.push({text,options:{force:!!options?.force,voice:!!options?.voice,completeUtterance:!!options?.completeUtterance,rate:options?.rate,pitch:options?.pitch,volume:options?.volume}});return original.apply(this,arguments)};manager.__auditWrapped=true}catch{}
@@ -83,7 +83,7 @@ try{
     const o=request.options;
     const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
     let coverage='not-tested',reason;
-    if(assets){try{tokenize(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
+    if(assets){try{narrationTokens(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
     return {...request,bypass,coverage,reason};
    });
    speechAudit.push({game:game.id,observed:results});
@@ -191,8 +191,8 @@ try{
     await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true,null,{timeout:10000});
     await child.evaluate(()=>{
      const platform=window.NarbePlatform?.speech;
-     if(platform)platform.speak=()=>({started:Promise.resolve(true),finished:Promise.resolve({reason:'end',started:true}),cancel(){}});
-     window.__auditSpeech.length=0;
+     if(platform)platform.speak=(text,options)=>{window.__auditOutput.push({text:String(text),route:'device-platform',rate:options?.rate,pitch:options?.pitch,volume:options?.volume});return {started:Promise.resolve(true),finished:Promise.resolve({reason:'end',started:true}),cancel(){}}};
+     window.__auditSpeech.length=0;window.__auditOutput.length=0;
     });
     await page.evaluate(()=>{window.NarbeScanManager.updateSettings({autoScan:false,parking:'off'});window.NarbeVoiceManager.updateSettings({ttsEnabled:true,rate:1,pitch:1,volume:0})});
     await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===true);
@@ -292,9 +292,17 @@ try{
     const o=request.options;
     const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
     let coverage='not-tested',reason;
-    if(assets){try{tokenize(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
+    if(assets){try{narrationTokens(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
     return {...request,bypass,coverage,reason};
    });
+   gameplay.output=await child.evaluate(()=>window.__auditOutput||[]).catch(()=>[]);
+   gameplay.output=gameplay.output.map(request=>{
+    let coverage='not-tested',reason,chunks;
+    if(assets){try{chunks=narrationTokens(request.text,...assets).length;coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
+    return {...request,coverage,reason,chunks};
+   });
+   gameplay.summary={actions:gameplay.actions.length,requests:gameplay.observed.length,deviceOutput:gameplay.output.length,unsupported:gameplay.observed.filter(r=>r.coverage==='unsupported').length,bypassed:gameplay.observed.filter(r=>r.bypass).length,outputUnsupported:gameplay.output.filter(r=>r.coverage==='unsupported').length};
+   console.log('Runtime speech summary '+game.id+': '+JSON.stringify(gameplay.summary));
    speechAudit.push(gameplay);
    console.log('Gameplay speech audit '+game.id+': '+JSON.stringify(gameplay));
    // Restore the second profile's exact preferences before persistence checks.
