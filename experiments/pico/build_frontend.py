@@ -39,7 +39,8 @@ words.update(w for w,_ in sorted(counts.items(),key=lambda item:(-item[1],item[0
 from source_vocabulary import collect
 words.update(collect())
 # Explicit accent aliases retain the pronunciation supplied by upstream G2P.
-accent_aliases={'brontë':'bronte','tomás':'tomas'}
+accent_aliases={'brontë':'bronte','tomás':'tomas','tía':'tia',"tía's":"tia's"}
+words.update(["talking's",'twenty','two','fourteen'])
 words.update(accent_aliases.values())
 # Representative dynamic game labels, not a claim of full game coverage.
 heldout=["Recruit a wrestler.","Return to the main menu.","Water enters row 3, column 1.","Turn right in 25 metres.","Your shields are low.","Raise the dead.","You have 100 pounds.","Scan speed is 12 seconds.","Select player two."]

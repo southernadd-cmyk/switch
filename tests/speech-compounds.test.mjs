@@ -53,3 +53,12 @@ test('long supported narration splits into bounded chunks without dropping words
  assert.throws(()=>narrationTokens(sentence+' unknown',dictionary,v),/Unknown word/);
  assert.deepEqual(narrationTokens('well known.',dictionary,v),[tokenize('well known.',dictionary,v)]);
 });
+
+test('observed Office dialogue preserves accented terms and explicit train departure',()=>{
+ const dictionary={...lex,"talking's":"w","tía":"n","tía's":"k",make:"d",the:"a",twenty:"w",two:"k",fourteen:"n"};
+ assert.deepEqual(tokenize("tía’s",dictionary,vocab),[0,4,10,0]);
+ assert.deepEqual(tokenize("tía",dictionary,vocab),[0,2,10,0]);
+ assert.deepEqual(tokenize("Talking's",dictionary,vocab),[0,3,10,0]);
+ assert.deepEqual(tokenize("make the 22:14",dictionary,vocab),tokenize("make the twenty two fourteen",dictionary,vocab));
+ assert.throws(()=>tokenize("22:14",dictionary,vocab),/Unsupported numeric format/);
+});
