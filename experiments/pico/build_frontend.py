@@ -38,13 +38,6 @@ for path in [pathlib.Path(n) for n in ("app.js","core.js","protocol.js","catalog
 words.update(w for w,_ in sorted(counts.items(),key=lambda item:(-item[1],item[0]))[:3000])
 from source_vocabulary import collect
 words.update(collect())
-# Dynamic possessives are pronounced by the upstream G2P, not guessed from
-# spelling. Limit expansion to actual Office roster / identity words.
-office_names_path=pathlib.Path('hub-audit/office-name-words.json')
-if office_names_path.exists():
-    office_names=json.loads(office_names_path.read_text(encoding='utf-8'))
-    words.update(office_names)
-    words.update(w+"'s" for w in office_names)
 # Explicit accent aliases retain the pronunciation supplied by upstream G2P.
 accent_aliases={'brontë':'bronte','tomás':'tomas'}
 words.update(accent_aliases.values())
