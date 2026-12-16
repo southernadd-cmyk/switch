@@ -40,7 +40,24 @@ export function inventory(input){
    }
    return null;
   }
+  // Inventory authored pools with their declaration/property names, rather
+  // than treating arbitrary code strings as verified dialogue.
+  function pool(n,key,depth=0){
+   if(depth>8)return;
+   if(ts.isArrayLiteralExpression(n)){
+    const values=n.elements.flatMap(e=>ts.isStringLiteralLike(e)?[e.text]:[]);
+    if(values.length)add('value-pool',n,key,{values:[...new Set(values)]});
+    for(const e of n.elements)if(ts.isObjectLiteralExpression(e)||ts.isArrayLiteralExpression(e))pool(e,key,depth+1);
+   }else if(ts.isObjectLiteralExpression(n)){
+    for(const p of n.properties)if(ts.isPropertyAssignment(p)){
+     const field=p.name.getText(source).replace(/^['"]|['"]$/g,'');
+     if(ts.isStringLiteralLike(p.initializer))add('data-field',p,p.initializer.text,{field,key});
+     else pool(p.initializer,key+'.'+field,depth+1);
+    }
+   }
+  }
   function visit(n){
+   if(ts.isVariableDeclaration(n)&&n.initializer&&ts.isIdentifier(n.name))pool(n.initializer,n.name.text);
    if(ts.isCallExpression(n)||ts.isNewExpression(n)){
     const callee=n.expression.getText(source),name=callee.split('.').at(-1);
     if(speechName.test(name)||speechName.test(callee)||name==='SpeechSynthesisUtterance'){
