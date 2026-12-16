@@ -12,6 +12,20 @@ SKIP = {"node_modules", "vendor", "dist", "build", "assets", "tests", "test", "d
 EXT = {".js", ".mjs", ".ts", ".tsx", ".jsx", ".json", ".html"}
 WORDS = re.compile(r"\b[A-Za-z]{1,30}(?:['’][A-Za-z]{1,30})*\b")
 
+# The Office's actual identity generator uses three bounded literal arrays.
+# Keep their rare names regardless of the frequency cutoff. Never execute source.
+def office_identity_values(source):
+    values = []
+    for name in ("BRITISH_PEOPLE", "BRITISH_HISTORIC_GROUPS", "BRITISH_HOMAGE_STABLES"):
+        match = re.search(r"const\s+" + name + r"\s*=\s*Object\.freeze\(\[(.*?)\]\)", source, re.S)
+        if not match:
+            raise RuntimeError("Missing Office identity pool: " + name)
+        pool = re.findall(r"'([^'\n]+)'", match.group(1))
+        if not pool:
+            raise RuntimeError("Empty Office identity pool: " + name)
+        values.extend(pool)
+    return values
+
 def collect():
     result = set()
     inventory = []
@@ -75,6 +89,14 @@ def collect():
             if not files or not counts:
                 raise RuntimeError("No source vocabulary: " + name)
             selected = {w for w, _ in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:12000]}
+            if name == "wrestler":
+                identities = office_identity_values((root / "assets/js/career.js").read_text(encoding="utf-8"))
+                identity_words = {w.lower().replace('’', "'") for value in identities for w in WORDS.findall(value)}
+                selected.update(identity_words)
+                print(f"Office identity vocabulary: {len(identities)} values, {len(identity_words)} words", flush=True)
+                if audit:
+                    pathlib.Path('hub-audit').mkdir(exist_ok=True)
+                    pathlib.Path('hub-audit/office-identity-values.json').write_text(json.dumps(identities, ensure_ascii=False), encoding='utf-8')
             result.update(selected)
             print(f"Game vocabulary {name} {sha}: {files} files, {len(selected)}/{len(counts)} candidate words", flush=True)
             if audit:
