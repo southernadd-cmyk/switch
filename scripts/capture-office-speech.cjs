@@ -17,6 +17,18 @@ for(const w of roster){
  for(const k of ['name','short','finisher','bio'])add('roster-'+k,w[k],{id:w.id});
 }
 for(const [key,list] of Object.entries(G.IDENTITY_ARCHIVE))for(const text of list)add('identity-'+key,text);
+// Read the deployed payloads, not just the legacy authoring banks.
+const bankDir=path.resolve(process.argv[2],'assets/promo-banks');
+for(const file of fs.readdirSync(bankDir).filter(x=>x.endsWith('.json')).sort()){
+ const bank=JSON.parse(fs.readFileSync(path.join(bankDir,file),'utf8'));
+ assert.equal(bank.v,1);assert.ok(Array.isArray(bank.rows));
+ for(const row of bank.rows){assert.equal(typeof row[5],'string');add('promo-bank',row[5],{owner:bank.owner,id:row[0],file});}
+}
+for(const [owner,pack] of Object.entries(D.VOICE_PACKS||{})){
+ for(const [topic,lines] of Object.entries(pack.room||{}))for(const line of lines)add('backstage-room',line,{owner,topic});
+ for(const [topic,line] of Object.entries(pack.promo||{}))add('backstage-promo',line,{owner,topic});
+}
+assert.ok(rows.some(x=>x.category==='promo-bank')&&rows.some(x=>x.category==='backstage-room'),'Missing Office dialogue data');
 const finishes=['win_clean','win_dirty','lose_clean','lose_protected'];
 const moves=new Set(),tagEvents=new Set();
 const singlesCount=Math.max(160,roster.length);
