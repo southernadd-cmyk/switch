@@ -3,6 +3,14 @@ import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
+// Every save goes through here so a full or blocked browser store is visible
+// to the player or their supporter until saving works again.
+const saveWarning=document.querySelector('#save-warning'),unsaved=new Set();
+function store(key,value){
+ try{localStorage.setItem(key,JSON.stringify(value));unsaved.delete(key)}catch{unsaved.add(key)}
+ saveWarning.hidden=!unsaved.size;
+ return !unsaved.has(key);
+}
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
 let profiles=profileState(null,prefs);
 try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v1')),prefs)}catch{}
@@ -92,7 +100,7 @@ function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFo
 // Redrawing a panel removes the focused button. Keyboard and screen-reader users
 // continue from its replacement, or from the panel when there is no equivalent.
 let lastFocus=null;
-const focusKey=b=>b.dataset.focusKey||b.dataset.speech.split(/[:.]/)[0];
+const focusKey=b=>b.dataset.focusKey||(b.dataset.feature?'feature':b.dataset.returnRecent?'recent':b.dataset.game?'game-'+b.dataset.game:b.dataset.speech.split(/[:.]/)[0]);
 function focusPanel(){panel.tabIndex=-1;panel.focus({preventScroll:true})}
 function restoreFocus(){
  const old=lastFocus;
@@ -110,7 +118,8 @@ function persist(){
  if(active)gameSpeech.reset();
  const root=document.documentElement;root.dataset.contrast=prefs.highContrast?'high':'normal';root.dataset.largeText=String(prefs.largeText);root.dataset.motion=prefs.reducedMotion?'reduced':'normal';root.dataset.highlight=prefs.highlight;
  profiles=profileState(profiles,prefs);saveIds=saveIdentities(saveIds,profiles,newSaveId);saveIdsStored=false;profileLabel.textContent='Player '+(profiles.selected+1);updateSwitchMode();
- try{localStorage.setItem('switch-hub-save-identities-v1',JSON.stringify(saveIds));saveIdsStored=true;localStorage.setItem('switch-hub-profiles-v1',JSON.stringify(profiles));localStorage.setItem('switch-hub-v1',JSON.stringify(prefs));localStorage.setItem('narbe-scan-settings',JSON.stringify(scanState(prefs)));localStorage.setItem('narbe-voice-settings',JSON.stringify(voiceState(prefs)))}catch{}
+ saveIdsStored=store('switch-hub-save-identities-v1',saveIds);
+ store('switch-hub-profiles-v1',profiles);store('switch-hub-v1',prefs);store('narbe-scan-settings',scanState(prefs));store('narbe-voice-settings',voiceState(prefs));
  for(const cb of scanObservers)cb(scanState(prefs));for(const cb of voiceObservers)cb(voiceState(prefs));
 }
 function updateShared(type,patch){
@@ -143,7 +152,7 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();focusPanel()}
-function launch(g,source='catalogue'){if(!navigator.onLine){status.textContent='Games require an internet connection. Hub settings remain available offline.';say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
+function launch(g,source='catalogue'){if(!navigator.onLine){status.textContent='Games require an internet connection. Hub settings remain available offline.';say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null;
@@ -321,7 +330,7 @@ function renderTutorial(){
 }
 function award(event,id){
  achievements=achievementEvent(achievements,profiles.selected,event,id,catalogue);
- try{localStorage.setItem('switch-hub-achievements-v1',JSON.stringify(achievements))}catch{}
+ store('switch-hub-achievements-v1',achievements);
 }
 function renderAchievements(){
  achievementControls.replaceChildren();
@@ -418,6 +427,16 @@ function renderCatalogue(list){
 renderCatalogue([]);
 if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('offline-worker.js',document.baseURI)).catch(()=>{});
 let catalogueEpoch=0;
+// The catalogue can change at any moment. Keep the highlighted choice, pause and
+// parking exactly as the player left them; pending timers and speech carry on.
+function redrawMenu(){
+ const current=buttons()[index],key=current&&focusKey(current);
+ renderCatalogue(catalogue);restoreFocus();
+ index=key?buttons().findIndex(b=>focusKey(b)===key):-1;
+ paint();
+ if(parked)status.textContent='Scanning parked. Enter to resume.';
+ else if(braked)status.textContent='Scanning paused';
+}
 async function refreshCatalogue(){
  const epoch=++catalogueEpoch;
  let list;
@@ -429,13 +448,12 @@ async function refreshCatalogue(){
  if(epoch!==catalogueEpoch)return;
  catalogue=list;
  if(!active&&panel===menu){
-  renderCatalogue(list);reset();
-  if(!navigator.onLine)status.textContent='Offline — hub settings available; games require internet.';
+  redrawMenu();
  }
  // One quiet retry covers a brief network fault; after that the player chooses.
  if(navigator.onLine&&list.some(g=>g.unavailable))setTimeout(async()=>{
   if(epoch!==catalogueEpoch||!await reloadUnavailable())return;
-  if(!active&&panel===menu){renderCatalogue(catalogue);reset()}
+  if(!active&&panel===menu)redrawMenu();
  },2000);
 }
 // Re-request only the missing games. True when the catalogue changed.
@@ -474,8 +492,8 @@ frame.addEventListener('load',frameLoaded);
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);
  for(const a of active.achievements??[])if(a.progress&&(gameProgress[profiles.selected][active.id+':'+a.progress.event]?.length??0)>=a.progress.target)gameAwards=unlockGameAward(gameAwards,profiles.selected,active,a.id);
- try{localStorage.setItem('switch-hub-game-progress-v1',JSON.stringify(gameProgress));localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()
- }else if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
+ store('switch-hub-game-progress-v1',gameProgress);store('switch-hub-game-awards-v1',gameAwards);sendGameAwards()
+ }else if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);store('switch-hub-game-awards-v1',gameAwards);sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
 document.addEventListener('focusin',e=>{
  passiveFocus=null;
  lastFocus=e.target instanceof HTMLButtonElement&&panel.contains(e.target)?{button:e.target,panel,key:focusKey(e.target),passive:false}:null;
