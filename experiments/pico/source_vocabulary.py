@@ -33,6 +33,7 @@ def collect():
             counts = collections.Counter()
             identity_words = set()
             office_words = set()
+            office_names = {'alex', 'morgan'}
             files = 0
             records = []
             excluded = collections.Counter()
@@ -55,6 +56,9 @@ def collect():
                 counts.update(w.lower().replace('’', "'") for w in WORDS.findall(source_text))
                 if name == 'wrestler' and rel.startswith('assets/js/'):
                     office_words.update(w.lower().replace('’', "'") for w in WORDS.findall(source_text))
+                if name == 'wrestler' and rel in ('assets/js/data.js', 'assets/js/roster-registry.js', 'assets/js/rival-managers.js'):
+                    for match in re.finditer(r"""(?:\b(?:name|short|finisher)|["'](?:name|short|finisher)["'])\s*:\s*(["'])(.*?)\1""", source_text):
+                        office_names.update(w.lower() for w in WORDS.findall(match.group(2)) if "'" not in w and '’' not in w)
                 if name == 'wrestler' and rel == 'assets/js/career.js':
                     # Generated manager and stable names must survive the frequency cap.
                     for key in ('BRITISH_PEOPLE', 'BRITISH_HISTORIC_GROUPS', 'BRITISH_HOMAGE_STABLES'):
@@ -89,6 +93,9 @@ def collect():
             selected.update(identity_words)
             # Preserve rare Office vocabulary rather than letting frequency alone discard it.
             selected.update(office_words)
+            if name == 'wrestler':
+                selected.update(w+"'s" for w in office_names | identity_words if "'" not in w)
+                selected.update(office_names)
             if audit and name == 'wrestler':
                 pathlib.Path('hub-audit').mkdir(exist_ok=True)
                 subprocess.run(['node', 'scripts/capture-office-speech.cjs', str(root), 'hub-audit/office-speech-corpus.json'], check=True, timeout=180)
