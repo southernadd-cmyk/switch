@@ -1,7 +1,8 @@
 import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
-const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
+const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
+let frame=document.querySelector('#game');
 let prefs=defaults;try{prefs=preferences(JSON.parse(localStorage.getItem('switch-hub-v1')))}catch{}
 let profiles=profileState(null,prefs);
 try{profiles=profileState(JSON.parse(localStorage.getItem('switch-hub-profiles-v1')),prefs)}catch{}
@@ -56,6 +57,7 @@ const calibration=document.querySelector('#calibration'), calibrationControls=do
 // Buttons focused by the hub or a pointer, not by Tab/assistive technology: never an
 // alternative to the scan highlight. Cleared as soon as focus really moves.
 let passiveFocus=null;
+function markPassive(b){passiveFocus=b;if(lastFocus?.button===b)lastFocus.passive=true}
 // Accepted presses awaiting release, so the filter can also measure from release.
 let held={};
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
@@ -86,7 +88,21 @@ function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMo
 function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
 function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();status.textContent='Scanning parked. Enter to resume.';sayLabel('Scanning parked. Enter to resume.',()=>{})}
-function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;paint();schedule()}
+function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
+// Redrawing a panel removes the focused button. Keyboard and screen-reader users
+// continue from its replacement, or from the panel when there is no equivalent.
+let lastFocus=null;
+const focusKey=b=>b.dataset.focusKey||b.dataset.speech.split(/[:.]/)[0];
+function focusPanel(){panel.tabIndex=-1;panel.focus({preventScroll:true})}
+function restoreFocus(){
+ const old=lastFocus;
+ if(!old||old.button.isConnected||old.panel!==panel)return;
+ lastFocus=null;
+ const match=buttons().find(b=>focusKey(b)===old.key);
+ if(!match){focusPanel();return}
+ match.focus({preventScroll:true});
+ if(old.passive)markPassive(match);
+}
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=spokenScanLabel(label);b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;b.append(title);if(description){const d=document.createElement('small');d.textContent=description;b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
 function persist(){
@@ -115,7 +131,7 @@ function updateReport(){
 function renderCalibration(){
  calibrationControls.replaceChildren();updateReport();
  button(calibrationControls,'Practice target',()=>{practiceHits++;award('practice');updateReport();say('Practice successful. '+practiceHits+' selections.',schedule)},'Select this target to practise.');
- button(calibrationControls,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode');
+ button(calibrationControls,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode').dataset.focusKey='mode';
  button(calibrationControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()},'Adjust automatic scan speed');
  button(calibrationControls,'Input filter: '+prefs.inputSensitivity+' ms',()=>{const values=[50,100,200,300];prefs={...prefs,inputSensitivity:values[(values.indexOf(prefs.inputSensitivity)+1)%values.length]};save()},'Ignore rapid repeat presses');
  button(calibrationControls,'Reset counters',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;updateReport();say('Counters reset.',schedule)});
@@ -126,11 +142,18 @@ function renderProfiles(){
  profiles.slots.forEach((slot,i)=>{const current=i===profiles.selected;const b=button(profileControls,'Player '+(i+1)+(current?' — active':slot?'':' — new'),()=>{profiles=selectProfile(profiles,i,prefs);prefs=preferences(profiles.slots[i]);persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;reset()}
+function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();focusPanel()}
 function launch(g,source='catalogue'){if(!navigator.onLine){status.textContent='Games require an internet connection. Hub settings remain available offline.';say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null;
+// A fresh frame per game: its first page adds no browser history, so Back cannot
+// restart a closed game behind the menu. Removal still fires pagehide for saves.
+function replaceFrame(){
+ const next=frame.cloneNode(false);next.removeAttribute('src');next.title='Selected game';
+ next.addEventListener('load',frameLoaded);
+ frame.replaceWith(next);frame=next;
+}
 function framePage(){
  // Browser network-error pages are cross-origin and throw here.
  try{
@@ -158,7 +181,7 @@ function exit(){
  // The press that left the game may still be held or bounce into the hub.
  const now=performance.now();lastInput={Space:now,Enter:now};held={Space:true,Enter:true};
  const target=returnChoice;returnChoice=null;
- gameSpeech.reset();active=null;frame.src='about:blank';player.hidden=true;
+ gameSpeech.reset();active=null;replaceFrame();player.hidden=true;
  if(target)catalogueIndex=target.page;
  // Keep the catalogue page and restore by stable identity, not old numeric index:
  // a first launch inserts the Recently played button and shifts scan positions.
@@ -168,7 +191,7 @@ function exit(){
  if(!choice&&target){const position=catalogue.findIndex(g=>g.id===target.id);if(position>=0){catalogueIndex=catalogue.length<=5?0:Math.floor(position/3);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}}
  if(!choice)choice=buttons().find(b=>b.dataset.returnRecent==='true')||buttons()[0];
  if(!choice)return;
- stop();index=buttons().indexOf(choice);paint();choice.focus({preventScroll:true});passiveFocus=choice;
+ stop();index=buttons().indexOf(choice);paint();choice.focus({preventScroll:true});markPassive(choice);
  // A completed game returns to an immediately usable choice. Auto scanning
  // resumes after its announcement and dwell; manual scanning stays here.
  sayLabel(choice.dataset.speech||choice.textContent,prefs.waitForSpeech?schedule:()=>{});
@@ -312,10 +335,10 @@ function renderAchievements(){
    const label=m.title+' — '+(earned.has(m.id)?'Earned':'Not yet earned');
    button(achievementControls,label,()=>{stop();say(label+'. '+m.description,schedule)},m.description);
   }
-  button(achievementControls,achievementPage+1<Math.ceil(milestones.length/3)?'More milestones':'First milestones',()=>{achievementPage=(achievementPage+1)%Math.ceil(milestones.length/3);renderAchievements();reset()});
+  button(achievementControls,achievementPage+1<Math.ceil(milestones.length/3)?'More milestones':'First milestones',()=>{achievementPage=(achievementPage+1)%Math.ceil(milestones.length/3);renderAchievements();reset()}).dataset.focusKey='page';
  }
  if(p.visible&&catalogue.some(g=>g.achievements?.length))button(achievementControls,'Game achievements',()=>{achievementGame='';gameListPage=0;renderAchievements();reset()});
- button(achievementControls,p.visible?'Hide milestones':'Show milestones',()=>{award('visibility');achievementPage=0;renderAchievements();reset()});
+ button(achievementControls,p.visible?'Hide milestones':'Show milestones',()=>{award('visibility');achievementPage=0;renderAchievements();reset()}).dataset.focusKey='visibility';
  button(achievementControls,'Back to games',()=>show(menu));
 }
 function renderGameAwards(){
@@ -434,7 +457,7 @@ async function retryGame(g){
  let changed=false;
  try{changed=await reloadUnavailable()}finally{retrying=false}
  if(active||panel!==menu)return;
- if(changed)renderCatalogue(catalogue);
+ if(changed){renderCatalogue(catalogue);restoreFocus()}
  // Keep the player on the game they asked for, unless scanning has parked.
  const position=parked?-1:buttons().findIndex(b=>b.dataset.game===g.id);
  if(position>=0)index=position;
@@ -446,16 +469,20 @@ async function retryGame(g){
 window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){status.textContent='Offline — hub settings available; games require internet.';sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
 queueMicrotask(()=>void refreshCatalogue());
-frame.addEventListener('load',()=>{gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded()}});
+function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded()}}
+frame.addEventListener('load',frameLoaded);
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);
  for(const a of active.achievements??[])if(a.progress&&(gameProgress[profiles.selected][active.id+':'+a.progress.event]?.length??0)>=a.progress.target)gameAwards=unlockGameAward(gameAwards,profiles.selected,active,a.id);
  try{localStorage.setItem('switch-hub-game-progress-v1',JSON.stringify(gameProgress));localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()
  }else if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
-document.addEventListener('focusin',()=>{passiveFocus=null});
+document.addEventListener('focusin',e=>{
+ passiveFocus=null;
+ lastFocus=e.target instanceof HTMLButtonElement&&panel.contains(e.target)?{button:e.target,panel,key:focusKey(e.target),passive:false}:null;
+});
 document.addEventListener('click',e=>{
  // detail is 0 for keyboard, scanner and assistive-technology activation.
- if(e.detail>0)passiveFocus=e.target.closest?.('button')??null;
+ if(e.detail>0)markPassive(e.target.closest?.('button')??null);
  void restoreEnhanced();
 },{capture:true});
 document.addEventListener('keyup',e=>{

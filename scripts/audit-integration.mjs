@@ -51,7 +51,7 @@ try{
    await page.goto(origin+'/switch/');
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
-   const child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
+   let child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
    assert.ok(child,game.id+' iframe missing');
    await child.waitForURL(url=>url.origin===origin&&url.pathname.startsWith(entry.path),{timeout:30000});
    await child.locator('body').waitFor({timeout:30000});
@@ -254,6 +254,8 @@ try{
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click();
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
+   // Every launch uses a fresh frame.
+   child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
    await child.waitForURL(url=>url.origin===origin&&url.pathname.startsWith(entry.path),{timeout:30000});
    await child.waitForFunction(expected=>{
     const p=window.NarbeVoiceManager?.getSettings?.();
