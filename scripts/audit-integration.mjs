@@ -99,6 +99,46 @@ try{
    assert.ok(routeProbe.first.some(c=>c.route==='parent-device'),game.id+' did not use parent fallback');
    assert.ok(!routeProbe.first.some(c=>c.route==='child-device'),game.id+' bypassed shared bridge');
    await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===false);
+   // Measure real automatic scan announcements with held device playback
+   // tickets. Report gaps separately from the existing protocol assertions.
+   // A missing announcement is inconclusive, never a successful timing test.
+   const timingProbe=await child.evaluate(async()=>{
+    const host=window.parent,manager=window.NarbeVoiceManager;
+    const synth=host.speechSynthesis,platform=window.NarbePlatform.speech;
+    const oldSpeak=synth.speak,oldCancel=synth.cancel,oldNative=platform.speak;
+    const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+    const events=[];let pending=null;
+    function finish(reason='end'){const p=pending;pending=null;p?.finish(reason)}
+    function start(text,route,done){finish('cancelled');const event={text:String(text),route,at:performance.now()};events.push(event);pending={event,finish:done};}
+    try{
+     synth.speak=u=>{start(u.text,'parent',reason=>{if(reason==='end')u.onend?.({})});u.onstart?.({})};
+     synth.cancel=()=>finish('cancelled');
+     platform.speak=text=>{let resolve;const finished=new Promise(r=>resolve=r);const ticket={started:Promise.resolve(true),finished,cancel(){finish('cancelled')}};start(text,'child',reason=>resolve({reason,started:true}));return ticket};
+     host.NarbeVoiceManager.updateSettings({ttsEnabled:true,rate:1,pitch:1,volume:1});
+     host.NarbeScanManager.updateSettings({autoScan:true,scanSpeedIndex:0,parking:'off',waitForSpeech:true});
+     const deadline=performance.now()+7000;
+     while(!pending&&performance.now()<deadline)await sleep(50);
+     const settings=window.NarbeScanManager.getSettings();
+     if(!pending)return {status:'inconclusive',reason:'No automatic speech ticket observed',settings,events};
+     const held=pending.event,initial=events.length;
+     await sleep(1400);
+     const heldDuringSpeech=pending?.event===held&&events.length===initial;
+     const releaseAt=performance.now();
+     finish();
+     const resumeDeadline=performance.now()+5000;
+     while(events.length===initial&&performance.now()<resumeDeadline)await sleep(50);
+     const resumed=events.length>initial;
+     return {status:!heldDuringSpeech?'advanced-during-speech':!resumed?'no-resume':'pass',heldDuringSpeech,resumed,settings,held:held.text,releaseAt,events};
+    }finally{
+     host.NarbeScanManager.updateSettings({autoScan:false,scanSpeedIndex:2,parking:'off'});
+     host.NarbeVoiceManager.updateSettings({ttsEnabled:false});
+     manager.cancel();finish('cancelled');
+     synth.speak=oldSpeak;synth.cancel=oldCancel;platform.speak=oldNative;
+    }
+   }).catch(e=>({status:'inconclusive',reason:String(e)}));
+   console.log('Game scan timing '+game.id+': '+JSON.stringify(timingProbe));
+   speechAudit.push({game:game.id,phase:'scan-timing',...timingProbe});
+   await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===false&&window.NarbeScanManager.getSettings().autoScan===false);
    // Exercise the actual game scanner, without enabling audible native speech.
    await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true);
    if(game.id==='deadsignal'){
