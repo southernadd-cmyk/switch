@@ -60,3 +60,23 @@ export function styleFor(pack,ids){
  if(offset<0||offset+256>pack.length)throw Error('Invalid style length');
  return pack.slice(offset,offset+256);
 }
+
+// Preflight every chunk before any audio is emitted. Split only on whitespace
+// after sentence punctuation, then on word boundaries for very long sentences.
+export function narrationTokens(text,lex,vocab,labels={}){
+ const encode=t=>tokenize(t,lex,vocab,labels);
+ try{return [encode(text)]}catch(e){if(!e.message.startsWith('Text too long'))throw e}
+ const words=String(text).trim().split(/\s+/), chunks=[];
+ let current='', ids;
+ for(const word of words){
+  const next=current?current+' '+word:word;
+  try{ids=encode(next);current=next}
+  catch(e){
+   if(!e.message.startsWith('Text too long')||!current)throw e;
+   chunks.push(encode(current));current=word;ids=encode(word);
+  }
+  if(/[.!?]["'”’)]?$/.test(word)&&current){chunks.push(ids);current='';ids=undefined}
+ }
+ if(current)chunks.push(ids);
+ return chunks;
+}
