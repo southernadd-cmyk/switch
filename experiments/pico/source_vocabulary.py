@@ -32,6 +32,7 @@ def collect():
                     raise RuntimeError('Unexpected source revision: ' + name)
             counts = collections.Counter()
             identity_words = set()
+            office_words = set()
             files = 0
             records = []
             excluded = collections.Counter()
@@ -39,7 +40,7 @@ def collect():
                 p = pathlib.Path(rel)
                 if not rel:
                     continue
-                if p.suffix.lower() not in EXT or (SKIP.intersection(p.parts) and not (name == 'wrestler' and rel == 'assets/js/career.js')):
+                if p.suffix.lower() not in EXT or (SKIP.intersection(p.parts) and not (name == 'wrestler' and rel.startswith('assets/js/')) ):
                     excluded['extension_or_directory'] += 1
                     continue
                 if p.name in {"package-lock.json", "tsconfig.json"} or ".min." in p.name:
@@ -52,6 +53,8 @@ def collect():
                 # Include identifiers as candidates; no game code is executed.
                 source_text = f.read_text(encoding='utf-8', errors='replace')
                 counts.update(w.lower().replace('’', "'") for w in WORDS.findall(source_text))
+                if name == 'wrestler' and rel.startswith('assets/js/'):
+                    office_words.update(w.lower().replace('’', "'") for w in WORDS.findall(source_text))
                 if name == 'wrestler' and rel == 'assets/js/career.js':
                     # Generated manager and stable names must survive the frequency cap.
                     for key in ('BRITISH_PEOPLE', 'BRITISH_HISTORIC_GROUPS', 'BRITISH_HOMAGE_STABLES'):
@@ -84,6 +87,8 @@ def collect():
                 raise RuntimeError("No source vocabulary: " + name)
             selected = {w for w, _ in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:12000]}
             selected.update(identity_words)
+            # Preserve rare Office vocabulary rather than letting frequency alone discard it.
+            selected.update(office_words)
             result.update(selected)
             print(f"Game vocabulary {name} {sha}: {files} files, {len(selected)}/{len(counts)} candidate words", flush=True)
             if audit:
