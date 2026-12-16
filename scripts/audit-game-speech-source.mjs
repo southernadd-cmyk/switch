@@ -46,3 +46,11 @@ assert.ok(reports.every(r=>r.summary.files>0&&r.summary.authoredCandidates>0),'M
 assert.ok(reports.some(r=>r.summary.staticCalls>0),'No speech call sites discovered');
 // Report gaps rather than silently counting unknown expressions as passed.
 // Subsequent stages resolve call graph and data provenance before gating.
+
+// Validate every generated identity, not just the random one seen in gameplay.
+const identities=await read('hub-audit/office-identity-values.json');
+const identityResults=identities.map(text=>({text,...check(text)}));
+await writeFile('hub-audit/office-identity-coverage.json',JSON.stringify(identityResults,null,2));
+console.log('Office identity coverage: '+JSON.stringify({total:identities.length,supported:identityResults.filter(r=>r.pass).length,unsupported:identityResults.filter(r=>!r.pass)}));
+assert.ok(identities.length>0,'Missing generated identity values');
+assert.ok(identityResults.every(r=>r.pass),'Unsupported Office identity: '+JSON.stringify(identityResults.filter(r=>!r.pass)));
