@@ -60,3 +60,21 @@ export function styleFor(pack,ids){
  if(offset<0||offset+256>pack.length)throw Error('Invalid style length');
  return pack.slice(offset,offset+256);
 }
+
+// Preflight every chunk before any audio is emitted. Prefer sentence boundaries,
+// then whitespace near the midpoint; never silently discard an unsupported word.
+export function narrationTokens(text,lex,vocab,labels={}){
+ const encode=t=>tokenize(t,lex,vocab,labels);
+ function split(t,depth=0){
+  try{return [encode(t)]}catch(e){if(!e.message.startsWith('Text too long')||depth>=5)throw e}
+  const boundaries=[...t.matchAll(/\s+/g)].map(m=>({at:m.index,end:m.index+m[0].length,sentence:/[.!?]["”)]?$/.test(t.slice(0,m.index))}));
+  const middle=t.length/2;
+  boundaries.sort((a,b)=>(Math.abs(a.at-middle)+(a.sentence?0:t.length/5))-(Math.abs(b.at-middle)+(b.sentence?0:t.length/5)));
+  for(const b of boundaries.slice(0,16)){
+   if(!b.at||b.end===t.length)continue;
+   try{return [...split(t.slice(0,b.at),depth+1),...split(t.slice(b.end),depth+1)]}catch{}
+  }
+  throw Error('Text too long; use device speech');
+ }
+ return split(String(text).trim());
+}

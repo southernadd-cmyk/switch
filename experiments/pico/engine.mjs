@@ -1,4 +1,4 @@
-import {tokenize,styleFor} from './frontend.mjs';
+import {narrationTokens,styleFor} from './frontend.mjs';
 // One engine per document. Cross-document reuse is via cached assets, not a shared WASM session.
 export function createEngine({load,play,stop,fallback}){
  let loading,epoch=0,tail=Promise.resolve();
@@ -15,14 +15,14 @@ export function createEngine({load,play,stop,fallback}){
    try{
     const engine=await ready();
     if(id!==epoch)return 'cancelled';
-    const pcm=await engine.synthesize(text,voice,options);
+    const pcm=await engine.synthesize(text,voice,{...options,isCancelled:()=>id!==epoch});
     if(id!==epoch)return 'cancelled';
     await play(pcm,options);
     return id===epoch?'played':'cancelled';
    }catch(e){
     if(id!==epoch)return 'cancelled';
     await fallback(text,e);
-    return 'fallback';
+    return id===epoch?'fallback':'cancelled';
    }
   };
   const result=tail.then(task);
@@ -39,11 +39,25 @@ export async function loadPico(base=new URL('./',import.meta.url),{cache}={}){
  const [model,lex,vocab,labels]=await Promise.all([fetchAsset('model.onnx').then(r=>r.arrayBuffer()),...['lexicon.json','vocab.json','labels.json'].map(n=>fetchAsset(n).then(r=>r.json()))]);
  const session=await ort.InferenceSession.create(model,{executionProviders:['wasm']});
  const voices=new Map();
- async function synthesize(text,voice,{rate=1}={}){
+ async function synthesize(text,voice,{rate=1,isCancelled=()=>false}={}){
   if(!['eleanor','edith','otis','frank'].includes(voice))throw Error('Unknown voice');
-  const ids=tokenize(text,lex,vocab,labels);
+  const chunks=narrationTokens(text,lex,vocab,labels);
   if(!voices.has(voice))voices.set(voice,fetchAsset(voice+'.bin').then(r=>r.arrayBuffer()).then(b=>new Float32Array(b)).catch(e=>{voices.delete(voice);throw e}));
-  const style=styleFor(await voices.get(voice),ids);
+  const pack=await voices.get(voice);
+  const parts=[];
+  for(const ids of chunks){
+   if(isCancelled())throw Error('Cancelled');
+   parts.push(await synthesizeChunk(ids,pack,rate));
+  }
+  if(isCancelled())throw Error('Cancelled');
+  if(parts.length===1)return parts[0];
+  const gap=2400, joined=new Float32Array(parts.reduce((n,p)=>n+p.length,0)+gap*(parts.length-1));
+  let offset=0;
+  for(const part of parts){joined.set(part,offset);offset+=part.length+gap;}
+  return joined;
+ }
+ async function synthesizeChunk(ids,pack,rate){
+  const style=styleFor(pack,ids);
   const inputs={input_ids:new ort.Tensor('int64',BigInt64Array.from(ids,BigInt),[1,ids.length]),style:new ort.Tensor('float32',style,[1,256]),speed:new ort.Tensor('float32',Float32Array.of(Math.min(2,Math.max(.5,rate))),[1])};
   let result;
   try{
