@@ -13,9 +13,17 @@ export function tokenize(text,lex,vocab,labels={}){
  const exact=String(text).toLowerCase().trim().replace(/\s+/g,' ');
  if(Object.hasOwn(labels,exact))return labels[exact].slice();
  if(Object.hasOwn(labels,raw))return labels[raw].slice();
- // Preserve fallback for ambiguous numeric formats; support ordinary contractions and compounds.
- if(/[\d][.,][\d]|[-+][\d]|\d[/:%-]/.test(raw))throw Error('Unsupported numeric format');
- const normalized=raw.normalize('NFC').replace(/[’‘]/g,"'").replace(/([a-z])-(?=[a-z])/g,(_,letter)=>letter+' ').replace(/\b\d+\b/g,n=>numberWords(Number(n))).replace(/ +/g,' ');
+ // Expand only unambiguous numeric formats, leaving fractions, dates and ranges
+ // to device speech. Reject punctuation embedded in identifiers rather than
+ // silently interpreting a version number or code as a quantity.
+
+ if(/\d\s*[/:-]\s*\d|\d\.\d+\.\d|[a-z]\d|\d[a-z]/.test(raw))throw Error('Unsupported numeric format');
+ const expanded=raw.replace(/(^|[ ,!?])([-+]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(%)?(?=$|[ ,.!?])/g,(match,prefix,sign,integer,decimal,percent)=>{
+  if(integer.replace(/,/g,'').length>4||decimal?.length>4)throw Error('Unsupported numeric format');
+  return prefix+(sign==='-'?'minus ':sign==='+'?'plus ':'')+numberWords(Number(integer.replace(/,/g,'')))+(decimal?' point '+[...decimal].map(d=>small[Number(d)]).join(' '):'')+(percent?' percent':'');
+ });
+ if(/\d[.,]\d|[-+]\d|\d[/:%-]/.test(expanded))throw Error('Unsupported numeric format');
+ const normalized=expanded.normalize('NFC').replace(/[’‘]/g,"'").replace(/([a-z])-(?=[a-z])/g,(_,letter)=>letter+' ').replace(/\b\d+\b/g,n=>numberWords(Number(n))).replace(/ +/g,' ');
  if(/(^|[^a-z])'|'($|[^a-z])/.test(normalized))throw Error('Unsupported quotation; use device speech');
  if(!normalized||!/^[a-z' ,.!?]+$/.test(normalized))throw Error('Unsupported text; use device speech');
  const parts=normalized.match(/[a-z]+(?:'[a-z]+)*|[,.!?]| +/g)||[];
