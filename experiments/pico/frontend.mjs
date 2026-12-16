@@ -9,7 +9,11 @@ export function numberWords(n){
  return small[Math.floor(n/1000)]+' thousand'+(n%1000?(n%1000<100?' and ':' ')+numberWords(n%1000):'');
 }
 export function tokenize(text,lex,vocab,labels={}){
- const source=String(text).normalize('NFC');
+ const source=String(text).normalize('NFC').replace(/(Final rating:\s*)(★+[¼½¾]?|[¼½¾]|DUD)(?![★¼½¾])/gi,(_,label,symbols)=>{
+  const fraction={'¼':.25,'½':.5,'¾':.75}[symbols.slice(-1)]||0;
+  const value=(symbols.match(/★/g)||[]).length+fraction;
+  return label+value+(value===1?' star':' stars')+' out of 5';
+ });
  // Time, dates and numeric ranges must be checked before punctuation normalization.
  const ambiguous=/\d\s*[:/–—-]\s*\d|\d\.\d+\.\d/.test(source);
  // Explicit fictional designations only; avoid interpreting arbitrary IDs as quantities.
@@ -43,10 +47,10 @@ export function tokenize(text,lex,vocab,labels={}){
  if(/\d[.,]\d|[-+]\d|\d[/:%-]/.test(expanded))throw Error('Unsupported numeric format');
  const normalized=expanded.normalize('NFC').replace(/[’‘]/g,"'").replace(/([a-z])-(?=[a-z])/g,(_,letter)=>letter+' ').replace(/\b\d+\b/g,n=>numberWords(Number(n))).replace(/ +/g,' ');
  if(/(^|[^a-z])'|'($|[^a-z])/.test(normalized))throw Error('Unsupported quotation; use device speech');
- if(!normalized||!/^[a-z' ,.!?]+$/.test(normalized))throw Error('Unsupported text; use device speech');
- const parts=normalized.match(/[a-z]+(?:'[a-z]+)*|[,.!?]| +/g)||[];
+ if(!normalized||!/^[a-zëá' ,.!?]+$/.test(normalized))throw Error('Unsupported text; use device speech');
+ const parts=normalized.match(/[a-zëá]+(?:'[a-zëá]+)*|[,.!?]| +/g)||[];
  const phonemes=parts.map(p=>{
-  if(/^[a-z]/.test(p)){if(!Object.hasOwn(lex,p))throw Error('Unknown word: '+p);return lex[p]}
+  if(/^[a-zëá]/.test(p)){if(!Object.hasOwn(lex,p))throw Error('Unknown word: '+p);return lex[p]}
   return p;
  }).join('');
  const ids=[0];
