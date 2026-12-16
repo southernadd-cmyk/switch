@@ -100,7 +100,7 @@ try{
    assert.ok(!routeProbe.first.some(c=>c.route==='child-device'),game.id+' bypassed shared bridge');
    await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===false);
    // Measure real automatic scan announcements with held device playback
-   // tickets. Report gaps separately from the existing protocol assertions.
+   // tickets. Require a passing probe in every integrated game.
    // A missing announcement is inconclusive, never a successful timing test.
    const timingProbe=await child.evaluate(async()=>{
     const host=window.parent,manager=window.NarbeVoiceManager;
@@ -138,6 +138,10 @@ try{
    }).catch(e=>({status:'inconclusive',reason:String(e)}));
    console.log('Game scan timing '+game.id+': '+JSON.stringify(timingProbe));
    speechAudit.push({game:game.id,phase:'scan-timing',...timingProbe});
+   if(timingProbe.status!=='pass'||!timingProbe.heldDuringSpeech||!timingProbe.resumed){
+    failures.push(game.id+': automatic scan speech timing: '+JSON.stringify(timingProbe));
+   }
+   // Continue the remaining audits and preserve evidence even after a failed probe.
    await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===false&&window.NarbeScanManager.getSettings().autoScan===false);
    // Exercise the actual game scanner, without enabling audible native speech.
    await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true);
