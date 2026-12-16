@@ -1,12 +1,12 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import {pools,templateSamples} from './speech-template-samples.mjs';
-import {tokenize} from '../experiments/pico/frontend.mjs';
+import {narrationTokens} from '../experiments/pico/frontend.mjs';
 const read=async p=>JSON.parse(await readFile(p,'utf8'));
 const inventory=await read('hub-audit/game-speech-source-inventory.json');
 const assets=await Promise.all(['lexicon','vocab','labels'].map(n=>read('pico-frontend/'+n+'.json')));
 function check(text){
- try{return {pass:true,tokens:tokenize(text,...assets).length}}
+ try{const chunks=narrationTokens(text,...assets);return {pass:true,tokens:chunks.reduce((n,c)=>n+c.length,0),chunks:chunks.length}}
  catch(e){return {pass:false,reason:e.message}}
 }
 const reports=[];
@@ -29,6 +29,8 @@ for(const game of inventory){
  const summary={files:game.files,staticCalls:staticCalls.length,staticSupported:staticCalls.filter(e=>e.pass).length,templateCalls:templates.length,templateSamples:templates.reduce((n,e)=>n+e.samples.length,0),templateSamplesSupported:templates.reduce((n,e)=>n+e.samples.filter(s=>s.pass).length,0),resolvedCalls:resolved.length,resolvedSupported:resolved.filter(e=>e.pass).length,unresolvedCalls:unresolved.length,nameCandidates:names.length,nameCandidatesSupported:names.filter(e=>e.pass).length,dialogueCandidates:dialogue.length,dialogueCandidatesSupported:dialogue.filter(e=>e.pass).length,templatesWithUnknownSlots:templates.filter(e=>e.unresolved).length,truncatedTemplates:templates.filter(e=>e.truncated).length,unprocessedContent:entries.filter(e=>e.kind==='unprocessed-content').length,authoredCandidates:candidates.length,authoredCandidatesSupported:candidates.filter(e=>e.pass).length,candidateTemplates:candidateTemplates.length,parseErrors:parseErrors.length,unprocessedFiles:unprocessed.length};
  reports.push({game:game.game,revision:game.revision,summary,excluded:game.excluded,staticCalls,resolved,templates,unresolved,names,dialogue,candidates,candidateTemplates,parseErrors,unprocessed});
  console.log('Source speech audit '+game.game+': '+JSON.stringify(summary));
+ console.log('Source speech chunked '+game.game+': '+JSON.stringify([...staticCalls,...resolved,...dialogue,...templates.flatMap(t=>t.samples)].filter(r=>r.chunks>1).map(r=>({text:r.text.slice(0,120),chunks:r.chunks,path:r.path,line:r.line})).slice(0,20)));
+ console.log('Source speech unresolved '+game.game+': '+JSON.stringify(unresolved.slice(0,12)));
  for(const [category,rows] of Object.entries({staticCalls,resolved,names,dialogue,templateSamples:templates.flatMap(t=>t.samples)})){
   const failures=rows.filter(r=>!r.pass),reasons={};
   for(const r of failures){
