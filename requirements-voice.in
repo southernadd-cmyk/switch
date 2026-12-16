@@ -1,0 +1,7 @@
+# Voice build and audit tools for CI (Linux, Python 3.11). Regenerate with:
+# uv pip compile requirements-voice.in --generate-hashes --python-platform x86_64-manylinux_2_39 --python-version 3.11 -o requirements-voice.txt
+kittenml==0.9.9
+onnxruntime>=1.20,<2
+soundfile
+# Otherwise downloaded unverified at run time by the pronunciation tools.
+en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl

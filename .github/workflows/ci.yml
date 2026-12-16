@@ -6,6 +6,8 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '42 4 * * *'
+permissions:
+  contents: read
 concurrency:
   group: hub-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -15,9 +17,10 @@ jobs:
     outputs:
       heavy: ${{ steps.scope.outputs.heavy }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
+          persist-credentials: false
       - name: Classify change
         id: scope
         env:
@@ -37,7 +40,7 @@ jobs:
           else
             echo "heavy=false" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - run: npm run check
@@ -48,12 +51,14 @@ jobs:
     if: needs.test.outputs.heavy == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Restore independent branding
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/fonts
@@ -74,13 +79,15 @@ jobs:
     if: needs.test.outputs.heavy == 'true'
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - run: mkdir -p site && cp index.html style.css app.js core.js catalogue.js protocol.js offline-worker.js favicon.svg site/
       - name: Restore independent game previews
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/previews
@@ -89,7 +96,7 @@ jobs:
           restore-keys: |
             hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-
       - name: Restore independent branding
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/fonts
@@ -119,7 +126,7 @@ jobs:
       - name: Rebuild branding only when missing
         if: steps.mode.outputs.brand == 'true'
         run: bash scripts/build-branding.sh
-      - run: npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3 typescript@5.9.3 parse5@7.3.0 && npx playwright install --with-deps chromium webkit
+      - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium webkit
       - name: Capture previews on preview cache miss
         if: steps.mode.outputs.full == 'true'
         run: |
@@ -131,14 +138,14 @@ jobs:
       - run: node scripts/validate-assets.mjs site
       - run: node scripts/version-offline.mjs site
       - run: node scripts/audit-accessibility.mjs
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: '3.11'
       - name: Audit enhanced speech coverage with generated pronunciation assets
         env:
           PICO_SOURCE_AUDIT: '1'
         run: |
-          pip install 'kittenml==0.9.9' 'onnxruntime>=1.20,<2' soundfile
+          pip install --require-hashes -r requirements-voice.txt
           python experiments/pico/build_frontend.py
           node scripts/audit-enhanced-labels.mjs
           node scripts/audit-game-speech-source.mjs
@@ -149,7 +156,7 @@ jobs:
       - run: node scripts/audit-offline.mjs
       - name: Verify live games inside built hub
         run: node scripts/audit-integration.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: hub-browser-audit-${{ github.run_id }}-${{ github.run_attempt }}

@@ -23,3 +23,9 @@ dest=pathlib.Path(sys.argv[1])
 shutil.copyfile(hf_hub_download("KittenML/kitten-tts-2-pico","README.md",revision="a5632deac7d92f6178db814d933eba746a97f2dc"),dest/"MODEL-README.md")
 PY
 curl --fail --silent --show-error --location --retry 3 https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE -o "$destination/ONNXRUNTIME-LICENSE.txt"
+(cd "$destination" && sha256sum --check --strict) <<'SUMS'
+6ef726f355b791129f7ddf3f62e7877a16b9b777abe87004b8ab306e6b9cf265  ort.wasm.min.mjs
+30dd851d9c00622940500f71ddd2ff8820c5cb65270816080175b958705385a8  ort-wasm-simd-threaded.mjs
+71aef04959c5c1b6de461b6538e2058e306610034a85aad2742d0c7fd4533fe4  ort-wasm-simd-threaded.wasm
+2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c  ONNXRUNTIME-LICENSE.txt
+SUMS
