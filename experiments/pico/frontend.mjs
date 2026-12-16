@@ -12,7 +12,9 @@ export function tokenize(text,lex,vocab,labels={}){
  const source=String(text).normalize('NFC');
  // Time, dates and numeric ranges must be checked before punctuation normalization.
  const ambiguous=/\d\s*[:/–—-]\s*\d|\d\.\d+\.\d/.test(source);
- const raw=source.toLowerCase().trim().replace(/\s+/g,' ').replace(/\s*[—–:·]\s*/g,', ').replace(/…/g,'.').replace(/\s+\+\s+/g,' and ').replace(/\s+\/\s+/g,', ');
+ // Explicit fictional designations only; avoid interpreting arbitrary IDs as quantities.
+ const designated=source.replace(/\b(SCP|Kappa|Area)-(\d{1,4})\b/g,(_,name,digits)=> (name==='SCP'?'S C P':name)+' '+[...digits].map(d=>small[Number(d)]).join(' '));
+ const raw=designated.toLowerCase().trim().replace(/\s+/g,' ').replace(/\s*[—–:·]\s*/g,', ').replace(/…/g,'.').replace(/\s+-\s+/g,', ').replace(/\s+\+\s+/g,' and ').replace(/\s+\/\s+/g,', ');
  const exact=String(text).toLowerCase().trim().replace(/\s+/g,' ');
  if(Object.hasOwn(labels,exact))return labels[exact].slice();
  if(Object.hasOwn(labels,raw))return labels[raw].slice();
@@ -23,7 +25,11 @@ export function tokenize(text,lex,vocab,labels={}){
  if(ambiguous||/\d\s*[/:-]\s*\d|\d\.\d+\.\d|[a-z]\d|\d[a-z]/.test(raw))throw Error('Unsupported numeric format');
  // Ordinary prose punctuation: balanced double quotes mark speech, and
  // semicolons/parentheses create pauses. Do not erase unmatched delimiters.
- let prose=raw.replace(/[“”]/g,'"');
+ let prose=raw.replace(/[“”]/g,'"').replace(/[‘’]/g,"'");
+ // Only paired single quotes at word boundaries; internal apostrophes stay intact.
+ prose=prose.replace(/(^|[^a-z])'([a-z][a-z ]*)'(?=$|[^a-z])/g,'$1$2');
+ // Regular plural possessives have the same pronunciation as the plural noun.
+ prose=prose.replace(/\b([a-z]+s)'(?=$|[^a-z])/g,"$1");
  if((prose.match(/"/g)||[]).length%2)throw Error('Unsupported quotation; use device speech');
  prose=prose.replace(/"([^"]+)"/g,'$1');
  let depth=0;
