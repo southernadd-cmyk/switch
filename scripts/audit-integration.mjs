@@ -47,7 +47,7 @@ try{
     };
     setInterval(wrap,25);
    });
-   await page.addInitScript(()=>{if(window===window.top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,scanInterval:3000,inputSensitivity:100,spaceBrake:true}))});
+   await page.addInitScript(()=>{if(window===window.top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,scanInterval:3000,inputSensitivity:100,spaceBrake:true,enhancedSpeech:true}))});
    await page.goto(origin+'/switch/');
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
@@ -58,6 +58,47 @@ try{
    assert.ok(child,game.id+' frame failed to launch');
    await child.waitForFunction(()=>window.NarbeScanManager?.getSettings?.().scanInterval===3000&&window.NarbeVoiceManager?.getSettings?.().ttsEnabled===false,null,{timeout:20000});
    assert.equal(await child.evaluate(()=>window.parent.NarbeScanManager.getSettings().autoScan),false);
+   // Exercise the published adapter against the real hub bridge. The CI
+   // build has no neural model, so the shared controller must fall back.
+   const routeProbe=await child.evaluate(async gameId=>{
+    const host=window.parent,manager=window.NarbeVoiceManager;
+    const synth=host.speechSynthesis,platform=window.NarbePlatform.speech;
+    const oldSpeak=synth.speak,oldCancel=synth.cancel,oldNative=platform.speak;
+    const calls=[];let pending;
+    const opts=['office','deadsignal'].includes(gameId)?{completeUtterance:true}:{};
+    const settle=t=>Promise.race([t.finished,new Promise(r=>setTimeout(()=>r({reason:'audit-timeout'}),3000))]);
+    try{
+     synth.speak=u=>{calls.push({route:'parent-device',text:u.text});pending=u};
+     synth.cancel=()=>{};
+     platform.speak=t=>{calls.push({route:'child-device',text:String(t)});return {started:Promise.resolve(true),finished:Promise.resolve({reason:'end',started:true}),cancel(){}}};
+     host.NarbeVoiceManager.updateSettings({ttsEnabled:true,rate:1,pitch:1,volume:1});
+     const deadline=Date.now()+3000;
+     while(!manager.getSettings().ttsEnabled&&Date.now()<deadline)await new Promise(r=>setTimeout(r,25));
+     const ticket=manager.speak('Select profile.',opts);
+     const first=calls.filter(c=>c.text==='Select profile.');
+     if(pending?.text==='Select profile.')pending.onend?.({});
+     const result=await settle(ticket);
+     const cancelTicket=manager.speak('Cancel audit.',opts);
+     const stale=pending?.onend;
+     manager.cancel();
+     stale?.({});
+     const cancelled=await settle(cancelTicket);
+     const unauthorized=host.SwitchHubSpeech.speak(host,'Unauthorized audit.',()=>{});
+     return {first,result:result.reason,cancelled:cancelled.reason,unauthorized};
+    }finally{
+     manager.cancel();
+     host.NarbeVoiceManager.updateSettings({ttsEnabled:false});
+     synth.speak=oldSpeak;synth.cancel=oldCancel;platform.speak=oldNative;
+    }
+   },game.id);
+   console.log('Live speech bridge '+game.id+': '+JSON.stringify(routeProbe));
+   speechAudit.push({game:game.id,phase:'live-bridge',...routeProbe});
+   assert.equal(routeProbe.unauthorized,false,game.id+' unauthorized bridge caller');
+   assert.equal(routeProbe.result,'end',game.id+' fallback completion');
+   assert.equal(routeProbe.cancelled,'cancelled',game.id+' cancellation');
+   assert.ok(routeProbe.first.some(c=>c.route==='parent-device'),game.id+' did not use parent fallback');
+   assert.ok(!routeProbe.first.some(c=>c.route==='child-device'),game.id+' bypassed shared bridge');
+   await child.waitForFunction(()=>window.NarbeVoiceManager.getSettings().ttsEnabled===false);
    // Exercise the actual game scanner, without enabling audible native speech.
    await child.waitForFunction(()=>window.NarbeVoiceManager?.__auditWrapped===true);
    if(game.id==='deadsignal'){
