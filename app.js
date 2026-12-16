@@ -53,6 +53,11 @@ let achievements=achievementState(null,history);
 try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
 let panel=menu,index=-1,timer=null,active=null,braked=false,parkAfterNarration=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
+// Buttons focused by the hub or a pointer, not by Tab/assistive technology: never an
+// alternative to the scan highlight. Cleared as soon as focus really moves.
+let passiveFocus=null;
+// Accepted presses awaiting release, so the filter can also measure from release.
+let held={};
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
 const deviceSpeech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance});
 const speech=createHybridSpeech({device:deviceSpeech,enhanced:{ready:()=>enhancedPreview?.speechReady()===true,speak:(text,p)=>enhancedPreview.speakEnhanced(text,p),cancel:()=>enhancedPreview?.cancelPreview()}});
@@ -121,10 +126,37 @@ function renderProfiles(){
  profiles.slots.forEach((slot,i)=>{const current=i===profiles.selected;const b=button(profileControls,'Player '+(i+1)+(current?' — active':slot?'':' — new'),()=>{profiles=selectProfile(profiles,i,prefs);prefs=preferences(profiles.slots[i]);persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastInput={};reset()}
-function launch(g,source='catalogue'){if(!navigator.onLine){status.textContent='Games require an internet connection. Hub settings remain available offline.';say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus()}
+function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;reset()}
+function launch(g,source='catalogue'){if(!navigator.onLine){status.textContent='Games require an internet connection. Hub settings remain available offline.';say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);try{localStorage.setItem('switch-hub-recent-v1',JSON.stringify(history))}catch{}active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
+// Switch input belongs to the game frame, so a game that never starts would trap
+// a switch-only player. Return to the hub when its page is missing or stalls.
+let loadTimer=null;
+function framePage(){
+ // Browser network-error pages are cross-origin and throw here.
+ try{
+  const w=frame.contentWindow,href=w.location.href;
+  return {href,ready:href!=='about:blank'&&w.document.readyState!=='loading',status:w.performance.getEntriesByType('navigation')[0]?.responseStatus||0};
+ }catch{return null}
+}
+function failLaunch(){
+ const title=active.title;
+ exit();
+ status.textContent=title+' could not load. Select it to try again.';
+ say(status.textContent,schedule);
+}
+function checkLoaded(){
+ const page=framePage(),game=active;
+ if(page?.href==='about:blank')return;
+ clearTimeout(loadTimer);
+ if(!page||page.status>=400){failLaunch();return}
+ // Browsers without responseStatus need a separate check.
+ if(!page.status)fetch(page.href,{method:'HEAD'}).then(r=>{if(r.status>=400&&active===game)failLaunch()}).catch(()=>{});
+}
 function exit(){
  if(!active)return;
+ clearTimeout(loadTimer);
+ // The press that left the game may still be held or bounce into the hub.
+ const now=performance.now();lastInput={Space:now,Enter:now};held={Space:true,Enter:true};
  const target=returnChoice;returnChoice=null;
  gameSpeech.reset();active=null;frame.src='about:blank';player.hidden=true;
  if(target)catalogueIndex=target.page;
@@ -136,7 +168,7 @@ function exit(){
  if(!choice&&target){const position=catalogue.findIndex(g=>g.id===target.id);if(position>=0){catalogueIndex=catalogue.length<=5?0:Math.floor(position/3);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}}
  if(!choice)choice=buttons().find(b=>b.dataset.returnRecent==='true')||buttons()[0];
  if(!choice)return;
- stop();index=buttons().indexOf(choice);paint();choice.focus({preventScroll:true});
+ stop();index=buttons().indexOf(choice);paint();choice.focus({preventScroll:true});passiveFocus=choice;
  // A completed game returns to an immediately usable choice. Auto scanning
  // resumes after its announcement and dwell; manual scanning stays here.
  sayLabel(choice.dataset.speech||choice.textContent,prefs.waitForSpeech?schedule:()=>{});
@@ -239,7 +271,7 @@ function openTutorial(){
  lesson=0;lessonMode=prefs.autoScan;renderTutorial();show(tutorial);readLesson();
 }
 function readLesson(){stop();say(tutorialTitle.textContent+'. '+tutorialText.textContent,schedule)}
-function goLesson(n){if(n===4&&lesson===3)award(lessonMode?'tutorial-one':'tutorial-two');lesson=n;lastInput={};renderTutorial();reset();readLesson()}
+function goLesson(n){if(n===4&&lesson===3)award(lessonMode?'tutorial-one':'tutorial-two');lesson=n;renderTutorial();reset();readLesson()}
 function renderTutorial(){
  tutorialControls.replaceChildren();tutorialProgress.textContent=lesson===0?'Choose a practice mode':lesson===4?'Practice complete':'Step '+lesson+' of 3';
  const add=(label,action,description='')=>button(tutorialControls,label,action,description);
@@ -345,8 +377,8 @@ function renderCatalogue(list){
  const heading=el('h2','comic-heading','Browse games');gallery.append(heading);
  const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
  for(const g of page.entries){
-  const b=button(cards,g.title,()=>{if(g.unavailable){status.textContent=g.title+' catalogue unavailable';say(status.textContent);return}showGameInfo(g)},g.unavailable?'Catalogue unavailable':g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
-  b.classList.add('comic-game');b.dataset.game=g.id;b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable});
+  const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
+  b.classList.add('comic-game');b.dataset.game=g.id;b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
   // Keep the full description available to speech and the status line, not crammed into the tile.
   b.querySelector('small')?.remove();
   if(!g.unavailable){
@@ -377,17 +409,59 @@ async function refreshCatalogue(){
   renderCatalogue(list);reset();
   if(!navigator.onLine)status.textContent='Offline — hub settings available; games require internet.';
  }
+ // One quiet retry covers a brief network fault; after that the player chooses.
+ if(navigator.onLine&&list.some(g=>g.unavailable))setTimeout(async()=>{
+  if(epoch!==catalogueEpoch||!await reloadUnavailable())return;
+  if(!active&&panel===menu){renderCatalogue(catalogue);reset()}
+ },2000);
+}
+// Re-request only the missing games. True when the catalogue changed.
+async function reloadUnavailable(){
+ const epoch=++catalogueEpoch;
+ const entries=catalogue.filter(g=>g.unavailable).map(({unavailable,...entry})=>entry);
+ const fresh=await loadCatalogue(location.origin,fetch,entries);
+ if(epoch!==catalogueEpoch)return false;
+ const before=catalogue.length;
+ catalogue=catalogue.flatMap(g=>g.unavailable?fresh.find(f=>f.id===g.id)??[]:[g]);
+ return catalogue.length!==before||fresh.some(g=>!g.unavailable);
+}
+let retrying=false;
+async function retryGame(g){
+ if(!navigator.onLine){status.textContent='Offline — games require internet.';say(status.textContent);return}
+ status.textContent='Trying to load '+g.title+' again.';say(status.textContent);
+ if(retrying)return;
+ retrying=true;
+ let changed=false;
+ try{changed=await reloadUnavailable()}finally{retrying=false}
+ if(active||panel!==menu)return;
+ if(changed)renderCatalogue(catalogue);
+ // Keep the player on the game they asked for, unless scanning has parked.
+ const position=parked?-1:buttons().findIndex(b=>b.dataset.game===g.id);
+ if(position>=0)index=position;
+ paint();
+ const ready=catalogue.some(x=>x.id===g.id&&!x.unavailable);
+ status.textContent=g.title+(ready?' is ready.':' is still unavailable. Select it to try again.');
+ say(status.textContent);
 }
 window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){status.textContent='Offline — hub settings available; games require internet.';sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
 queueMicrotask(()=>void refreshCatalogue());
-frame.addEventListener('load',()=>{gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards()}});
+frame.addEventListener('load',()=>{gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded()}});
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);
  for(const a of active.achievements??[])if(a.progress&&(gameProgress[profiles.selected][active.id+':'+a.progress.event]?.length??0)>=a.progress.target)gameAwards=unlockGameAward(gameAwards,profiles.selected,active,a.id);
  try{localStorage.setItem('switch-hub-game-progress-v1',JSON.stringify(gameProgress));localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()
  }else if(result.achievementId){gameAwards=unlockGameAward(gameAwards,profiles.selected,active,result.achievementId);try{localStorage.setItem('switch-hub-game-awards-v1',JSON.stringify(gameAwards))}catch{}sendGameAwards()}else if(result.achievementRequest)sendGameAwards();else if(result.exit)exit();else if(result.reply)frame.contentWindow.postMessage(result.reply,location.origin);else if(result.prefs){prefs=result.prefs;persist()}});
-document.addEventListener('click',()=>{void restoreEnhanced()},{capture:true});
+document.addEventListener('focusin',()=>{passiveFocus=null});
+document.addEventListener('click',e=>{
+ // detail is 0 for keyboard, scanner and assistive-technology activation.
+ if(e.detail>0)passiveFocus=e.target.closest?.('button')??null;
+ void restoreEnhanced();
+},{capture:true});
+document.addEventListener('keyup',e=>{
+ const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
+ if(key&&held[key]){held[key]=false;lastInput[key]=performance.now()}
+});
 document.addEventListener('keydown',e=>{
  if(e.code==='Space'||e.key==='Enter')void restoreEnhanced();
  if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}
@@ -398,17 +472,17 @@ document.addEventListener('keydown',e=>{
  // Preserve the native button activation path when a real focused button is
  // outside the scan highlight. Do not change ordinary Space/Enter HID scanning.
  const focused=document.activeElement;
- if(key==='Enter'&&focused instanceof HTMLButtonElement&&panel.contains(focused)&&!focused.classList.contains('scanned')&&!e.repeat){
+ if(key==='Enter'&&focused instanceof HTMLButtonElement&&panel.contains(focused)&&focused!==passiveFocus&&!focused.classList.contains('scanned')&&!e.repeat){
   const now=performance.now();
   if(!acceptSwitch(lastInput[key],now,prefs.inputSensitivity,false)){e.preventDefault();return}
-  lastInput[key]=now;
+  lastInput[key]=now;held[key]=true;
   return;
  }
  e.preventDefault();
  const now=performance.now(),allowed=acceptSwitch(lastInput[key],now,prefs.inputSensitivity,e.repeat);
  if(panel===calibration){counts[allowed?key:'ignored']++;updateReport()}
  if(!allowed)return;
- lastInput[key]=now;
+ lastInput[key]=now;held[key]=true;
  // An accepted press dismisses detailed narration, never activates a choice.
  if(previewBusy){stop();paint();schedule();return}
  if(narrator.busy){

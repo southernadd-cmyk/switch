@@ -33,6 +33,7 @@ try{
    assert.ok(await page.locator('#settings').isVisible(),'Focused native button must activate');
    await page.locator('#settings button').filter({hasText:'Back to games'}).tap();
    await page.evaluate(()=>document.activeElement?.blur());
+   await page.waitForTimeout(150);
    await page.keyboard.press('Space');
    assert.equal(await page.locator('#menu .scanned').getAttribute('data-speech'),'Select profile');
    await page.keyboard.press('Enter');

@@ -1,0 +1,171 @@
+// Regression checks for switch players: activation after a game, failed games,
+// input filtering, catalogue recovery and offline-shell freshness. Uses fixture games.
+import {chromium} from 'playwright';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import assert from 'node:assert/strict';
+import {games} from '../core.js';
+const root=resolve('site');
+const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
+let gameMode='ok',manifestsDown=false,build='A';
+const server=createServer(async(req,res)=>{
+ const path=new URL(req.url,'http://localhost').pathname;
+ const game=games.find(g=>path.startsWith(g.path));
+ if(game){
+  if(path.endsWith('hub.config.json')){
+   if(manifestsDown){res.writeHead(503);res.end();return}
+   res.writeHead(200,{'Content-Type':'application/json'});
+   res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true}}));return;
+  }
+  if(gameMode==='stall')return;
+  if(gameMode==='drop'){req.socket.destroy();return}
+  res.writeHead(gameMode==='missing'?404:200,{'Content-Type':'text/html'});
+  res.end('<!doctype html><html lang="en"><title>Fixture</title><h1>Fixture</h1></html>');return;
+ }
+ try{
+  const file=resolve(root,path.replace(/^\/switch\//,'')||'index.html');
+  if(!path.startsWith('/switch/')||!file.startsWith(root+sep))throw Error('scope');
+  let data=await readFile(file);
+  // Same ten-minute HTTP caching as the real host, with distinguishable builds.
+  if(path.endsWith('/app.js')||path.endsWith('/offline-worker.js'))data=data+'\n// fixture-build-'+build;
+  if(path.endsWith('/offline-worker.js'))data=data.replace(/switch-hub-shell-v2-\w+/,'switch-hub-shell-v2-'+build);
+  res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'max-age=600'});res.end(data);
+ }catch{res.writeHead(404);res.end()}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://127.0.0.1:'+server.address().port+'/switch/';
+const browser=await chromium.launch();
+async function open(prefs={},{clock=false,serviceWorkers='block'}={}){
+ const context=await browser.newContext({viewport:{width:1280,height:720},serviceWorkers}),page=await context.newPage();
+ page.setDefaultTimeout(10000);
+ if(clock)await page.clock.install();
+ await page.addInitScript(p=>{if(window===top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify(p))},{autoScan:false,ttsEnabled:false,...prefs});
+ await page.goto(url);
+ await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+ return page;
+}
+const scanned=page=>page.evaluate(()=>document.querySelector('.scanned')?.dataset.speech??null);
+const statusText=page=>page.locator('#status').textContent();
+async function scanTo(page,selector){
+ for(let i=0;i<20;i++){
+  if(await page.locator(selector).evaluate(b=>b.classList.contains('scanned')))return;
+  await page.waitForTimeout(100);await page.keyboard.press('Space');
+ }
+ throw Error('Scan never reached '+selector);
+}
+async function playAndExit(page){
+ await page.locator('#menu .feature-play').evaluate(b=>b.click());
+ await page.frameLocator('#game').locator('h1').waitFor();
+ await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
+ await page.locator('#menu').waitFor();
+}
+let failures=0;
+async function check(name,run){
+ gameMode='ok';manifestsDown=false;
+ try{await run();console.log('PASS '+name)}catch(error){failures++;console.error('FAIL '+name+': '+error.message)}
+}
+try{
+ await check('manual: Enter selects the highlight, not focus restored after a game',async()=>{
+  const page=await open();await playAndExit(page);
+  await page.waitForTimeout(100);await page.keyboard.press('Space');
+  assert.equal(await scanned(page),'The Office');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#game-info').isVisible());
+  assert.equal(await page.locator('#info-title').textContent(),'The Office');
+  await page.context().close();
+ });
+ await check('auto: Enter selects the highlight, not focus restored after a game',async()=>{
+  const page=await open({autoScan:true,scanInterval:1000});await playAndExit(page);
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.game==='office');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#game-info').isVisible());
+  assert.equal(await page.locator('#info-title').textContent(),'The Office');
+  await page.context().close();
+ });
+ await check('pointer focus does not override the highlight; Tab focus still activates',async()=>{
+  const page=await open();
+  await page.locator('#menu button').filter({hasText:'About'}).click();
+  await page.locator('#support-controls button').filter({hasText:'Read information'}).click();
+  await page.keyboard.press('Space');await page.waitForTimeout(80);await page.keyboard.press('Space');
+  assert.equal(await scanned(page),'Back to games');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#menu').isVisible());
+  await page.waitForTimeout(100);
+  await page.locator('#menu button').first().evaluate(b=>b.focus());await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#achievements').isVisible(),'Tab-focused button keeps native activation');
+  await page.context().close();
+ });
+ for(const mode of ['missing','drop','stall'])await check('game failure returns to the hub: '+mode,async()=>{
+  gameMode=mode;
+  const clock=mode==='stall',page=await open({},{clock});
+  await page.locator('#menu .feature-play').evaluate(b=>b.click());
+  if(clock){await page.clock.runFor(28000);assert.ok(await page.locator('#player').isVisible());await page.clock.runFor(3000)}
+  await page.locator('#menu').waitFor();
+  assert.match(await statusText(page),/could not load/);
+  gameMode='ok';
+  if(clock)await page.clock.runFor(100);else await page.waitForTimeout(100);
+  await page.keyboard.press('Enter');
+  await page.frameLocator('#game').locator('h1').waitFor();
+  assert.ok(await page.locator('#player').isVisible(),'Retry by switch works');
+  await page.context().close();
+ });
+ await check('a working game is not closed by the load timer',async()=>{
+  const page=await open({},{clock:true});
+  await page.locator('#menu .feature-play').evaluate(b=>b.click());
+  await page.frameLocator('#game').locator('h1').waitFor();
+  await page.clock.runFor(60000);
+  assert.ok(await page.locator('#player').isVisible());
+  await page.context().close();
+ });
+ await check('input filter survives a screen change and measures from release',async()=>{
+  const page=await open({autoScan:true,scanInterval:5000,parking:'chosen',inputSensitivity:300});
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Select profile');
+  await page.keyboard.down('Enter');
+  assert.match(await statusText(page),/parked/);
+  await page.waitForTimeout(600);
+  // Dispatch release and bounce together: no dependence on runner speed.
+  await page.evaluate(()=>{for(const type of ['keyup','keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,{key:'Enter',code:'Enter',bubbles:true,cancelable:true}))});
+  assert.match(await statusText(page),/parked/,'Bounce after a long hold must not resume scanning');
+  await page.keyboard.up('Enter');
+  await page.waitForTimeout(400);await page.keyboard.press('Enter');
+  assert.notEqual(await scanned(page),null,'A deliberate later press resumes');
+  await page.context().close();
+ });
+ await check('brief manifest failure recovers by itself',async()=>{
+  manifestsDown=true;const page=await open();
+  assert.equal(await page.locator('#menu .feature-play').count(),0);
+  manifestsDown=false;
+  await page.locator('#menu .feature-play').waitFor();
+  await page.context().close();
+ });
+ await check('longer manifest failure can be retried by switch',async()=>{
+  manifestsDown=true;const page=await open();
+  await page.waitForTimeout(3000);
+  await scanTo(page,'[data-game=taxi]');
+  assert.match(await scanned(page),/try again/);
+  await page.waitForTimeout(100);await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('still unavailable'));
+  manifestsDown=false;
+  await page.waitForTimeout(100);await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('is ready'));
+  await page.waitForTimeout(100);await page.keyboard.press('Enter');
+  assert.equal(await page.locator('#info-title').textContent(),'Switch Cab');
+  await page.context().close();
+ });
+ await check('a quick second deployment installs its own files',async()=>{
+  const page=await open({},{serviceWorkers:'allow'});
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>null));
+  build='B';
+  const cached=await page.evaluate(async()=>{
+   const registration=await navigator.serviceWorker.getRegistration();await registration.update();
+   for(let i=0;i<50&&!registration.waiting;i++)await new Promise(r=>setTimeout(r,100));
+   const cache=await caches.open('switch-hub-shell-v2-B'),hit=await cache.match(new URL('app.js',location.href).href);
+   return (await hit?.text())?.slice(-20);
+  });
+  assert.match(cached??'',/fixture-build-B$/);
+  await page.context().close();
+ });
+}finally{await browser.close();server.closeAllConnections();server.close()}
+assert.equal(failures,0,failures+' switch safety checks failed');
