@@ -9,7 +9,10 @@ export function numberWords(n){
  return small[Math.floor(n/1000)]+' thousand'+(n%1000?(n%1000<100?' and ':' ')+numberWords(n%1000):'');
 }
 export function tokenize(text,lex,vocab,labels={}){
- const raw=String(text).toLowerCase().trim().replace(/\s+/g,' ').replace(/\s*[—–:·]\s*/g,', ').replace(/…/g,'.').replace(/\s+\+\s+/g,' and ').replace(/\s+\/\s+/g,', ');
+ const source=String(text).normalize('NFC');
+ // Time, dates and numeric ranges must be checked before punctuation normalization.
+ const ambiguous=/\d\s*[:/–—-]\s*\d|\d\.\d+\.\d/.test(source);
+ const raw=source.toLowerCase().trim().replace(/\s+/g,' ').replace(/\s*[—–:·]\s*/g,', ').replace(/…/g,'.').replace(/\s+\+\s+/g,' and ').replace(/\s+\/\s+/g,', ');
  const exact=String(text).toLowerCase().trim().replace(/\s+/g,' ');
  if(Object.hasOwn(labels,exact))return labels[exact].slice();
  if(Object.hasOwn(labels,raw))return labels[raw].slice();
@@ -17,8 +20,17 @@ export function tokenize(text,lex,vocab,labels={}){
  // to device speech. Reject punctuation embedded in identifiers rather than
  // silently interpreting a version number or code as a quantity.
 
- if(/\d\s*[/:-]\s*\d|\d\.\d+\.\d|[a-z]\d|\d[a-z]/.test(raw))throw Error('Unsupported numeric format');
- const expanded=raw.replace(/(^|[ ,!?])([-+]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(%)?(?=$|[ ,.!?])/g,(match,prefix,sign,integer,decimal,percent)=>{
+ if(ambiguous||/\d\s*[/:-]\s*\d|\d\.\d+\.\d|[a-z]\d|\d[a-z]/.test(raw))throw Error('Unsupported numeric format');
+ // Ordinary prose punctuation: balanced double quotes mark speech, and
+ // semicolons/parentheses create pauses. Do not erase unmatched delimiters.
+ let prose=raw.replace(/[“”]/g,'"');
+ if((prose.match(/"/g)||[]).length%2)throw Error('Unsupported quotation; use device speech');
+ prose=prose.replace(/"([^"]+)"/g,'$1');
+ let depth=0;
+ for(const ch of prose){if(ch==='(')depth++;else if(ch===')'&&--depth<0)throw Error('Unsupported text; use device speech');}
+ if(depth)throw Error('Unsupported text; use device speech');
+ prose=prose.replace(/[();]/g,', ').replace(/ +/g,' ').replace(/(?:,\s*){2,}/g,', ').replace(/\s+,/g,',').trim();
+ const expanded=prose.replace(/(^|[ ,!?])([-+]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(%)?(?=$|[ ,.!?])/g,(match,prefix,sign,integer,decimal,percent)=>{
   if(integer.replace(/,/g,'').length>4||decimal?.length>4)throw Error('Unsupported numeric format');
   return prefix+(sign==='-'?'minus ':sign==='+'?'plus ':'')+numberWords(Number(integer.replace(/,/g,'')))+(decimal?' point '+[...decimal].map(d=>small[Number(d)]).join(' '):'')+(percent?' percent':'');
  });

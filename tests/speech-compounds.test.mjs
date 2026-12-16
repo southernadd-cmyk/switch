@@ -16,10 +16,19 @@ test('unknown contractions and ambiguous punctuation retain fallback',()=>{
 });
 
 test('bounded numeric formats retain meaningful spoken values',()=>{
- const words=['minus','plus','one','point','five','zero','ten','percent','thousand','two','hundred','and','three','four'];
+ const words=['minus','plus','one','point','five','zero','ten','percent','thousand','two','hundred','and','three','four','thirty'];
  const dictionary=Object.fromEntries(words.map(w=>[w,'a']));
- for(const [input,expected] of [['-1','minus one'],['+1','plus one'],['1.50','one point five zero'],['10%','ten percent'],['1,234','one thousand two hundred and thirty four']].slice(0,4)){
+ for(const [input,expected] of [['-1','minus one'],['+1','plus one'],['1.50','one point five zero'],['10%','ten percent'],['1,234','one thousand two hundred and thirty four']]){
   assert.deepEqual(tokenize(input,dictionary,vocab),tokenize(expected,dictionary,vocab));
  }
  assert.throws(()=>tokenize('10000',dictionary,vocab));
+});
+
+test('balanced dialogue and prose delimiters preserve words and pauses',()=>{
+ const dict={well:'w',known:'k',a:'a'};
+ const v={...vocab,',':7,'.':8};
+ assert.deepEqual(tokenize('“well known”',dict,v),tokenize('well known',dict,v));
+ assert.deepEqual(tokenize('well; known',dict,v),tokenize('well, known',dict,v));
+ assert.deepEqual(tokenize('well (known)',dict,v),tokenize('well, known,',dict,v));
+ for(const s of ['“well','well (known','well) known','12:30','1–2','1/2'])assert.throws(()=>tokenize(s,dict,v));
 });
