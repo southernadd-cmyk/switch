@@ -12,7 +12,7 @@ test('alphabetic compounds use known component words',()=>{
  assert.deepEqual(tokenize("a",lex,vocab),[0,5,10,0]);
 });
 test('unknown contractions and ambiguous punctuation retain fallback',()=>{
- for(const text of ["can't","'well'","1/2","1.2.3","12:30","well--known"])assert.throws(()=>tokenize(text,lex,vocab));
+ for(const text of ["can't","'well","1/2","1.2.3","12:30","well--known"])assert.throws(()=>tokenize(text,lex,vocab));
 });
 
 test('bounded numeric formats retain meaningful spoken values',()=>{
@@ -31,4 +31,14 @@ test('balanced dialogue and prose delimiters preserve words and pauses',()=>{
  assert.deepEqual(tokenize('well; known',dict,v),tokenize('well, known',dict,v));
  assert.deepEqual(tokenize('well (known)',dict,v),tokenize('well, known,',dict,v));
  for(const s of ['“well','well (known','well) known','12:30','1–2','1/2'])assert.throws(()=>tokenize(s,dict,v));
+});
+
+test('known story designations and plural possessives preserve pronunciation',()=>{
+ const dict={...lex,builders:'w',warning:'k',kappa:'k',seven:'d',scp:'a',s:'d',c:'n',p:'k',three:'w',eight:'d',four:'n',lost:'a',area:'w',one:'n'};
+ assert.deepEqual(tokenize("builders’ warning",dict,vocab),tokenize("builders warning",dict,vocab));
+ assert.deepEqual(tokenize("‘lost’",dict,vocab),tokenize("lost",dict,vocab));
+ assert.deepEqual(tokenize("Kappa-7",dict,vocab),tokenize("Kappa seven",dict,vocab));
+ assert.deepEqual(tokenize("SCP-3848",dict,vocab),tokenize("s c p three eight four eight",dict,vocab));
+ assert.deepEqual(tokenize("Area-11",dict,vocab),tokenize("area one one",dict,vocab));
+ for(const s of ["foo-7","1/2","12:30","'lost"])assert.throws(()=>tokenize(s,dict,vocab));
 });
