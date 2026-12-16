@@ -18,3 +18,11 @@ assert.ok(groups['move-template']?.count>0&&groups['singles-commentary']?.count>
 for(const [category,g] of Object.entries(groups))console.log('Office speech '+category+': '+JSON.stringify({count:g.count,supported:g.supported,unresolvedTemplates:g.unresolvedTemplates,failures:g.failures.slice(0,8)}));
 console.log('Office simulated move coverage: '+JSON.stringify({rosterCount:corpus.rosterCount,participants:corpus.participants.length,graphNodes:corpus.graphNodes,observedMoveIds:corpus.observedMoveIds.length,observedTagEventIds:corpus.observedTagEventIds}));
 await writeFile('hub-audit/office-speech-coverage.json',JSON.stringify({scope:corpus.scope,rosterCount:corpus.rosterCount,participants:corpus.participants,graphNodes:corpus.graphNodes,observedMoveIds:corpus.observedMoveIds,observedTagEventIds:corpus.observedTagEventIds,groups},null,2));
+
+// Keep the verified engine corpus as a regression gate, separate from heuristic source candidates.
+assert.equal(corpus.participants.length,corpus.rosterCount,'Every roster participant must be sampled');
+for(const [category,min] of Object.entries({'move-name':878,'move-template':1894,'roster-name':80,'roster-finisher':80,'singles-commentary':10000,'tag-commentary':8000})){
+ const group=groups[category];
+ assert.ok(group&&group.count>=min,'Office speech corpus shrank: '+category);
+ assert.equal(group.supported,group.count,'Office speech regression: '+category+' '+JSON.stringify(group.failures.slice(0,5)));
+}
