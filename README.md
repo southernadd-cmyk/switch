@@ -104,6 +104,8 @@ npm run check
 npm test
 ```
 
+Browser audits need `npm ci` and `npx playwright install chromium webkit` first. CI packages, actions and downloaded assets are pinned: npm in package-lock.json, Python in requirements-voice.txt (generated from requirements-voice.in), and fonts and the voice runtime by checksum in scripts/. Update them deliberately, in a pull request.
+
 For local UI development, a static HTTP server can serve the repository at /switch/. Full integration additionally requires the built site assets, Playwright Chromium and the live same-origin game deployments. Follow the checked-in GitHub Actions workflow for build prerequisites.
 
 - scripts/audit-hub.mjs: browser layout, keyboard scanning, calibration, profiles, settings, tutorial, achievements and support screens.

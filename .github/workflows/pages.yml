@@ -12,28 +12,29 @@ on:
         default: true
 permissions:
   contents: read
-  actions: read
-  pages: write
-  id-token: write
 concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  deploy:
+  # Installs packages and runs downloaded tools, so it cannot publish.
+  build:
     runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      artifact: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js offline-worker.js favicon.svg site/
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
       - name: Restore game preview and catalogue cache
         id: previews
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/previews
@@ -44,7 +45,7 @@ jobs:
       - name: Migrate existing asset snapshot when needed
         id: legacy
         if: steps.previews.outputs.cache-matched-key == ''
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/fonts
@@ -58,7 +59,7 @@ jobs:
             hub-assets-v1-${{ hashFiles('favicon.svg', 'social-preview.svg', 'scripts/build-branding.sh', 'scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-assets.mjs') }}-
       - name: Restore independent branding cache
         id: branding
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/fonts
@@ -102,7 +103,7 @@ jobs:
       - name: Install Chromium for full refresh
         if: steps.mode.outputs.full == 'true'
         run: |
-          npm install --no-save --package-lock=false playwright@1.56.1
+          npm ci --ignore-scripts
           npx playwright install --with-deps chromium
       - name: Capture live game previews
         if: steps.mode.outputs.full == 'true'
@@ -131,11 +132,11 @@ jobs:
           PY
       - name: Restore optional neural voice assets
         id: pico
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: site/pico
           key: pico-preview-v3-${{ steps.game_sources.outputs.digest }}-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/source_vocabulary.py', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         if: steps.pico.outputs.cache-hit != 'true'
         with:
           python-version: '3.11'
@@ -144,9 +145,9 @@ jobs:
         env:
           PICO_GAME_REVISIONS: ${{ steps.game_sources.outputs.revisions }}
         run: |
-          pip install 'kittenml==0.9.9' 'onnxruntime>=1.20,<2' soundfile
+          pip install --require-hashes -r requirements-voice.txt
           bash scripts/build-pico-preview.sh site/pico
-      - uses: actions/cache/save@v4
+      - uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: steps.pico.outputs.cache-hit != 'true'
         with:
           path: site/pico
@@ -163,7 +164,7 @@ jobs:
         run: node scripts/audit-hub.mjs
       - name: Save independent game preview cache
         if: steps.mode.outputs.full == 'true' || steps.previews.outputs.cache-matched-key == ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/previews
@@ -171,7 +172,7 @@ jobs:
           key: ${{ steps.previews.outputs.cache-primary-key }}
       - name: Save independent branding cache
         if: steps.branding.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/fonts
@@ -179,13 +180,13 @@ jobs:
             site/apple-touch-icon.png
             site/social-preview.png
           key: ${{ steps.branding.outputs.cache-primary-key }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: hub-audit-${{ github.run_id }}-${{ github.run_attempt }}
           path: hub-audit/
           if-no-files-found: warn
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: site
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
@@ -201,7 +202,22 @@ jobs:
           done
           echo "::error::Expected exactly one visible deployment artifact"
           exit 1
-      - uses: actions/deploy-pages@v4
+
+  # Publishes the finished site and runs nothing else. Manual runs on other
+  # branches build without publishing.
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5
         id: deploy
         with:
-          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+          artifact_name: ${{ needs.build.outputs.artifact }}
