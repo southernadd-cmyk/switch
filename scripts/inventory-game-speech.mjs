@@ -40,6 +40,18 @@ export function inventory(input){
    }
    return null;
   }
+  // Recover literal-anchored concatenations without guessing runtime values.
+  // A plus expression without a proven string anchor may be arithmetic.
+  function pattern(n){
+   if(ts.isParenthesizedExpression(n))return pattern(n.expression);
+   if(ts.isStringLiteralLike(n))return {parts:[n.text],expressions:[],anchor:true};
+   if(ts.isTemplateExpression(n))return {parts:[n.head.text,...n.templateSpans.map(s=>s.literal.text)],expressions:n.templateSpans.map(s=>s.expression.getText(source)),anchor:true};
+   if(ts.isBinaryExpression(n)&&n.operatorToken.kind===ts.SyntaxKind.PlusToken){
+    const a=pattern(n.left),b=pattern(n.right);
+    if(a.anchor||b.anchor)return {parts:[...a.parts.slice(0,-1),a.parts.at(-1)+b.parts[0],...b.parts.slice(1)],expressions:[...a.expressions,...b.expressions],anchor:true};
+   }
+   return {parts:['',''],expressions:[n.getText(source)],anchor:false};
+  }
   // Inventory authored pools with their declaration/property names, rather
   // than treating arbitrary code strings as verified dialogue.
   function pool(n,key,depth=0){
@@ -68,7 +80,11 @@ export function inventory(input){
        const values=resolve(arg);
        if(values)for(const value of values)add('resolved-call',n,value,{callee,expression:arg.getText(source)});
        else if(ts.isTemplateExpression(arg))add('template-call',n,arg.getText(source),{callee,parts:[arg.head.text,...arg.templateSpans.map(s=>s.literal.text)],expressions:arg.templateSpans.map(s=>s.expression.getText(source))});
-       else add('unresolved-call',n,arg.getText(source),{callee});
+       else {
+        const p=pattern(arg);
+        if(p.anchor&&p.expressions.length)add('template-call',n,arg.getText(source),{callee,parts:p.parts,expressions:p.expressions});
+        else add('unresolved-call',n,arg.getText(source),{callee});
+       }
       }
      }else add('unresolved-call',n,'',{callee});
     }

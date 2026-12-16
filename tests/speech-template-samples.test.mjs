@@ -16,3 +16,9 @@ test('unknown slots are not counted as supported utterances',()=>{
  const r=templateSamples({parts:['Value ',''],expressions:['unknown']},{names:[],dialogue:[]});
  assert.equal(r.unresolved,true);assert.deepEqual(r.samples,[]);
 });
+
+test('status and body slots use authored candidates without claiming reachability',()=>{
+ const r=templateSamples({parts:['Final bell. ',' ',''],expressions:['status','d.body']},{names:[],dialogue:['Match ended','Ready']});
+ assert.equal(r.unresolved,false);assert.ok(r.samples.some(s=>s.text==='Final bell. Match ended Ready'));
+ assert.ok(r.slots.every(s=>s.kind==='source-dialogue-candidate'));
+});

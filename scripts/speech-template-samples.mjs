@@ -1,7 +1,7 @@
 // Deterministic slot-specific sampling. Source candidates are not proof that
 // a value reaches a specific expression; provenance and unknowns stay visible.
 const nameKey=/name|surname|first.?name|last.?name|forename|identity|stable|manager|wrestler|wizard|crew|captain|rival/i;
-const dialogueKey=/dialogue|dialog|story|narration|commentary|speech|spoken|description|message|line|summary|text/i;
+const dialogueKey=/dialogue|dialog|story|narration|commentary|speech|spoken|description|message|line|summary|text|status|title|\bbody\b/i;
 const numberKey=/count|round|row|col|level|health|score|turn|price|cost|fuel|money|distance|seconds|minutes|number|index|total|amount|length|damage|rating|progress/i;
 const human=s=>typeof s==='string'&&s.length>0&&s.length<=180&&/[a-z]/i.test(s)&&!/[<>{}\\]/.test(s);
 const fieldOf=e=>e.field||e.key?.split('.').at(-1)?.replace(/\[\d+\]/g,'')||'';
