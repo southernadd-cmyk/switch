@@ -26,3 +26,11 @@ for(const [category,min] of Object.entries({'move-name':878,'move-template':1894
  assert.ok(group&&group.count>=min,'Office speech corpus shrank: '+category);
  assert.equal(group.supported,group.count,'Office speech regression: '+category+' '+JSON.stringify(group.failures.slice(0,5)));
 }
+
+// The verified authored dialogue corpus must remain supported as banks evolve.
+for(const [category,min] of Object.entries({'promo-bank':8424,'backstage-room':1040,'backstage-promo':320})){
+ const group=groups[category];
+ assert.ok(group&&group.count>=min,'Office dialogue corpus shrank: '+category);
+ assert.equal(group.unresolvedTemplates,0,'Unresolved Office dialogue template: '+category);
+ assert.equal(group.supported,group.count,'Office dialogue speech regression: '+category+' '+JSON.stringify(group.failures.slice(0,5)));
+}
