@@ -18,7 +18,7 @@ test('unknown contractions and ambiguous punctuation retain fallback',()=>{
 test('bounded numeric formats retain meaningful spoken values',()=>{
  const words=['minus','plus','one','point','five','zero','ten','percent','thousand','two','hundred','and','three','four','thirty'];
  const dictionary=Object.fromEntries(words.map(w=>[w,'a']));
- for(const [input,expected] of [['-1','minus one'],['+1','plus one'],['1.50','one point five zero'],['10%','ten percent'],['1,234','one thousand two hundred and thirty four']])){
+ for(const [input,expected] of [['-1','minus one'],['+1','plus one'],['1.50','one point five zero'],['10%','ten percent'],['1,234','one thousand two hundred and thirty four']]){
   assert.deepEqual(tokenize(input,dictionary,vocab),tokenize(expected,dictionary,vocab));
  }
  assert.throws(()=>tokenize('10000',dictionary,vocab));
