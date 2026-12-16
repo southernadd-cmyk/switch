@@ -112,6 +112,10 @@ For local UI development, a static HTTP server can serve the repository at /swit
 
 Routine pushes publish using independently cached branding and game-preview assets. Scheduled or manually requested full Pages builds refresh discovery and live screenshots; a cold cache may require a full rebuild. Main pushes run syntax/unit checks; relevant PRs and scheduled/manual CI run browser and integration checks. Automated results are not proof of full physical-device accessibility.
 
+## Licence
+
+The hub's own code is available under the [MIT licence](LICENSE). This does not cover the separate games, the fonts or the optional enhanced voice assets, which keep their own licences.
+
 ## Credits and reporting
 
 The hub retains compatibility with [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Functional typography uses Atkinson Hyperlegible; display headings use Kablammo (both SIL Open Font License). See individual game repositories for their code, art, audio, narrative and third-party licence notices. Do not assume that all game assets share a single licence.
