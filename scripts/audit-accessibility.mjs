@@ -72,6 +72,21 @@ try{
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length>=5);
    const click=async(s,label)=>page.locator(s+' button').filter({hasText:label}).first().click();
    await inspect(page,'menu',config);
+   // Exercise the real manual scan path (the same paint function as auto scan).
+   // The status text must not change any menu panel or game card geometry.
+   const geometry=()=>page.evaluate(()=>[...document.querySelectorAll('#menu, #menu .comic-navigation, #menu .comic-feature, #menu .comic-gallery, #menu .comic-game, #status')].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height].map(v=>Math.round(v*10)/10)}));
+   const baseline=await geometry();
+   const stops=await page.locator('#menu button').count();
+   const visited=new Set();
+   for(let i=0;i<=stops;i++){
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(160);
+    const selected=await page.locator('#menu button.scanned').evaluateAll(els=>els.map(e=>e.dataset.game||e.dataset.status));
+    for(const id of selected)visited.add(id);
+    assert.deepEqual(await geometry(),baseline,config.name+' menu shifted during scan: '+selected.join(', '));
+   }
+   assert.ok(visited.has('merlin'),config.name+' Merlin was not scanned');
+   console.log(config.name,'PASS menu geometry stable through '+visited.size+' scan stops');
    await click('#menu','Select profile');await inspect(page,'profiles',config);await click('#profile-controls','Back to games');
    await click('#menu','Accessibility settings');await inspect(page,'settings',config);
    await click('#settings','Advanced accessibility');await inspect(page,'advanced-display',config);
