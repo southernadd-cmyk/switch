@@ -167,3 +167,9 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
 .header-player{display:flex;align-items:baseline;justify-content:flex-end;gap:.65em;flex-wrap:wrap}
 #switch-mode{font-family:Atkinson,system-ui,sans-serif;font-size:.8em;font-weight:700;line-height:1.25;color:#fff;white-space:nowrap}
 @media(max-width:600px){.header-player{gap:.1em .45em}#switch-mode{font-size:.75em}}
+
+/* The scan status changes on every highlight. Reserve its space on the
+   catalogue so wrapping a long title/description cannot resize the grid.
+   The complete label remains on the card and in speech. */
+body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 12px);min-height:calc(2lh + 12px);max-height:calc(2lh + 12px);overflow:hidden;overflow-wrap:anywhere}
+@media(max-width:600px){body:has(#menu:not([hidden])) #status{height:calc(3lh + 12px);min-height:calc(3lh + 12px);max-height:calc(3lh + 12px)}}
