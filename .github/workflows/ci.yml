@@ -119,7 +119,7 @@ jobs:
       - name: Rebuild branding only when missing
         if: steps.mode.outputs.brand == 'true'
         run: bash scripts/build-branding.sh
-      - run: npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3 && npx playwright install --with-deps chromium webkit
+      - run: npm install --no-save --package-lock=false playwright@1.56.1 axe-core@4.10.3 typescript@5.9.3 && npx playwright install --with-deps chromium webkit
       - name: Capture previews on preview cache miss
         if: steps.mode.outputs.full == 'true'
         run: |
@@ -135,10 +135,13 @@ jobs:
         with:
           python-version: '3.11'
       - name: Audit enhanced speech coverage with generated pronunciation assets
+        env:
+          PICO_SOURCE_AUDIT: '1'
         run: |
           pip install 'kittenml==0.9.9' 'onnxruntime>=1.20,<2' soundfile
           python experiments/pico/build_frontend.py
           node scripts/audit-enhanced-labels.mjs
+          node scripts/audit-game-speech-source.mjs
       - run: node scripts/audit-hub.mjs
       - run: node scripts/audit-mobile-access.mjs
       - run: node scripts/audit-offline.mjs
