@@ -1,31 +1,89 @@
-// Parse game source as data, never execute it. Inventory speech calls, authored
-// string candidates and unresolved expressions separately; candidates are not
-// proof of reachability or of a complete speech call graph.
+// Static analysis only. No source code is executed.
 import ts from 'typescript';
 import {readFileSync} from 'node:fs';
-const input=JSON.parse(readFileSync(0,'utf8'));
-const entries=[];
-const add=(kind,node,text,extra={})=>entries.push({kind,line:source.getLineAndCharacterOfPosition(node.getStart(source)).line+1,text,...extra});
-const source=ts.createSourceFile(input.path,input.text,ts.ScriptTarget.Latest,true,input.path.endsWith('.tsx')?ts.ScriptKind.TSX:input.path.endsWith('.jsx')?ts.ScriptKind.JSX:undefined);
-const speechName=/^(?:speak(?:Text|Label|Line|Status|Help)?|say(?:Text|Label|Line)?|narrat(?:e|ion)|announce(?:Text|Status)?|hubSpeak|hubHelp|readAloud|queueSpeech|ttsSpeak|speechSynthesis\.speak)$/i;
-const candidate=s=>typeof s==='string'&&/[a-z]/i.test(s)&&s.trim().length>0;
-function expression(n){
- if(ts.isStringLiteralLike(n))return {kind:'static-call',text:n.text};
- if(ts.isTemplateExpression(n))return {kind:'template-call',text:n.getText(source),parts:[n.head.text,...n.templateSpans.map(s=>s.literal.text)],expressions:n.templateSpans.map(s=>s.expression.getText(source))};
- return {kind:'unresolved-call',text:n.getText(source)};
-}
-function visit(n){
- if(ts.isCallExpression(n)||ts.isNewExpression(n)){
-  const callee=n.expression.getText(source),name=callee.split('.').at(-1);
-  if(speechName.test(name)||speechName.test(callee)||name==='SpeechSynthesisUtterance'){
-   const arg=n.arguments?.[0];
-   if(arg){const {kind,text,...rest}=expression(arg);add(kind,n,text,{callee,...rest})}
-   else add('unresolved-call',n,'',{callee});
+import {parse} from 'parse5';
+export function inventory(input){
+ const entries=[],parseErrors=[];
+ const speechName=/^(?:speak(?:Text|Label|Line|Status|Help)?|say(?:Text|Label|Line)?|narrat(?:e|ion)|announce(?:Text|Status)?|hubSpeak|hubHelp|readAloud|queueSpeech|ttsSpeak|speechSynthesis\.speak)$/i;
+ const candidate=s=>typeof s==='string'&&/[a-z]/i.test(s)&&s.trim().length>0;
+ function script(text,path,offset=0){
+  const source=ts.createSourceFile(path,text,ts.ScriptTarget.Latest,true,path.endsWith('.tsx')?ts.ScriptKind.TSX:path.endsWith('.jsx')?ts.ScriptKind.JSX:undefined);
+  const add=(kind,node,text,extra={})=>entries.push({kind,line:offset+source.getLineAndCharacterOfPosition(node.getStart(source)).line+1,text,...extra});
+  // Use the TypeScript binder to distinguish shadowed lexical bindings.
+  const options={allowJs:true,noLib:true,noResolve:true,target:ts.ScriptTarget.Latest};
+  const host=ts.createCompilerHost(options);
+  host.getSourceFile=n=>n===path?source:undefined;
+  host.fileExists=n=>n===path;host.readFile=n=>n===path?text:undefined;
+  const checker=ts.createProgram([path],options,host).getTypeChecker();
+  function resolve(n,seen=new Set(),depth=0){
+   if(depth>12||seen.has(n))return null;
+   const next=new Set(seen).add(n), recur=x=>resolve(x,next,depth+1);
+   if(ts.isStringLiteralLike(n)||ts.isNumericLiteral(n))return [n.text];
+   if(ts.isParenthesizedExpression(n))return recur(n.expression);
+   if(ts.isIdentifier(n)){
+    const d=checker.getSymbolAtLocation(n)?.valueDeclaration;
+    if(d&&ts.isVariableDeclaration(d)&&d.initializer&&ts.isVariableDeclarationList(d.parent)&&(d.parent.flags&ts.NodeFlags.Const))return recur(d.initializer);
+   }
+   if(ts.isConditionalExpression(n)){
+    const a=recur(n.whenTrue),b=recur(n.whenFalse);
+    if(a&&b&&a.length+b.length<=32)return [...new Set([...a,...b])];
+   }
+   if(ts.isBinaryExpression(n)&&n.operatorToken.kind===ts.SyntaxKind.PlusToken){
+    const a=recur(n.left),b=recur(n.right);
+    // Only join known string operands; numeric addition is not concatenation.
+    if(a&&b&&a.length*b.length<=32&&(ts.isStringLiteralLike(n.left)||ts.isStringLiteralLike(n.right)))return a.flatMap(x=>b.map(y=>x+y));
+   }
+   if(ts.isTemplateExpression(n)){
+    let values=[n.head.text];
+    for(const span of n.templateSpans){const choices=recur(span.expression);if(!choices||values.length*choices.length>32)return null;values=values.flatMap(v=>choices.map(c=>v+c+span.literal.text))}
+    return values;
+   }
+   return null;
   }
+  function visit(n){
+   if(ts.isCallExpression(n)||ts.isNewExpression(n)){
+    const callee=n.expression.getText(source),name=callee.split('.').at(-1);
+    if(speechName.test(name)||speechName.test(callee)||name==='SpeechSynthesisUtterance'){
+     const arg=n.arguments?.[0];
+     if(arg){
+      if(ts.isStringLiteralLike(arg))add('static-call',n,arg.text,{callee});
+      else {
+       const values=resolve(arg);
+       if(values)for(const value of values)add('resolved-call',n,value,{callee,expression:arg.getText(source)});
+       else if(ts.isTemplateExpression(arg))add('template-call',n,arg.getText(source),{callee,parts:[arg.head.text,...arg.templateSpans.map(s=>s.literal.text)],expressions:arg.templateSpans.map(s=>s.expression.getText(source))});
+       else add('unresolved-call',n,arg.getText(source),{callee});
+      }
+     }else add('unresolved-call',n,'',{callee});
+    }
+   }
+   if(ts.isStringLiteralLike(n)&&candidate(n.text))add('authored-candidate',n,n.text);
+   if(ts.isTemplateExpression(n))add('template-candidate',n,n.getText(source),{parts:[n.head.text,...n.templateSpans.map(s=>s.literal.text)],expressions:n.templateSpans.map(s=>s.expression.getText(source))});
+   ts.forEachChild(n,visit);
+  }
+  visit(source);
+  parseErrors.push(...source.parseDiagnostics.map(d=>({line:offset+source.getLineAndCharacterOfPosition(d.start??0).line+1,message:ts.flattenDiagnosticMessageText(d.messageText,' ')})));
  }
- if(ts.isStringLiteralLike(n)&&candidate(n.text))add('authored-candidate',n,n.text);
- if(ts.isTemplateExpression(n))add('template-candidate',n,n.getText(source),{parts:[n.head.text,...n.templateSpans.map(s=>s.literal.text)],expressions:n.templateSpans.map(s=>s.expression.getText(source))});
- ts.forEachChild(n,visit);
+ if(input.path.endsWith('.html')){
+  const doc=parse(input.text,{sourceCodeLocationInfo:true});
+  function walk(n){
+   const line=n.sourceCodeLocation?.startLine??1;
+   if(n.tagName==='script'){
+    const type=n.attrs?.find(a=>a.name==='type')?.value??'';
+    const text=n.childNodes?.map(c=>c.value??'').join('')??'';
+    if(!n.attrs?.some(a=>a.name==='src')&&(!type||/^(module|text\/javascript|application\/javascript)$/.test(type)))script(text,input.path+'.js',(n.childNodes?.[0]?.sourceCodeLocation?.startLine??line)-1);
+    else if(text.trim())entries.push({kind:'unprocessed-content',line,text:type});
+    return;
+   }
+   if(['style','noscript'].includes(n.tagName))return;
+   if(n.nodeName==='#text'&&candidate(n.value))entries.push({kind:'authored-candidate',line,text:n.value.trim()});
+   for(const a of n.attrs??[])if(['aria-label','title','alt','data-speech','data-status'].includes(a.name)&&candidate(a.value))entries.push({kind:a.name==='data-speech'?'markup-speech':'authored-candidate',line,text:a.value});
+   for(const c of n.childNodes??[])walk(c);
+  }
+  walk(doc);
+ }else script(input.text,input.path);
+ return {entries,parseErrors};
 }
-visit(source);
-process.stdout.write(JSON.stringify({entries,parseErrors:source.parseDiagnostics.map(d=>({start:d.start,message:ts.flattenDiagnosticMessageText(d.messageText,' ')}))}));
+if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
+ const input=JSON.parse(readFileSync(0,'utf8'));
+ process.stdout.write(JSON.stringify(inventory(input)));
+}

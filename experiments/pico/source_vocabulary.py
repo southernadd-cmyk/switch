@@ -52,7 +52,7 @@ def collect():
                 source_text = f.read_text(encoding='utf-8', errors='replace')
                 counts.update(w.lower() for w in WORDS.findall(source_text))
                 if audit:
-                    if p.suffix.lower() in {'.js', '.mjs', '.ts', '.tsx', '.jsx'}:
+                    if p.suffix.lower() in {'.js', '.mjs', '.ts', '.tsx', '.jsx', '.html'}:
                         data = json.loads(subprocess.check_output(['node', 'scripts/inventory-game-speech.mjs'], input=json.dumps({'path': rel, 'text': source_text}), text=True, timeout=60))
                         records.append({'path': rel, **data})
                     elif p.suffix.lower() == '.json':
