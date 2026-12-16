@@ -13,13 +13,13 @@ export function tokenize(text,lex,vocab,labels={}){
  const exact=String(text).toLowerCase().trim().replace(/\s+/g,' ');
  if(Object.hasOwn(labels,exact))return labels[exact].slice();
  if(Object.hasOwn(labels,raw))return labels[raw].slice();
- // Reject decimals, negative values, dates and grouped numbers until supported.
+ // Preserve fallback for ambiguous numeric formats; support ordinary contractions and compounds.
  if(/[\d][.,][\d]|[-+][\d]|\d[/:%-]/.test(raw))throw Error('Unsupported numeric format');
- const normalized=raw.replace(/\b\d+\b/g,n=>numberWords(Number(n))).replace(/ +/g,' ');
- if(!normalized||!/^[a-z ,.!?]+$/.test(normalized))throw Error('Unsupported text; use device speech');
- const parts=normalized.match(/[a-z]+|[,.!?]| +/g)||[];
+ const normalized=raw.normalize('NFC').replace(/[’‘]/g,"'").replace(/([a-z])-(?=[a-z])/g,(_,letter)=>letter+' ').replace(/\b\d+\b/g,n=>numberWords(Number(n))).replace(/ +/g,' ');
+ if(!normalized||!/^[a-z' ,.!?]+$/.test(normalized))throw Error('Unsupported text; use device speech');
+ const parts=normalized.match(/[a-z]+(?:'[a-z]+)*|[,.!?]| +/g)||[];
  const phonemes=parts.map(p=>{
-  if(/^[a-z]+$/.test(p)){if(!Object.hasOwn(lex,p))throw Error('Unknown word: '+p);return lex[p]}
+  if(/^[a-z]/.test(p)){if(!Object.hasOwn(lex,p))throw Error('Unknown word: '+p);return lex[p]}
   return p;
  }).join('');
  const ids=[0];
