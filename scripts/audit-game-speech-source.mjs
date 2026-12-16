@@ -29,6 +29,14 @@ for(const game of inventory){
  const summary={files:game.files,staticCalls:staticCalls.length,staticSupported:staticCalls.filter(e=>e.pass).length,templateCalls:templates.length,templateSamples:templates.reduce((n,e)=>n+e.samples.length,0),templateSamplesSupported:templates.reduce((n,e)=>n+e.samples.filter(s=>s.pass).length,0),resolvedCalls:resolved.length,resolvedSupported:resolved.filter(e=>e.pass).length,unresolvedCalls:unresolved.length,nameCandidates:names.length,nameCandidatesSupported:names.filter(e=>e.pass).length,dialogueCandidates:dialogue.length,dialogueCandidatesSupported:dialogue.filter(e=>e.pass).length,templatesWithUnknownSlots:templates.filter(e=>e.unresolved).length,truncatedTemplates:templates.filter(e=>e.truncated).length,unprocessedContent:entries.filter(e=>e.kind==='unprocessed-content').length,authoredCandidates:candidates.length,authoredCandidatesSupported:candidates.filter(e=>e.pass).length,candidateTemplates:candidateTemplates.length,parseErrors:parseErrors.length,unprocessedFiles:unprocessed.length};
  reports.push({game:game.game,revision:game.revision,summary,excluded:game.excluded,staticCalls,resolved,templates,unresolved,names,dialogue,candidates,candidateTemplates,parseErrors,unprocessed});
  console.log('Source speech audit '+game.game+': '+JSON.stringify(summary));
+ for(const [category,rows] of Object.entries({staticCalls,resolved,names,dialogue,templateSamples:templates.flatMap(t=>t.samples)})){
+  const failures=rows.filter(r=>!r.pass),reasons={};
+  for(const r of failures){
+   const kind=(r.reason||'Unknown').split(':')[0];
+   reasons[kind]=(reasons[kind]||0)+1;
+  }
+  console.log('Source speech gaps '+game.game+' '+category+': '+JSON.stringify({reasons,examples:failures.slice(0,8).map(r=>({text:r.text.slice(0,240),reason:r.reason,path:r.path,line:r.line}))}));
+ }
 }
 await writeFile('hub-audit/game-speech-source-coverage.json',JSON.stringify({scope:'Heuristic speech call names and authored string candidates from parsed JS/TS/JSON/HTML; not complete reachability, dynamic value coverage or acoustic validation. Name and dialogue pools are heuristic source candidates; slot-specific samples are bounded and may not be reachable. Unknown slots remain unresolved.',reports},null,2));
 assert.equal(reports.length,5);
