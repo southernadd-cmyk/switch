@@ -10,7 +10,7 @@ for(const row of corpus.rows){
  group.count++;
  // A fixed test substitution is not evidence of every possible runtime value.
  const slots=[...row.text.matchAll(/\{([^{}]+)\}/g)].map(m=>m[1]);
- const sample=row.text.replace(/\{A\}/g,'Alex').replace(/\{D\}/g,'Morgan');
+ const sample=row.text.replace(/\{A\}/g,'Alex').replace(/\{D\}/g,'Morgan').replace(/\{part\}/g,'shoulder');
  if(/\{[^{}]+\}/.test(sample)){group.unresolvedTemplates++;group.failures.push({...row,reason:'Unresolved template slots',slots});continue}
  try{narrationTokens(sample,...assets);group.supported++}catch(e){group.failures.push({...row,sample,reason:e.message})}
 }
