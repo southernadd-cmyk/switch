@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),frame=document.querySelector('#game'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -159,10 +159,9 @@ function showGameInfo(g){
  button(infoControls,'Back to games',()=>show(menu));
  show(infoPanel);stop();say(spoken,schedule);
 }
-const enhancedVoiceNames=['eleanor','edith','otis','frank'];
 const displayEnhancedVoice=v=>v[0].toUpperCase()+v.slice(1);
 function voicePickerLabel(){
- if(prefs.enhancedSpeech)return 'Voice: '+displayEnhancedVoice(prefs.enhancedVoice)+' (Enhanced'+(prefs.pitch!==1?' — device fallback: pitch':!enhancedPreview?.speechReady()?' — device fallback':'')+')';
+ if(prefs.enhancedSpeech)return 'Voice: '+displayEnhancedVoice(prefs.enhancedVoice)+' (Enhanced'+(prefs.pitch!==1?' — pitch requires device speech, using '+voiceSelectionLabel(speech.voices(),prefs):!enhancedPreview?.speechReady()?' — using '+voiceSelectionLabel(speech.voices(),prefs):'')+')';
  return 'Voice: '+voiceSelectionLabel(speech.voices(),prefs)+' (Device)';
 }
 async function cycleSpeechVoice(){
@@ -170,7 +169,7 @@ async function cycleSpeechVoice(){
  const list=speech.voices();
  if(prefs.enhancedSpeech){
   const i=enhancedVoiceNames.indexOf(prefs.enhancedVoice);
-  if(i<3){prefs={...prefs,enhancedVoice:enhancedVoiceNames[i+1]};save();return}
+  if(i<enhancedVoiceNames.length-1){prefs={...prefs,enhancedVoice:enhancedVoiceNames[i+1]};save();return}
   const first=nextVoicePreference(list,{voiceName:null});
   prefs={...prefs,...first,enhancedSpeech:false};save();return;
  }
@@ -209,7 +208,7 @@ function renderAdvanced(){
   nav('enhanced','Enhanced voices');
   nav('display','Display options');
  }else if(advancedPage==='enhanced'){
-  cycle('enhancedVoice',['eleanor','edith','otis','frank'],'Enhanced voice',v=>v[0].toUpperCase()+v.slice(1));
+  cycle('enhancedVoice',enhancedVoiceNames,'Enhanced voice',v=>v[0].toUpperCase()+v.slice(1));
   button(advancedControls,'Enhanced hub speech: '+(prefs.enhancedSpeech?'On':'Off'),()=>{if(prefs.enhancedSpeech){prefs={...prefs,enhancedSpeech:false};save();return}if(!enhancedPreview?.previewReady()){status.textContent='Download voices first.';return}stop();const id=++previewEpoch;previewBusy=true;enhancedPreview.unlockAudio().then(()=>{if(id!==previewEpoch)return;prefs={...prefs,enhancedSpeech:true};save();status.textContent='Enhanced hub speech enabled.'},()=>{if(id!==previewEpoch)return;previewBusy=false;schedule();status.textContent='Audio unavailable. Device speech remains active.'})},'Uses device speech if enhanced audio is unavailable. Pitch other than 1 uses device speech.');
   if(enhancedPreview?.previewReady()){
    // A completed download is information, not another selectable scan stop.
