@@ -83,6 +83,50 @@ try{
   const first=await timing.locator('#calibration .scanned').getAttribute('data-speech');
   await timing.waitForFunction(previous=>document.querySelector('#calibration .scanned')?.dataset.speech!==previous,first);
  }finally{await timing.close()}
+ // Exercise the real hub scheduler with a controllable enhanced playback
+ // boundary. No production hooks or neural assets are required for this test.
+ const enhancedTiming=await browser.newPage();
+ try{
+  await enhancedTiming.addInitScript(()=>{
+   localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:true,scanInterval:1000,ttsEnabled:true,enhancedSpeech:true,enhancedVoice:'edith',waitForSpeech:false,parking:'off'}));
+   const native=[];
+   window.__nativeLog=native;
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}},configurable:true});
+   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],speak(u){native.push(u.text);u.onstart?.();queueMicrotask(()=>u.onend?.())},cancel(){}},configurable:true});
+   const original=caches.has.bind(caches);
+   caches.has=name=>name==='pico-experiment-v1'?Promise.resolve(true):original(name);
+  });
+  await enhancedTiming.route('**/pico/preview.mjs',route=>route.fulfill({contentType:'text/javascript',body:`
+   let ready=false,pending;
+   window.__enhancedLog=[];
+   window.__finishEnhanced=()=>{const old=pending;pending=null;old?.resolve('played')};
+   window.__rejectEnhanced=()=>{const old=pending;pending=null;old?.reject(Error('simulated playback failure'))};
+   export async function restorePreview(){ready=true}
+   export function speechReady(){return ready}
+   export function previewReady(){return ready}
+   export function cancelPreview(){const old=pending;pending=null;old?.resolve('cancelled')}
+   export function speakEnhanced(text,prefs){window.__enhancedLog.push({text,voice:prefs.enhancedVoice});return new Promise((resolve,reject)=>pending={resolve,reject})}
+  `}));
+  await enhancedTiming.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  await enhancedTiming.waitForFunction(()=>window.__enhancedLog?.some(x=>x.text==='Select profile'));
+  assert.equal(await enhancedTiming.evaluate(()=>window.NarbeScanManager.getSettings().waitForSpeech),true);
+  assert.equal(await enhancedTiming.evaluate(()=>window.__enhancedLog.at(-1).voice),'edith');
+  await enhancedTiming.waitForTimeout(1250);
+  assert.equal(await enhancedTiming.locator('#menu .scanned').getAttribute('data-speech'),'Select profile');
+  await enhancedTiming.evaluate(()=>window.__finishEnhanced());
+  await enhancedTiming.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Achievements'&&window.__enhancedLog?.at(-1)?.text==='Achievements');
+  await enhancedTiming.waitForTimeout(1250);
+  assert.equal(await enhancedTiming.locator('#menu .scanned').getAttribute('data-speech'),'Achievements');
+  await enhancedTiming.evaluate(()=>window.__rejectEnhanced());
+  await enhancedTiming.waitForFunction(()=>window.__nativeLog.includes('Achievements'));
+  await enhancedTiming.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Accessibility settings');
+  await enhancedTiming.keyboard.press('Space');
+  assert.match(await enhancedTiming.locator('#status').innerText(),/Scanning paused/);
+  const count=await enhancedTiming.evaluate(()=>window.__enhancedLog.length);
+  await enhancedTiming.waitForTimeout(1250);
+  assert.equal(await enhancedTiming.evaluate(()=>window.__enhancedLog.length),count);
+  console.log('PASS enhanced playback boundary: speech wait, fallback, Space Brake and cancellation');
+ }finally{await enhancedTiming.close()}
  for(const [width,height] of [[1920,1080],[1753,772],[1366,768],[1280,720],[1024,768],[768,1024],[390,844]]){
   const page=await browser.newPage({viewport:{width,height}});
   try{
