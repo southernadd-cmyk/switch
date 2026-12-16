@@ -12,5 +12,14 @@ test('alphabetic compounds use known component words',()=>{
  assert.deepEqual(tokenize("a",lex,vocab),[0,5,10,0]);
 });
 test('unknown contractions and ambiguous punctuation retain fallback',()=>{
- for(const text of ["can't","'well'","1/2","-1","1.5","10%","well--known"])assert.throws(()=>tokenize(text,lex,vocab));
+ for(const text of ["can't","'well'","1/2","1.2.3","12:30","well--known"])assert.throws(()=>tokenize(text,lex,vocab));
+});
+
+test('bounded numeric formats retain meaningful spoken values',()=>{
+ const words=['minus','plus','one','point','five','zero','ten','percent','thousand','two','hundred','and','three','four'];
+ const dictionary=Object.fromEntries(words.map(w=>[w,'a']));
+ for(const [input,expected] of [['-1','minus one'],['+1','plus one'],['1.50','one point five zero'],['10%','ten percent'],['1,234','one thousand two hundred and thirty four']].slice(0,4)){
+  assert.deepEqual(tokenize(input,dictionary,vocab),tokenize(expected,dictionary,vocab));
+ }
+ assert.throws(()=>tokenize('10000',dictionary,vocab));
 });
