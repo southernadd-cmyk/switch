@@ -61,22 +61,20 @@ export function styleFor(pack,ids){
  return pack.slice(offset,offset+256);
 }
 
-// Preflight every chunk before any audio is emitted. Split only on whitespace
-// after sentence punctuation, then on word boundaries for very long sentences.
+// Preflight every chunk before any audio is emitted. Prefer sentence boundaries,
+// then whitespace near the midpoint; never silently discard an unsupported word.
 export function narrationTokens(text,lex,vocab,labels={}){
  const encode=t=>tokenize(t,lex,vocab,labels);
- try{return [encode(text)]}catch(e){if(!e.message.startsWith('Text too long'))throw e}
- const words=String(text).trim().split(/\s+/), chunks=[];
- let current='', ids;
- for(const word of words){
-  const next=current?current+' '+word:word;
-  try{ids=encode(next);current=next}
-  catch(e){
-   if(!e.message.startsWith('Text too long')||!current)throw e;
-   chunks.push(encode(current));current=word;ids=encode(word);
+ function split(t,depth=0){
+  try{return [encode(t)]}catch(e){if(!e.message.startsWith('Text too long')||depth>=5)throw e}
+  const boundaries=[...t.matchAll(/\s+/g)].map(m=>({at:m.index,end:m.index+m[0].length,sentence:/[.!?]["”)]?$/.test(t.slice(0,m.index))}));
+  const middle=t.length/2;
+  boundaries.sort((a,b)=>(Math.abs(a.at-middle)+(a.sentence?0:t.length/5))-(Math.abs(b.at-middle)+(b.sentence?0:t.length/5)));
+  for(const b of boundaries.slice(0,16)){
+   if(!b.at||b.end===t.length)continue;
+   try{return [...split(t.slice(0,b.at),depth+1),...split(t.slice(b.end),depth+1)]}catch{}
   }
-  if(/[.!?]["'”’)]?$/.test(word)&&current){chunks.push(ids);current='';ids=undefined}
+  throw Error('Text too long; use device speech');
  }
- if(current)chunks.push(ids);
- return chunks;
+ return split(String(text).trim());
 }
