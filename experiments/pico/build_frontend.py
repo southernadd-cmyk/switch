@@ -38,6 +38,16 @@ for path in [pathlib.Path(n) for n in ("app.js","core.js","protocol.js","catalog
 words.update(w for w,_ in sorted(counts.items(),key=lambda item:(-item[1],item[0]))[:3000])
 from source_vocabulary import collect
 words.update(collect())
+# Dynamic possessives are pronounced by the upstream G2P, not guessed from
+# spelling. Limit expansion to actual Office roster / identity words.
+office_names_path=pathlib.Path('hub-audit/office-name-words.json')
+if office_names_path.exists():
+    office_names=json.loads(office_names_path.read_text(encoding='utf-8'))
+    words.update(office_names)
+    words.update(w+"'s" for w in office_names)
+# Explicit accent aliases retain the pronunciation supplied by upstream G2P.
+accent_aliases={'brontë':'bronte','tomás':'tomas'}
+words.update(accent_aliases.values())
 # Representative dynamic game labels, not a claim of full game coverage.
 heldout=["Recruit a wrestler.","Return to the main menu.","Water enters row 3, column 1.","Turn right in 25 metres.","Your shields are low.","Raise the dead.","You have 100 pounds.","Scan speed is 12 seconds.","Select player two."]
 for p in heldout:
@@ -48,6 +58,10 @@ for word in sorted(words):
     chunks=m.phonemize(word,language="en")
     if len(chunks)==1 and chunks[0] and all(c in m.vocab for c in chunks[0]):
         lex[word]=chunks[0]
+for accented,plain in accent_aliases.items():
+    chunks=m.phonemize(accented,language="en")
+    if len(chunks)==1 and chunks[0] and all(c in m.vocab for c in chunks[0]):
+        lex[accented]=chunks[0]
 reference={p:m._tokens(m.phonemize(p,language="en")[0]) for p in phrases}
 # Fail the asset build if any fixed menu label cannot fit the supported model.
 for p in phrases:
