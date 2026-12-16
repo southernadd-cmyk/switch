@@ -46,7 +46,7 @@ phrases.extend(heldout)
 lex={}
 for word in sorted(words):
     chunks=m.phonemize(word,language="en")
-    if len(chunks)==1 and chunks[0] and all(c in m.vocab or c in "()" for c in chunks[0]):
+    if len(chunks)==1 and chunks[0] and all(c in m.vocab for c in chunks[0]):
         lex[word]=chunks[0]
 reference={p:m._tokens(m.phonemize(p,language="en")[0]) for p in phrases}
 # Fail the asset build if any fixed menu label cannot fit the supported model.

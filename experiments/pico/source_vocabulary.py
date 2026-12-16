@@ -10,7 +10,7 @@ import tempfile
 REPOS = ("wrestler", "taxi", "deadsignal", "pipes", "merlin")
 SKIP = {"node_modules", "vendor", "dist", "build", "assets", "tests", "test", "docs", "coverage", "third_party"}
 EXT = {".js", ".mjs", ".ts", ".tsx", ".jsx", ".json", ".html"}
-WORDS = re.compile(r"\b[A-Za-z]{2,30}\b")
+WORDS = re.compile(r"\b[A-Za-z]{1,30}(?:['’][A-Za-z]{1,30})*\b")
 
 def collect():
     result = set()
@@ -50,7 +50,7 @@ def collect():
                     continue
                 # Include identifiers as candidates; no game code is executed.
                 source_text = f.read_text(encoding='utf-8', errors='replace')
-                counts.update(w.lower() for w in WORDS.findall(source_text))
+                counts.update(w.lower().replace('’', "'") for w in WORDS.findall(source_text))
                 if audit:
                     if p.suffix.lower() in {'.js', '.mjs', '.ts', '.tsx', '.jsx', '.html'}:
                         data = json.loads(subprocess.check_output(['node', 'scripts/inventory-game-speech.mjs'], input=json.dumps({'path': rel, 'text': source_text}), text=True, timeout=60))
