@@ -175,3 +175,7 @@ button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offs
    The complete label remains on the card and in speech. */
 body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 12px);min-height:calc(2lh + 12px);max-height:calc(2lh + 12px);overflow:hidden;overflow-wrap:anywhere}
 @media(max-width:600px){body:has(#menu:not([hidden])) #status{height:calc(3lh + 12px);min-height:calc(3lh + 12px);max-height:calc(3lh + 12px)}}
+
+#save-warning{flex:none;padding:4px 9px;border:2px solid var(--accent);border-radius:5px;background:var(--screen);color:#fff;font-weight:700;line-height:1.2}
+/* Short windows: the longest title needs the whole card; its picture is decorative. */
+@media(max-height:500px) and (min-width:601px){#menu .comic-game[data-game=merlin]{grid-template-columns:minmax(0,1fr);padding-block:1px}#menu .comic-game[data-game=merlin] strong{line-height:1.1;padding-block:0}#menu .comic-game[data-game=merlin] .cover{display:none}}

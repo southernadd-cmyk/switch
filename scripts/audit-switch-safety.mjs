@@ -23,6 +23,12 @@ const server=createServer(async(req,res)=>{
   res.writeHead(gameMode==='missing'?404:200,{'Content-Type':'text/html'});
   res.end('<!doctype html><html lang="en"><title>Fixture</title><h1>Fixture</h1></html>');return;
  }
+ // Voice worker under test with stand-in assets; one is missing.
+ if(path.startsWith('/switch/pico/')){
+  const worker=path.endsWith('/cache-worker.js');
+  res.writeHead(path.endsWith('/model.onnx')?404:200,{'Content-Type':worker?'text/javascript':'text/plain'});
+  res.end(worker?await readFile('experiments/pico/cache-worker.js'):'fixture');return;
+ }
  try{
   const file=resolve(root,path.replace(/^\/switch\//,'')||'index.html');
   if(!path.startsWith('/switch/')||!file.startsWith(root+sep))throw Error('scope');
@@ -201,6 +207,57 @@ try{
   assert.equal(await page.evaluate(()=>history.length),before);
   assert.equal(await page.evaluate(()=>document.querySelector('#game').contentWindow.location.href),'about:blank');
   await page.context().close();
+ });
+ await check('catalogue changes keep a paused scan paused on the same choice',async()=>{
+  manifestsDown=true;const page=await open({autoScan:true,scanInterval:1000});
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Select profile');
+  await page.keyboard.press('Space');
+  assert.match(await statusText(page),/paused/);
+  manifestsDown=false;
+  await page.locator('#menu .feature-play').waitFor();
+  const held=async when=>{await page.waitForTimeout(1500);assert.equal(await scanned(page),'Select profile',when);assert.match(await statusText(page),/paused|Offline/,when)};
+  await held('after automatic retry');
+  await page.context().setOffline(true);await held('after going offline');
+  await page.context().setOffline(false);await held('after reconnecting');
+  assert.ok(await page.locator('#menu .feature-play').isVisible());
+  await page.keyboard.press('Space');
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Achievements');
+  await page.context().close();
+ });
+ await check('failed saves are shown until saving works again',async()=>{
+  const page=await open(),warning=page.locator('#save-warning');
+  assert.equal(await warning.isVisible(),false);
+  await page.evaluate(()=>{window.realSet=Storage.prototype.setItem;Storage.prototype.setItem=()=>{throw new DOMException('full','QuotaExceededError')}});
+  const toggle=()=>page.evaluate(()=>window.NarbeScanManager.setAutoScan(!window.NarbeScanManager.getSettings().autoScan));
+  await toggle();assert.ok(await warning.isVisible());
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1&&[...document.querySelectorAll('#menu button')].every(b=>b.getBoundingClientRect().bottom<=innerHeight)),'Warning must not push choices off screen');
+  await page.evaluate(()=>{Storage.prototype.setItem=window.realSet});
+  await toggle();assert.equal(await warning.isVisible(),false);
+  await page.context().close();
+ });
+ await check('a failed voice update keeps voices already downloaded',async()=>{
+  const page=await open({},{serviceWorkers:'allow'});
+  const result=await page.evaluate(async()=>{
+   const install=async()=>{
+    const registration=await navigator.serviceWorker.register('pico/cache-worker.js',{scope:'pico/'}),worker=registration.installing;
+    while(worker.state!=='redundant'&&worker.state!=='activated')await new Promise(r=>setTimeout(r,50));
+    return worker.state;
+   };
+   const first=await install(),emptyRemoved=!await caches.has('pico-experiment-v1');
+   await (await caches.open('pico-experiment-v1')).put('pico/eleanor.bin',new Response('kept'));
+   const second=await install(),kept=await (await (await caches.open('pico-experiment-v1')).match('pico/eleanor.bin'))?.text();
+   return {first,emptyRemoved,second,kept};
+  });
+  assert.deepEqual(result,{first:'redundant',emptyRemoved:true,second:'redundant',kept:'kept'});
+  await page.context().close();
+ });
+ await check('game titles fit their cards in short windows with larger text',async()=>{
+  for(const [width,height] of [[853,480],[800,450],[640,480]]){
+   const page=await open({largeText:true});await page.setViewportSize({width,height});await page.evaluate(()=>document.fonts.ready);
+   const clipped=await page.evaluate(()=>[...document.querySelectorAll('#menu .comic-game')].filter(b=>{const card=b.getBoundingClientRect(),text=b.querySelector('strong').getBoundingClientRect();return text.top<card.top||text.bottom>card.bottom||text.right>card.right}).map(b=>b.dataset.game));
+   assert.deepEqual(clipped,[],width+'x'+height);
+   await page.context().close();
+  }
  });
 }finally{await browser.close();server.closeAllConnections();server.close()}
 assert.equal(failures,0,failures+' switch safety checks failed');
