@@ -108,7 +108,12 @@ try{
    export function speakEnhanced(text,prefs){window.__enhancedLog.push({text,voice:prefs.enhancedVoice});return new Promise((resolve,reject)=>pending={resolve,reject})}
   `}));
   await enhancedTiming.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-  await enhancedTiming.waitForFunction(()=>window.__enhancedLog?.some(x=>x.text==='Select profile'));
+  // Restore the cached voice via the real gesture handler before timing it.
+  await enhancedTiming.locator('header').click();
+  await enhancedTiming.waitForFunction(()=>window.__enhancedRestored===true);
+  await enhancedTiming.evaluate(()=>window.NarbeScanManager.updateSettings({autoScan:false}));
+  await enhancedTiming.evaluate(()=>window.NarbeScanManager.updateSettings({autoScan:true}));
+  await enhancedTiming.waitForFunction(()=>window.__enhancedLog?.at(-1)?.text==='Select profile');
   assert.equal(await enhancedTiming.evaluate(()=>window.NarbeScanManager.getSettings().waitForSpeech),true);
   assert.equal(await enhancedTiming.evaluate(()=>window.__enhancedLog.at(-1).voice),'edith');
   await enhancedTiming.waitForTimeout(1250);
