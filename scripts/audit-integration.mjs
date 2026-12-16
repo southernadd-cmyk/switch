@@ -81,7 +81,7 @@ try{
    if(game.id==='deadsignal')assert.ok(observed.length>0,'Dead Signal speech sampling captured no requests');
    const results=observed.map(request=>{
     const o=request.options;
-    const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
+    const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null;
     let coverage='not-tested',reason;
     if(assets){try{narrationTokens(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
     return {...request,bypass,coverage,reason};
@@ -290,7 +290,7 @@ try{
    gameplay.observed=await child.evaluate(()=>window.__auditSpeech||[]).catch(()=>gameplay.observed);
    gameplay.observed=gameplay.observed.map(request=>{
     const o=request.options;
-    const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null||(game.id==='office'&&o.completeUtterance);
+    const bypass=o.force||o.voice||o.rate!=null||o.pitch!=null||o.volume!=null;
     let coverage='not-tested',reason;
     if(assets){try{narrationTokens(request.text,...assets);coverage='supported'}catch(e){coverage='unsupported';reason=e.message}}
     return {...request,bypass,coverage,reason};
