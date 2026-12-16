@@ -20,7 +20,7 @@ test('temporarily missing voices preserve saved selection and recover',()=>{
  assert.equal(resolveVoice([],p),null);
  assert.equal(nextVoicePreference([],p),null);
  assert.equal(resolveVoice([a],p),a);
- assert.equal(voiceSelectionLabel([a],p),'Alex (unavailable)');
+ assert.equal(voiceSelectionLabel([a],p),'Alex unavailable. Using Sonia instead');
  assert.equal(resolveVoice([a,b],p),b);
  assert.deepEqual(p,{voiceName:'Alex',voiceIndex:1});
 });
