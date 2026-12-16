@@ -1,5 +1,7 @@
 """Collect bounded vocabulary from tracked public game source, without executing it."""
 import collections
+import json
+import os
 import pathlib
 import re
 import subprocess
@@ -12,6 +14,7 @@ WORDS = re.compile(r"\b[A-Za-z]{2,30}\b")
 
 def collect():
     result = set()
+    expected = json.loads(os.environ.get('PICO_GAME_REVISIONS', '{}'))
     with tempfile.TemporaryDirectory() as tmp:
         for name in REPOS:
             root = pathlib.Path(tmp) / name
@@ -19,6 +22,12 @@ def collect():
                             "https://github.com/southernadd-cmyk/" + name + ".git", str(root)],
                            check=True, timeout=180)
             sha = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            if name in expected and sha != expected[name]:
+                subprocess.run(['git', '-C', str(root), 'fetch', '--depth=1', 'origin', expected[name]], check=True, timeout=180)
+                subprocess.run(['git', '-C', str(root), 'checkout', '--detach', expected[name]], check=True, timeout=60)
+                sha = subprocess.check_output(['git', '-C', str(root), 'rev-parse', 'HEAD'], text=True).strip()
+                if sha != expected[name]:
+                    raise RuntimeError('Unexpected source revision: ' + name)
             counts = collections.Counter()
             files = 0
             for rel in subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).decode().split("\0"):

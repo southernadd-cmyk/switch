@@ -5,14 +5,19 @@ const base=new URL('./',import.meta.url);
 async function refreshPronunciation(cache){
  if(!navigator.onLine)return;
  try{
-  const marker=new URL('pronunciation-menu-v12',base);
-  if(await cache.match(marker))return;
+  const versionResponse=await fetch(new URL('pronunciation-version.txt',base),{cache:'no-store'});
+  if(!versionResponse.ok)return;
+  const version=(await versionResponse.text()).trim();
+  if(!/^[a-f0-9]{64}$/.test(version))return;
+  const marker=new URL('pronunciation-content-version',base);
+  const previous=await cache.match(marker);
+  if(previous&&await previous.text()===version)return;
   const names=['labels.json','lexicon.json'];
-  const responses=await Promise.all(names.map(n=>fetch(new URL(n+'?pronunciation=12',base),{cache:'reload'})));
+  const responses=await Promise.all(names.map(n=>fetch(new URL(n+'?pronunciation='+version,base),{cache:'reload'})));
   if(responses.some(r=>!r.ok))return;
   for(const r of responses){const data=await r.clone().json();if(!data||typeof data!=='object'||Array.isArray(data))return}
   for(let i=0;i<names.length;i++)await cache.put(new URL(names[i],base),responses[i]);
-  await cache.put(marker,new Response('ready'));
+  await cache.put(marker,new Response(version));
  }catch{}
 }
 

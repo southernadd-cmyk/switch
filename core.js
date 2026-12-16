@@ -29,13 +29,17 @@ const descriptions={
 };
 export function gameInformation(game){
  const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
- return {overview,challenge,session,controls:'One-switch or two-switch scanning with shared speech and scan settings.',difficulty:'Depends on game options and experience.'};
+ return {overview,challenge,session,controls:'One-switch or two-switch scanning with shared speech and scan settings.'};
+}
+
+export function gameDescriptionFields(game){
+ const info=gameInformation(game);
+ return [['About',info.overview],['Challenge',info.challenge],['Session',info.session],['Controls',info.controls]];
 }
 
 export function gameDescriptionSpeech(game){
- const info=gameInformation(game);
  const save=game.profileSaves===1?'Game progress is saved separately for this player.':'Game saves are shared on this browser.';
- return [game.title,info.overview,info.challenge,info.session,info.controls,info.difficulty,save].map(s=>String(s).trim().replace(/[.!?]+$/,'')).join('. ')+'.';
+ return [game.title,...gameDescriptionFields(game).map(([label,value])=>label+': '+value),save].map(s=>String(s).trim().replace(/[.!?]+$/,'')).join('. ')+'.';
 }
 
 export function recentState(raw,entries=games){

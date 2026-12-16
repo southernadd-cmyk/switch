@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {games,gameDescriptionFields,gameDescriptionSpeech} from './core.js';
+
+test('all game descriptions omit difficulty and speak each visible label in order',()=>{
+ for(const game of games)for(const profileSaves of [undefined,1]){
+  const g={...game,profileSaves};
+  const fields=gameDescriptionFields(g);
+  assert.deepEqual(fields.map(([label])=>label),['About','Challenge','Session','Controls']);
+  const spoken=gameDescriptionSpeech(g);
+  let previous=-1;
+  for(const [label,value] of fields){
+   const index=spoken.indexOf(label+': '+value.replace(/[.!?]+$/,''));
+   assert.ok(index>previous,game.id+' missing spoken field '+label);
+   previous=index;
+  }
+  assert.doesNotMatch(spoken,/difficulty/i);
+  assert.match(spoken,profileSaves===1?/saved separately for this player/:/shared on this browser/);
+ }
+});
