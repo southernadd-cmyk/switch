@@ -202,6 +202,8 @@ try{
    await page.locator('#calibration-controls button').filter({hasText:'Back to settings'}).click();
    await page.locator('#settings button').filter({hasText:'Back to games'}).click();
    assert.ok(await page.locator('#menu').isVisible());
+   // The filter (now 100 ms) deliberately carries over from the previous screen.
+   await page.waitForTimeout(150);
    await page.keyboard.press('Space');
    await page.keyboard.press('Enter');
    assert.ok(await page.locator('#profiles').isVisible());
