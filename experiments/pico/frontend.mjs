@@ -16,6 +16,7 @@ export function tokenize(text,lex,vocab,labels={}){
  // Preserve fallback for ambiguous numeric formats; support ordinary contractions and compounds.
  if(/[\d][.,][\d]|[-+][\d]|\d[/:%-]/.test(raw))throw Error('Unsupported numeric format');
  const normalized=raw.normalize('NFC').replace(/[’‘]/g,"'").replace(/([a-z])-(?=[a-z])/g,(_,letter)=>letter+' ').replace(/\b\d+\b/g,n=>numberWords(Number(n))).replace(/ +/g,' ');
+ if(/(^|[^a-z])'|'($|[^a-z])/.test(normalized))throw Error('Unsupported quotation; use device speech');
  if(!normalized||!/^[a-z' ,.!?]+$/.test(normalized))throw Error('Unsupported text; use device speech');
  const parts=normalized.match(/[a-z]+(?:'[a-z]+)*|[,.!?]| +/g)||[];
  const phonemes=parts.map(p=>{
