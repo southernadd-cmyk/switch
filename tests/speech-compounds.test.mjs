@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {tokenize} from '../experiments/pico/frontend.mjs';
+import {tokenize,narrationTokens} from '../experiments/pico/frontend.mjs';
 const lex={"don't":"d","o'neill":"n",well:"w",known:"k",a:"a"};
 const vocab={d:1,n:2,w:3,k:4,a:5," ":6};
 test('straight and curly apostrophes use the same known pronunciation',()=>{
@@ -41,4 +41,15 @@ test('known story designations and plural possessives preserve pronunciation',()
  assert.deepEqual(tokenize("SCP-3848",dict,vocab),tokenize("s c p three eight four eight",dict,vocab));
  assert.deepEqual(tokenize("Area-11",dict,vocab),tokenize("area one one",dict,vocab));
  for(const s of ["foo-7","1/2","12:30","'lost"])assert.throws(()=>tokenize(s,dict,vocab));
+});
+
+test('long supported narration splits into bounded chunks without dropping words',()=>{
+ const dictionary={well:'w',known:'k'},v={...vocab,'.':7};
+ const sentence=Array(100).fill('well known.').join(' ');
+ const chunks=narrationTokens(sentence,dictionary,v);
+ assert.ok(chunks.length>1);assert.ok(chunks.every(c=>c.length<=352));
+ assert.equal(chunks.flat().filter(x=>x===v.w).length,100);
+ assert.equal(chunks.flat().filter(x=>x===v.k).length,100);
+ assert.throws(()=>narrationTokens(sentence+' unknown',dictionary,v),/Unknown word/);
+ assert.deepEqual(narrationTokens('well known.',dictionary,v),[tokenize('well known.',dictionary,v)]);
 });
