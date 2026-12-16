@@ -56,20 +56,7 @@ def collect():
                         data = json.loads(subprocess.check_output(['node', 'scripts/inventory-game-speech.mjs'], input=json.dumps({'path': rel, 'text': source_text}), text=True, timeout=60))
                         records.append({'path': rel, **data})
                     elif p.suffix.lower() == '.json':
-                        def strings(value, key='
-                files += 1
-            if not files or not counts:
-                raise RuntimeError("No source vocabulary: " + name)
-            selected = {w for w, _ in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:12000]}
-            result.update(selected)
-            print(f"Game vocabulary {name} {sha}: {files} files, {len(selected)}/{len(counts)} candidate words", flush=True)
-            if audit:
-                inventory.append({'game': name, 'revision': sha, 'files': files, 'excluded': dict(excluded), 'records': records})
-    if audit:
-        pathlib.Path('hub-audit').mkdir(exist_ok=True)
-        pathlib.Path('hub-audit/game-speech-source-inventory.json').write_text(json.dumps(inventory, ensure_ascii=False), encoding='utf-8')
-    return result
-):
+                        def strings(value, key='root'):
                             if isinstance(value, str):
                                 yield {'kind': 'authored-candidate', 'text': value, 'key': key}
                             elif isinstance(value, list):
@@ -90,4 +77,9 @@ def collect():
             selected = {w for w, _ in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:12000]}
             result.update(selected)
             print(f"Game vocabulary {name} {sha}: {files} files, {len(selected)}/{len(counts)} candidate words", flush=True)
+            if audit:
+                inventory.append({'game': name, 'revision': sha, 'files': files, 'excluded': dict(excluded), 'records': records})
+    if audit:
+        pathlib.Path('hub-audit').mkdir(exist_ok=True)
+        pathlib.Path('hub-audit/game-speech-source-inventory.json').write_text(json.dumps(inventory, ensure_ascii=False), encoding='utf-8')
     return result
