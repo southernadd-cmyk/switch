@@ -1,7 +1,7 @@
 // Deterministic slot-specific sampling. Source candidates are not proof that
 // a value reaches a specific expression; provenance and unknowns stay visible.
 const nameKey=/name|surname|first.?name|last.?name|forename|identity|stable|manager|wrestler|wizard|crew|captain|rival/i;
-const dialogueKey=/dialogue|dialog|story|narration|commentary|speech|spoken|description|message|line|summary|text/i;
+const dialogueKey=/dialogue|dialog|story|narration|commentary|speech|spoken|description|message|line|summary|text|status|\bbody\b/i;
 const numberKey=/count|round|row|col|level|health|score|turn|price|cost|fuel|money|distance|seconds|minutes|number|index|total|amount|length|damage|rating|progress/i;
 const human=s=>typeof s==='string'&&s.length>0&&s.length<=180&&/[a-z]/i.test(s)&&!/[<>{}\\]/.test(s);
 const fieldOf=e=>e.field||e.key?.split('.').at(-1)?.replace(/\[\d+\]/g,'')||'';
@@ -20,6 +20,7 @@ export function pools(entries){
 }
 export function templateSamples(entry,pool,limit=64){
  const slots=entry.expressions.map(expression=>{
+  if(/(?:^|\.)title$/.test(expression)&&pool.names.length)return {expression,kind:'source-name-candidate',values:pool.names.slice(0,12)};
   if(numberKey.test(expression))return {expression,kind:'numeric-boundary',values:['0','1','7','99','1000','9999']};
   if(nameKey.test(expression)&&pool.names.length)return {expression,kind:'source-name-candidate',values:pool.names.slice(0,12)};
   if(dialogueKey.test(expression)&&pool.dialogue.length)return {expression,kind:'source-dialogue-candidate',values:pool.dialogue.slice(0,12)};
