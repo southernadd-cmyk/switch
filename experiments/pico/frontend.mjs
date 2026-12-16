@@ -29,7 +29,7 @@ export function tokenize(text,lex,vocab,labels={}){
  let depth=0;
  for(const ch of prose){if(ch==='(')depth++;else if(ch===')'&&--depth<0)throw Error('Unsupported text; use device speech');}
  if(depth)throw Error('Unsupported text; use device speech');
- prose=prose.replace(/[();]/g,', ').replace(/ +/g,' ').replace(/(?:,\s*){2,}/g,', ').trim();
+ prose=prose.replace(/[();]/g,', ').replace(/ +/g,' ').replace(/(?:,\s*){2,}/g,', ').replace(/\s+,/g,',').trim();
  const expanded=prose.replace(/(^|[ ,!?])([-+]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(%)?(?=$|[ ,.!?])/g,(match,prefix,sign,integer,decimal,percent)=>{
   if(integer.replace(/,/g,'').length>4||decimal?.length>4)throw Error('Unsupported numeric format');
   return prefix+(sign==='-'?'minus ':sign==='+'?'plus ':'')+numberWords(Number(integer.replace(/,/g,'')))+(decimal?' point '+[...decimal].map(d=>small[Number(d)]).join(' '):'')+(percent?' percent':'');
