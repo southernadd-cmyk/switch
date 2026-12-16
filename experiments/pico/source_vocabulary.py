@@ -31,6 +31,7 @@ def collect():
                 if sha != expected[name]:
                     raise RuntimeError('Unexpected source revision: ' + name)
             counts = collections.Counter()
+            identity_words = set()
             files = 0
             records = []
             excluded = collections.Counter()
@@ -38,7 +39,7 @@ def collect():
                 p = pathlib.Path(rel)
                 if not rel:
                     continue
-                if p.suffix.lower() not in EXT or SKIP.intersection(p.parts):
+                if p.suffix.lower() not in EXT or (SKIP.intersection(p.parts) and not (name == 'wrestler' and rel == 'assets/js/career.js')):
                     excluded['extension_or_directory'] += 1
                     continue
                 if p.name in {"package-lock.json", "tsconfig.json"} or ".min." in p.name:
@@ -51,6 +52,13 @@ def collect():
                 # Include identifiers as candidates; no game code is executed.
                 source_text = f.read_text(encoding='utf-8', errors='replace')
                 counts.update(w.lower().replace('’', "'") for w in WORDS.findall(source_text))
+                if name == 'wrestler' and rel == 'assets/js/career.js':
+                    # Generated manager and stable names must survive the frequency cap.
+                    for key in ('BRITISH_PEOPLE', 'BRITISH_HISTORIC_GROUPS', 'BRITISH_HOMAGE_STABLES'):
+                        block = re.search(r'const '+key+r'\s*=\s*Object\.freeze\(\[(.*?)\]\)', source_text, re.S)
+                        if not block:
+                            raise RuntimeError('Missing Office identity pool: '+key)
+                        identity_words.update(w.lower().replace('’', "'") for w in WORDS.findall(block.group(1)))
                 if audit:
                     if p.suffix.lower() in {'.js', '.mjs', '.ts', '.tsx', '.jsx', '.html'}:
                         data = json.loads(subprocess.check_output(['node', 'scripts/inventory-game-speech.mjs'], input=json.dumps({'path': rel, 'text': source_text}), text=True, timeout=60))
@@ -75,6 +83,7 @@ def collect():
             if not files or not counts:
                 raise RuntimeError("No source vocabulary: " + name)
             selected = {w for w, _ in sorted(counts.items(), key=lambda x: (-x[1], x[0]))[:12000]}
+            selected.update(identity_words)
             result.update(selected)
             print(f"Game vocabulary {name} {sha}: {files} files, {len(selected)}/{len(counts)} candidate words", flush=True)
             if audit:
