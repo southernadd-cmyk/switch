@@ -89,6 +89,9 @@ def collect():
             selected.update(identity_words)
             # Preserve rare Office vocabulary rather than letting frequency alone discard it.
             selected.update(office_words)
+            if audit and name == 'wrestler':
+                pathlib.Path('hub-audit').mkdir(exist_ok=True)
+                subprocess.run(['node', 'scripts/capture-office-speech.cjs', str(root), 'hub-audit/office-speech-corpus.json'], check=True, timeout=180)
             result.update(selected)
             print(f"Game vocabulary {name} {sha}: {files} files, {len(selected)}/{len(counts)} candidate words", flush=True)
             if audit:
