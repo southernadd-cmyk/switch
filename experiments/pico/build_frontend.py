@@ -24,7 +24,7 @@ description_chunks=json.loads(subprocess.check_output(["node","scripts/game-desc
 phrases.extend(description_chunks)
 phrases.extend(json.loads(pathlib.Path('experiments/pico/game-speech-fixtures.json').read_text(encoding='utf-8')))
 phrases=list(dict.fromkeys(phrases))
-words=set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand point minus plus and percent pounds seconds minutes north south east west merlin eleanor edith otis frank".split())
+words=set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand point minus plus and percent pounds seconds minutes north south east west s c p kappa area merlin eleanor edith otis frank".split())
 import re
 for phrase in phrases:
     words.update(re.findall(r"[a-z]+",phrase.lower()))
