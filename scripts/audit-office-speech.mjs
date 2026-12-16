@@ -16,5 +16,5 @@ for(const row of corpus.rows){
 }
 assert.ok(groups['move-template']?.count>0&&groups['singles-commentary']?.count>0&&groups['tag-commentary']?.count>0);
 for(const [category,g] of Object.entries(groups))console.log('Office speech '+category+': '+JSON.stringify({count:g.count,supported:g.supported,unresolvedTemplates:g.unresolvedTemplates,failures:g.failures.slice(0,8)}));
-console.log('Office simulated move coverage: '+JSON.stringify({graphNodes:corpus.graphNodes,observedMoveIds:corpus.observedMoveIds.length,observedTagEventIds:corpus.observedTagEventIds}));
-await writeFile('hub-audit/office-speech-coverage.json',JSON.stringify({scope:corpus.scope,graphNodes:corpus.graphNodes,observedMoveIds:corpus.observedMoveIds,observedTagEventIds:corpus.observedTagEventIds,groups},null,2));
+console.log('Office simulated move coverage: '+JSON.stringify({rosterCount:corpus.rosterCount,participants:corpus.participants.length,graphNodes:corpus.graphNodes,observedMoveIds:corpus.observedMoveIds.length,observedTagEventIds:corpus.observedTagEventIds}));
+await writeFile('hub-audit/office-speech-coverage.json',JSON.stringify({scope:corpus.scope,rosterCount:corpus.rosterCount,participants:corpus.participants,graphNodes:corpus.graphNodes,observedMoveIds:corpus.observedMoveIds,observedTagEventIds:corpus.observedTagEventIds,groups},null,2));
