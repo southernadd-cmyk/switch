@@ -5,7 +5,9 @@ const files=['index.html','style.css','app.js','core.js','catalogue.js','protoco
 const urls=files.map(p=>new URL(p,base).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- await cache.addAll(urls.map(url=>new Request(url,{cache:'default'})));
+ // Bypass the HTTP cache: hosting allows ten minutes of reuse, so two quick
+ // deployments could otherwise store the old files under the new version.
+ await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
 })()));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith('switch-hub-shell-')&&key!==CACHE)await caches.delete(key);

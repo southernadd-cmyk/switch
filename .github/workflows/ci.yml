@@ -144,6 +144,7 @@ jobs:
           node scripts/audit-game-speech-source.mjs
           node scripts/audit-office-speech.mjs
       - run: node scripts/audit-hub.mjs
+      - run: node scripts/audit-switch-safety.mjs
       - run: node scripts/audit-mobile-access.mjs
       - run: node scripts/audit-offline.mjs
       - name: Verify live games inside built hub

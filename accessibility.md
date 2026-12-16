@@ -48,7 +48,7 @@ Use predictable neutral stops, visible and spoken focus, supported scan interval
 | Scan interval | 2 seconds | 1, 2, 3, 4, 5 seconds |
 | Speech | On | On/off |
 | Space Brake | On | On/off in automatic mode |
-| Input filter | 50 ms | 50, 100, 200, 300 ms |
+| Input filter | 50 ms | 50, 100, 200, 300 ms; measured from the last accepted press and its release, and kept across screen changes |
 | Wait for speech | Off | On/off |
 | Scan parking | Off | Off, chosen, auto |
 | Loops before parking | 2 | 1, 2, 3 |
