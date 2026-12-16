@@ -101,7 +101,7 @@ try{
    window.__enhancedLog=[];
    window.__finishEnhanced=()=>{const old=pending;pending=null;old?.resolve('played')};
    window.__rejectEnhanced=()=>{const old=pending;pending=null;old?.reject(Error('simulated playback failure'))};
-   export async function restorePreview(){ready=true}
+   export async function restorePreview(){ready=true;window.__enhancedRestored=true}
    export function speechReady(){return ready}
    export function previewReady(){return ready}
    export function cancelPreview(){const old=pending;pending=null;old?.resolve('cancelled')}
