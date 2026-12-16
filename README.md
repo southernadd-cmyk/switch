@@ -12,7 +12,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 2. Choose **Select profile**, the first navigation option, to choose one of four local player slots.
 3. Connect switches configured to send Enter and, if applicable, Space. Keyboard equivalents can be used for practice.
 4. Open **Accessibility settings** to change scan mode, speed or speech, or use **Test and calibrate switches** and **Getting started**.
-5. Select a game to read its description, controls, session type, difficulty and save behaviour, then choose Play. The featured game and recent-game shortcuts can launch directly.
+5. Select a game to read its description, controls, session type and save behaviour, then choose Play. The featured game and recent-game shortcuts can launch directly.
 6. Use the game's return-to-hub action when finished.
 
 | Input | One-switch automatic scanning | Two-switch manual scanning |
@@ -62,6 +62,14 @@ The launcher provides scan highlighting and text status, optional browser speech
 
 See [accessibility.md](accessibility.md) for the current implementation, developer requirements, game-specific acceptance criteria, physical-switch evidence and known limitations. WCAG 2.2 AA is a design target, not a certification claim.
 
+### Speech and enhanced voices
+
+Device speech is the default. Optional downloadable enhanced voices are available through Advanced accessibility → Speech options. Enhanced speech uses the shared hub controller for compatible embedded games; device speech remains available when enhanced assets are unavailable or the selected pitch requires native speech. Enhanced mode requires speech-aware automatic scanning. Voice preferences are saved per local player.
+
+The speech audit checks vocabulary compatibility, shared settings and sampled gameplay requests across the five original games. The Office audit has verified 37,159 sampled commentary and authored dialogue lines (17,301 singles, 10,074 tag-team, 8,424 promo-bank, 1,040 backstage-room and 320 backstage-promo), with regression checks in CI.
+
+The live integration audit includes shared-bridge routing, fallback, completion, cancellation and unauthorised-caller checks. Automated text compatibility and mocked speech output do not establish audible pronunciation quality, exhaustive gameplay coverage or physical-switch timing. Enhanced audio playback and live scan synchronisation require separate verification.
+
 ## Development and integration
 
 The hub uses HTML, CSS and JavaScript modules, with no framework required at runtime.
@@ -99,7 +107,7 @@ npm test
 For local UI development, a static HTTP server can serve the repository at /switch/. Full integration additionally requires the built site assets, Playwright Chromium and the live same-origin game deployments. Follow the checked-in GitHub Actions workflow for build prerequisites.
 
 - scripts/audit-hub.mjs: browser layout, keyboard scanning, calibration, profiles, settings, tutorial, achievements and support screens.
-- scripts/audit-integration.mjs: live game manifests, iframe startup/exit, preference exchange, achievement thresholds, duplicates, profile isolation and reload.
+- scripts/audit-integration.mjs: live game manifests, iframe startup/exit, preference exchange, achievement thresholds, duplicates, profile isolation, reload and live speech bridge checks.
 - scripts/validate-assets.mjs: reusable branding and preview asset validation.
 
 Routine pushes publish using independently cached branding and game-preview assets. Scheduled or manually requested full Pages builds refresh discovery and live screenshots; a cold cache may require a full rebuild. Main pushes run syntax/unit checks; relevant PRs and scheduled/manual CI run browser and integration checks. Automated results are not proof of full physical-device accessibility.
