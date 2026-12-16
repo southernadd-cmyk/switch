@@ -142,6 +142,7 @@ jobs:
           python experiments/pico/build_frontend.py
           node scripts/audit-enhanced-labels.mjs
           node scripts/audit-game-speech-source.mjs
+          node scripts/audit-office-speech.mjs
       - run: node scripts/audit-hub.mjs
       - run: node scripts/audit-mobile-access.mjs
       - run: node scripts/audit-offline.mjs
