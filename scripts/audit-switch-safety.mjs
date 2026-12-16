@@ -167,5 +167,40 @@ try{
   assert.match(cached??'',/fixture-build-B$/);
   await page.context().close();
  });
+ await check('keyboard focus follows new panels and survives setting changes',async()=>{
+  const page=await open(),focus=()=>page.evaluate(()=>document.activeElement.dataset.speech??document.activeElement.id);
+  const tabTo=async name=>{for(let i=0;i<14;i++){if((await focus()).startsWith(name))return;await page.keyboard.press('Tab')}throw Error('Tab never reached '+name+' from '+await focus())};
+  const enter=async()=>{await page.waitForTimeout(100);await page.keyboard.press('Enter')};
+  await tabTo('Accessibility settings');await enter();
+  assert.equal(await focus(),'settings');
+  await page.keyboard.press('Tab');
+  assert.equal(await focus(),'Automatic scanning: Off','Tab starts at the top of the new panel');
+  await tabTo('Space Brake');
+  for(const expected of ['Space Brake: Off','Space Brake: On']){await enter();assert.equal(await focus(),expected)}
+  await tabTo('Test and calibrate');await enter();await tabTo('Two switches');await enter();
+  assert.equal(await focus(),'One switch','A renamed toggle keeps focus');
+  await enter();
+  await tabTo('Back to settings');await enter();await tabTo('Advanced accessibility');await enter();await tabTo('Speech options');await enter();
+  assert.equal(await focus(),'advanced','A different page starts at its top');
+  await page.context().close();
+ });
+ await check('a mouse-changed setting does not override later scanning',async()=>{
+  const page=await open();
+  await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+  await page.locator('#settings button').filter({hasText:'Space Brake: On'}).click();
+  await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
+  assert.match(await scanned(page),/^Scan interval/);
+  await page.keyboard.press('Enter');
+  const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')));
+  assert.equal(prefs.scanInterval,3000);assert.equal(prefs.spaceBrake,false);
+  await page.context().close();
+ });
+ await check('games leave no browser history to restart them',async()=>{
+  const page=await open(),before=await page.evaluate(()=>history.length);
+  await playAndExit(page);await page.waitForTimeout(200);await playAndExit(page);
+  assert.equal(await page.evaluate(()=>history.length),before);
+  assert.equal(await page.evaluate(()=>document.querySelector('#game').contentWindow.location.href),'about:blank');
+  await page.context().close();
+ });
 }finally{await browser.close();server.closeAllConnections();server.close()}
 assert.equal(failures,0,failures+' switch safety checks failed');

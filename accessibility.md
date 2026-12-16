@@ -31,7 +31,7 @@ The hub intercepts Space/Enter while its scanner is active. Tab focus and scan h
 - Space Brake pauses/resumes automatic scanning without selecting an item. Selection is still possible when a choice is highlighted.
 - Off parking scans continuously; Chosen parking parks after a selection in the hub; Auto parking parks after the selected number of completed loops. Enter resumes parked scanning rather than selecting an action.
 - Wait for speech delays the next automatic scan step until the utterance finishes, reports an error or reaches a bounded recovery timeout. A full scan interval follows completion. Detailed narration holds scanning independently; an accepted switch press dismisses narration without selecting an action. Chosen parking waits until narration completes or is dismissed. Returning to a visible tab preserves brake and parking states. Without it the interval continues independently. Browser speech availability and event delivery vary.
-- Changing panels resets the scan to neutral. Returning to the hub focuses its first button and restarts its scanner. The hub stops scanning while a game is active and when its document is hidden; visibility restoration resets the hub scanner.
+- Changing panels resets the scan to neutral and moves keyboard focus to the new panel, so Tab starts at its first button. Changing a setting keeps focus on that setting. Returning from a game focuses the choice that launched it and restarts the scanner. The hub stops scanning while a game is active and when its document is hidden; visibility restoration resets the hub scanner.
 - The tutorial deliberately allows practice of braking and bypasses normal parking rules.
 
 ### Integrated game requirements
