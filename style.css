@@ -192,3 +192,44 @@ button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;
 
 /* Live announcements remain available to assistive technology without changing layout. */
 .sr-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* Respect the user's system palette in forced-colours mode. Explicit system
+   foreground/background pairs also keep computed contrast unambiguous. */
+@media (forced-colors: active) {
+ :root, :root[data-contrast=high] {
+  --ink: Canvas;
+  --panel: ButtonFace;
+  --screen: Canvas;
+  --line: CanvasText;
+  --signal: CanvasText;
+ }
+ :root, :root[data-highlight=cyan], :root[data-highlight=white], :root[data-highlight=pink] {
+  --accent: Highlight;
+ }
+ :root body, :root #player {color: CanvasText; background: Canvas}
+ :root header, :root .comic-navigation, :root .comic-feature,
+ :root .comic-gallery, :root #status, :root #save-warning,
+ :root .about-accessibility .calibration-heading {
+  color: CanvasText; background: Canvas; border-color: CanvasText;
+ }
+ :root :is(.eyebrow,.comic-tagline,#profile-label,#hint,#switch-mode,#status,
+ #switch-report,#tutorial-progress,.comic-home,.comic-future,.feature-description,
+ #support-title,#support-text,#save-warning) {color: CanvasText}
+ :root:not([data-contrast=high]) #profile-label,
+ :root[data-contrast=high] :is(.eyebrow,#hint,#profile-label,.comic-tagline,.feature-description,.comic-future) {color: CanvasText}
+ :root :is(h1,.feature-title,.comic-heading) {color: CanvasText}
+ :root .about-accessibility #support-title,
+ :root .about-accessibility #support-text {color: CanvasText}
+ :root button, :root button.scanned, :root button:focus-visible,
+ :root[data-contrast=high] button.scanned,
+ :root[data-contrast=high] button:focus-visible,
+ :root #menu .feature-play:not(.scanned):not(:focus-visible),
+ :root[data-contrast=high] #menu .feature-play:not(.scanned):not(:focus-visible) {
+  color: ButtonText; background: ButtonFace; border-color: ButtonText; box-shadow: none;
+ }
+ :root button small, :root[data-contrast=high] button small {color: ButtonText}
+ :root .comic-feature {background-image: none}
+ :root button.scanned {border-color: Highlight}
+ :root button:focus-visible:not(.scanned) {outline-color: Highlight}
+ :root button.scanned:focus-visible {outline-color: Highlight}
+}
