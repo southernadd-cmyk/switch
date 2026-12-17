@@ -190,6 +190,20 @@ try{
   assert.equal(await focus(),'advanced','A different page starts at its top');
   await page.context().close();
  });
+ await check('screen reader scan labels are concise and do not duplicate built-in speech',async()=>{
+  for(const ttsEnabled of [false,true]){
+   const page=await open({ttsEnabled});
+   await page.keyboard.press('Space');
+   const label=await scanned(page);
+   assert.ok(label);
+   assert.equal(await page.locator('#scan-announcement').textContent(),ttsEnabled?'':label);
+   assert.equal(await page.locator('#status').getAttribute('aria-live'),null);
+   assert.equal(await page.locator('#status').getAttribute('role'),null);
+   assert.equal(await page.locator('#status-announcement').getAttribute('role'),'status');
+   assert.ok((await statusText(page)).length);
+   await page.context().close();
+  }
+ });
  await check('keyboard focus is distinguishable from the switch highlight',async()=>{
   const page=await open();
   await page.keyboard.press('Space');
