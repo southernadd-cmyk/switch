@@ -190,6 +190,25 @@ try{
   assert.equal(await focus(),'advanced','A different page starts at its top');
   await page.context().close();
  });
+ await check('keyboard focus is distinguishable from the switch highlight',async()=>{
+  const page=await open();
+  await page.keyboard.press('Space');
+  const scan=page.locator('#menu button.scanned');
+  assert.equal(await scan.count(),1);
+  const before=await scan.getAttribute('data-speech');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  const focus=page.locator('#menu button:focus-visible');
+  assert.equal(await focus.count(),1);
+  assert.notEqual(await focus.getAttribute('data-speech'),before);
+  assert.equal(await scan.getAttribute('data-speech'),before,'Tab must not move switch selection');
+  assert.equal(await focus.evaluate(e=>getComputedStyle(e).outlineStyle),'double');
+  assert.equal(await scan.evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
+  await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.locator('#menu button:focus-visible').count(),1);
+  assert.equal(await scan.getAttribute('data-speech'),before);
+  await page.context().close();
+ });
  await check('a mouse-changed setting does not override later scanning',async()=>{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
