@@ -490,7 +490,7 @@ async function retryGame(g){
  announceStatus(g.title+(ready?' is ready.':' is still unavailable. Select it to try again.'));
  say(status.textContent);
 }
-window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){announceStatus('Offline — hub settings available); games require internet.';sayLabel(status.textContent,schedule)}});
+window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){announceStatus('Offline — hub settings available; games require internet.');sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
 queueMicrotask(()=>void refreshCatalogue());
 function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded()}}
