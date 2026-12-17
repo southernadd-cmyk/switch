@@ -441,6 +441,50 @@ try{
    console.log('Gameplay speech audit '+game.id+': '+JSON.stringify(gameplay));
    // Restore the second profile's exact preferences before persistence checks.
    await page.evaluate(p=>window.NarbeVoiceManager.updateSettings(p),secondVoice);
+   // A03f: exercise the actual published game document, not a fixture.
+   await page.evaluate(()=>window.NarbeScanManager.updateSettings({autoScan:false,parking:'off'}));
+   await child.waitForFunction(()=>window.NarbeScanManager.getSettings().autoScan===false);
+   const frameLocator=page.locator('#game');
+   assert.equal(await frameLocator.getAttribute('title'),entry.title);
+   assert.equal(await page.locator('#player').getAttribute('aria-label'),'Playing '+entry.title);
+   assert.equal(await page.getByRole('button',{name:'Return to games from '+entry.title,exact:true}).count(),1);
+   const help=await page.locator('#game-exit-help').textContent();
+   assert.match(help,/Shift plus Escape/);
+   // Capture real keyboard delivery at the window before game handlers.
+   // No synthetic key events or fake game controls are inserted.
+   await child.evaluate(()=>{
+    window.__auditKeys=[];
+    window.addEventListener('keydown',e=>window.__auditKeys.push({key:e.key,shift:e.shiftKey,trusted:e.isTrusted}),true);
+    document.body.focus();
+   });
+   await child.locator('body').press('Space');
+   assert.ok(await page.locator('#player').isVisible(),game.id+' Space unexpectedly left game');
+   const keys=await child.evaluate(()=>window.__auditKeys);
+   assert.ok(keys.some(e=>e.key===' '&&e.trusted),game.id+' Space not delivered to real game');
+   await child.locator('body').press('Escape');
+   // A game may implement its own plain-Escape exit; if so, record that
+   // behaviour and relaunch before independently checking the hub shortcut.
+   const plainEscapeExited=await page.locator('#menu').isVisible();
+   if(plainEscapeExited){
+    await page.locator('#menu [data-game="'+game.id+'"]').click();
+    await page.getByRole('button',{name:'Play '+entry.title,exact:true}).click();
+    child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
+    await child.waitForURL(url=>url.origin===origin&&url.pathname.startsWith(entry.path),{timeout:30000});
+    await child.waitForFunction(()=>window.NarbeScanManager?.getSettings?.().autoScan===false,null,{timeout:20000});
+   }
+   const oldFrame=await page.locator('#game').elementHandle();
+   await child.locator('body').press('Shift+Escape');
+   await page.locator('#menu').waitFor({timeout:10000});
+   assert.equal(await page.locator('#player').isVisible(),false);
+   const card=page.locator('#menu [data-game="'+game.id+'"]');
+   assert.ok(await card.evaluate(b=>b===document.activeElement&&b.classList.contains('scanned')),game.id+' did not restore keyboard focus and scan highlight');
+   assert.equal(await page.locator('#game').getAttribute('title'),'Selected game');
+   assert.equal(await oldFrame.evaluate(e=>e.isConnected),false,game.id+' old iframe retained');
+   assert.equal(await page.locator('#game').evaluate(e=>e.contentWindow.location.href),'about:blank');
+   await page.waitForTimeout(150);
+   await page.keyboard.press('Tab');
+   assert.ok(await page.evaluate(()=>document.querySelector('#menu').contains(document.activeElement)||document.activeElement===document.body),game.id+' focus trapped after exit');
+   console.log('PASS '+game.id+' live keyboard delivery, named frame, Shift+Escape, focus restoration and frame disposal; game-owned Escape exit='+plainEscapeExited);
    await page.reload();
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().waitFor();
    assert.equal((await awards())[0].length,expected);
