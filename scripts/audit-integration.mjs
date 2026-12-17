@@ -34,7 +34,7 @@ async function verifyDisplay(child,id,enabled,highlight){
    case 'pipes':return html.dataset.hubContrast===String(enabled)&&html.dataset.hubLarge===String(enabled)&&html.dataset.hubHighlight===highlight;
    case 'merlin':return g?.dataset.hubHighlight===highlight&&g.dataset.hubMotion===String(enabled)&&g.classList.contains('large')===enabled&&g.classList.contains('contrast')===enabled;
   }
- },{id,...expected},{timeout:30000});
+ },{id,...expected},{timeout:30000}).catch(async e=>{const state=await child.evaluate(()=>({html:{...document.documentElement.dataset},body:{...document.body.dataset},game:{...document.getElementById('game')?.dataset},classes:document.documentElement.className,font:document.documentElement.style.fontSize})).catch(()=>null);throw Error(id+' display '+JSON.stringify(expected)+' observed '+JSON.stringify(state)+': '+e.message)});
  const observed=await child.evaluate(id=>{
   const h=document.documentElement,b=document.body,g=document.getElementById('game');
   const style=getComputedStyle(id==='office'?b:id==='merlin'?g:h);
@@ -282,6 +282,19 @@ try{
    await page.locator('#menu button').filter({hasText:'Select profile'}).click();
    assert.ok(await page.locator('#profiles').isVisible());
    await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
+   // New profiles intentionally copy the current profile. Explicitly set
+   // Player 2 to different display preferences before testing isolation.
+   await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Advanced accessibility'}).click();
+   for(const label of ['High contrast:','Larger text:','Reduced motion:']){
+    await page.locator('#advanced-controls button').filter({hasText:label}).click();
+   }
+   for(let n=0;n<3;n++)await page.locator('#advanced-controls button').filter({hasText:'Highlight colour:'}).click();
+   assert.deepEqual(await page.evaluate(()=>{const d=document.documentElement.dataset;return [d.contrast,d.largeText,d.motion,d.highlight]}),['normal','false','normal','yellow']);
+   await page.locator('#advanced-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({hasText:'Select profile'}).click();
    const secondVoice={ttsEnabled:false,voiceName:'Audit second player voice',voiceIndex:2,rate:1,pitch:1,volume:.75};
    await page.evaluate(p=>window.NarbeVoiceManager.updateSettings(p),secondVoice);
    const profiles=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')));
