@@ -20,8 +20,31 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('hub-audit',{recursive:true});
-const failures=[],speechAudit=[];
+const failures=[],speechAudit=[],displayAudit=[];
 const assets=await Promise.all(['lexicon','vocab','labels'].map(n=>readFile('pico-frontend/'+n+'.json','utf8').then(JSON.parse))).catch(()=>null);
+// Inspect actual game presentation, not just received protocol messages.
+async function verifyDisplay(child,id,enabled,highlight){
+ const expected={enabled,highlight};
+ await child.waitForFunction(({id,enabled,highlight})=>{
+  const html=document.documentElement,b=document.body,g=document.getElementById('game');
+  switch(id){
+   case 'office':return b.dataset.hubContrast===String(enabled)&&b.dataset.hubMotion===String(enabled)&&b.dataset.highlightColor===highlight&&b.dataset.uiSize===(enabled?'large':'default')&&b.dataset.textColor===(enabled?'white':'default');
+   case 'taxi':return html.dataset.hubContrast===String(enabled)&&html.dataset.hubLarge===String(enabled)&&html.dataset.hubHighlight===highlight&&html.dataset.hubMotion===String(enabled)&&html.dataset.motion===(enabled?'reduced':'standard');
+   case 'deadsignal':return html.dataset.hubHighlight===highlight&&html.classList.contains('hc')===enabled&&html.classList.contains('reduce-motion')===enabled&&html.style.fontSize===(enabled?'26px':'18px');
+   case 'pipes':return html.dataset.hubContrast===String(enabled)&&html.dataset.hubLarge===String(enabled)&&html.dataset.hubHighlight===highlight;
+   case 'merlin':return g?.dataset.hubHighlight===highlight&&g.dataset.hubMotion===String(enabled)&&g.classList.contains('large')===enabled&&g.classList.contains('contrast')===enabled;
+  }
+ },{id,...expected},{timeout:30000}).catch(async e=>{const state=await child.evaluate(()=>({html:{...document.documentElement.dataset},body:{...document.body.dataset},game:{...document.getElementById('game')?.dataset},classes:document.documentElement.className,font:document.documentElement.style.fontSize})).catch(()=>null);throw Error(id+' display '+JSON.stringify(expected)+' observed '+JSON.stringify(state)+': '+e.message)});
+ const observed=await child.evaluate(id=>{
+  const h=document.documentElement,b=document.body,g=document.getElementById('game');
+  const style=getComputedStyle(id==='office'?b:id==='merlin'?g:h);
+  const candidates=[...document.querySelectorAll('button')].filter(e=>e.getClientRects().length&&getComputedStyle(e).visibility==='visible'&&e.offsetWidth>0);
+  const clipped=candidates.filter(e=>{const r=e.getBoundingClientRect();return r.top< -1||r.left< -1||r.bottom>innerHeight+1||r.right>innerWidth+1}).map(e=>e.textContent.trim());
+  return {root:{...h.dataset},body:{...b.dataset},game:g?{...g.dataset}:null,classes:{html:h.className,game:g?.className},fontSize:style.fontSize,viewport:[innerWidth,innerHeight],document:[h.scrollWidth,h.scrollHeight],visibleButtons:candidates.length,offscreenButtons:clipped};
+ },id);
+ displayAudit.push({game:id,expected,observed});
+ console.log('PASS '+id+' inherited display '+JSON.stringify(expected)+'; layout observation '+JSON.stringify({viewport:observed.viewport,document:observed.document,offscreenButtons:observed.offscreenButtons}));
+}
 try{
  for(const game of games){
   const page=await browser.newPage({viewport:{width:1280,height:720}});
@@ -49,6 +72,13 @@ try{
    });
    await page.addInitScript(()=>{if(window===window.top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,scanInterval:3000,inputSensitivity:100,spaceBrake:true,enhancedSpeech:true}))});
    await page.goto(origin+'/switch/');
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Advanced accessibility'}).click();
+   for(const label of ['High contrast:','Larger text:','Reduced motion:','Highlight colour:']){
+    await page.locator('#advanced-controls button').filter({hasText:label}).click();
+   }
+   await page.locator('#advanced-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Back to games'}).click();
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
    let child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
@@ -58,6 +88,8 @@ try{
    assert.ok(child,game.id+' frame failed to launch');
    await child.waitForFunction(()=>window.NarbeScanManager?.getSettings?.().scanInterval===3000&&window.NarbeVoiceManager?.getSettings?.().ttsEnabled===false,null,{timeout:20000});
    assert.equal(await child.evaluate(()=>window.parent.NarbeScanManager.getSettings().autoScan),false);
+   await verifyDisplay(child,game.id,true,'cyan');
+   await page.screenshot({path:'hub-audit/display-'+game.id+'-accessible.png'});
    // Exercise the published adapter against the real hub bridge. The CI
    // build has no neural model, so the shared controller must fall back.
    const routeProbe=await child.evaluate(async gameId=>{
@@ -250,6 +282,19 @@ try{
    await page.locator('#menu button').filter({hasText:'Select profile'}).click();
    assert.ok(await page.locator('#profiles').isVisible());
    await page.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
+   // New profiles intentionally copy the current profile. Explicitly set
+   // Player 2 to different display preferences before testing isolation.
+   await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Advanced accessibility'}).click();
+   for(const label of ['High contrast:','Larger text:','Reduced motion:']){
+    await page.locator('#advanced-controls button').filter({hasText:label}).click();
+   }
+   for(let n=0;n<3;n++)await page.locator('#advanced-controls button').filter({hasText:'Highlight colour:'}).click();
+   assert.deepEqual(await page.evaluate(()=>{const d=document.documentElement.dataset;return [d.contrast,d.largeText,d.motion,d.highlight]}),['normal','false','normal','yellow']);
+   await page.locator('#advanced-controls button').filter({hasText:'Back to settings'}).click();
+   await page.locator('#settings button').filter({hasText:'Back to games'}).click();
+   await page.locator('#menu button').filter({hasText:'Select profile'}).click();
    const secondVoice={ttsEnabled:false,voiceName:'Audit second player voice',voiceIndex:2,rate:1,pitch:1,volume:.75};
    await page.evaluate(p=>window.NarbeVoiceManager.updateSettings(p),secondVoice);
    const profiles=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')));
@@ -265,6 +310,8 @@ try{
     const p=window.NarbeVoiceManager?.getSettings?.();
     return p&&Object.entries(expected).every(([k,v])=>p[k]===v);
    },secondVoice,{timeout:20000});
+   await verifyDisplay(child,game.id,false,'yellow');
+   await page.screenshot({path:'hub-audit/display-'+game.id+'-default.png'});
    assert.deepEqual(await stateRequest(),[],game.id+' awards leaked across profiles');
    const first=entry.achievements[0];
    await send(first.progress?{type:'hub-achievement-progress',eventId:first.progress.event,occurrenceId:'audit-0'}:{type:'hub-achievement-unlocked',achievementId:first.id});
@@ -402,6 +449,7 @@ try{
    await page.locator('#menu button').filter({hasText:'Select profile'}).click();
    await page.locator('#profile-controls button').filter({hasText:'Player 1'}).click();
    for(const [k,v] of Object.entries(changed))assert.equal(await page.evaluate(k=>window.NarbeVoiceManager.getSettings()[k],k),v,game.id+' restored speech profile '+k);
+   assert.deepEqual(await page.evaluate(()=>{const d=document.documentElement.dataset;return [d.contrast,d.largeText,d.motion,d.highlight]}),['high','true','reduced','cyan'],game.id+' display profile restoration');
    console.log('PASS '+game.id+' speech preferences, profile isolation and reload');
    console.log('PASS '+game.id+' achievement UI, profile isolation and reload');
    console.log('PASS '+game.id+' live manifest, iframe startup, shared settings both directions, exit message');
@@ -410,4 +458,5 @@ try{
  }
 }finally{await browser.close();server.close()}
 await writeFile('hub-audit/game-speech-requests.json',JSON.stringify(speechAudit,null,2));
+await writeFile('hub-audit/game-display-preferences.json',JSON.stringify(displayAudit,null,2));
 assert.deepEqual(failures,[]);
