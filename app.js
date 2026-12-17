@@ -34,20 +34,20 @@ async function restoreEnhanced(){
 function cancelEnhanced(){previewEpoch++;enhancedPreview?.cancelPreview();previewBusy=false}
 async function downloadEnhanced(){
  if(previewBusy)return;
- stop();const id=++previewEpoch;previewBusy=true;status.textContent='Downloading optional enhanced voices. Please keep this page open.';
+ stop();const id=++previewEpoch;previewBusy=true;announceStatus('Downloading optional enhanced voices. Please keep this page open.');
  try{
   enhancedPreview??=await import('./pico/preview.mjs');
   await enhancedPreview.preparePreview();
   if(id!==previewEpoch)return;
-  previewBusy=false;renderAdvanced();reset();status.textContent='Enhanced voices ready to preview.';
- }catch{if(id===previewEpoch){previewBusy=false;reset();status.textContent='Enhanced voices unavailable. Device speech still works.'}}
+  previewBusy=false;renderAdvanced();reset();announceStatus('Enhanced voices ready to preview.');
+ }catch{if(id===previewEpoch){previewBusy=false;reset();announceStatus('Enhanced voices unavailable. Device speech still works.')}}
 }
 async function testEnhanced(){
  if(previewBusy)return;
- if(!enhancedPreview?.previewReady()){status.textContent='Download voices first.';return}
- stop();const id=++previewEpoch;previewBusy=true;status.textContent='Playing enhanced voice preview.';
- try{await enhancedPreview.previewVoice(prefs.enhancedVoice);if(id===previewEpoch){previewBusy=false;status.textContent='Voice preview complete.';schedule()}}
- catch{if(id===previewEpoch){previewBusy=false;status.textContent='Preview unavailable. Using device speech.';say('Welcome to the game hub.',schedule)}}
+ if(!enhancedPreview?.previewReady()){announceStatus('Download voices first.');return}
+ stop();const id=++previewEpoch;previewBusy=true;announceStatus('Playing enhanced voice preview.');
+ try{await enhancedPreview.previewVoice(prefs.enhancedVoice);if(id===previewEpoch){previewBusy=false;announceStatus('Voice preview complete.');schedule()}}
+ catch{if(id===previewEpoch){previewBusy=false;announceStatus('Preview unavailable. Using device speech.');say('Welcome to the game hub.',schedule)}}
 }
 
 const tutorial=document.querySelector('#tutorial'),tutorialControls=document.querySelector('#tutorial-controls'),tutorialTitle=document.querySelector('#tutorial-title'),tutorialText=document.querySelector('#tutorial-text'),tutorialProgress=document.querySelector('#tutorial-progress');
@@ -77,7 +77,7 @@ window.SwitchHubSpeech={version:1,speak:(caller,text,done)=>gameSpeech.speak(cal
 function speechResult(reason,done){
  if(!['ended','disabled'].includes(reason)){
   const notice='Speech unavailable or interrupted. Use the displayed information.';
-  if(!status.textContent.includes(notice))status.textContent=[status.textContent,notice].filter(Boolean).join(' — ');
+  if(!status.textContent.includes(notice))announceStatus([status.textContent,notice].filter(Boolean).join(' — '));
  }
  done(reason);
 }
@@ -93,9 +93,14 @@ function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarrati
 function schedule(){clearTimeout(timer);timer=null;if(autoMode()&&!active&&!braked&&!parked&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
-function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Space to scan'):buttons()[index]?.dataset.status||'';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
+// Keep visual status available in the accessibility tree without announcing
+// every scan twice. With game speech disabled, announce concise scan labels.
+const scanAnnouncement=document.querySelector('#scan-announcement');
+const statusAnnouncement=document.querySelector('#status-announcement');
+function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
+function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice)statusAnnouncement.textContent='';status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Space to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
-function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();status.textContent='Scanning parked. Enter to resume.';sayLabel('Scanning parked. Enter to resume.',()=>{})}
+function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();announceStatus('Scanning parked. Enter to resume.');sayLabel('Scanning parked. Enter to resume.',()=>{})}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
 // Redrawing a panel removes the focused button. Keyboard and screen-reader users
 // continue from its replacement, or from the panel when there is no equivalent.
@@ -153,7 +158,7 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();focusPanel()}
-function launch(g,source='catalogue'){if(!navigator.onLine){status.textContent='Games require an internet connection. Hub settings remain available offline.';say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){status.textContent='Profile save storage unavailable. Check browser storage before playing.';say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;status.textContent='Loading '+g.title;frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
+function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null;
@@ -174,7 +179,7 @@ function framePage(){
 function failLaunch(){
  const title=active.title;
  exit();
- status.textContent=title+' could not load. Select it to try again.';
+ announceStatus(title+' could not load. Select it to try again.');
  say(status.textContent,schedule);
 }
 function checkLoaded(){
@@ -244,7 +249,7 @@ async function cycleSpeechVoice(){
  if(!wraps){prefs={...prefs,...next};save();return}
  if(!enhancedPreview?.previewReady()){
   if(next){prefs={...prefs,...next};save()}
-  else {advancedPage='enhanced';renderAdvanced();reset();status.textContent='Download enhanced voices to add them to the voice selector.'}
+  else {advancedPage='enhanced';renderAdvanced();reset();announceStatus('Download enhanced voices to add them to the voice selector.')}
   return;
  }
  stop();const id=++previewEpoch;previewBusy=true;
@@ -252,7 +257,7 @@ async function cycleSpeechVoice(){
   await enhancedPreview.unlockAudio();
   if(id!==previewEpoch)return;
   prefs={...prefs,enhancedSpeech:true,enhancedVoice:'eleanor',pitch:1};save();
- }catch{if(id===previewEpoch){previewBusy=false;schedule();status.textContent='Enhanced audio unavailable. Device speech remains active.'}}
+ }catch{if(id===previewEpoch){previewBusy=false;schedule();announceStatus('Enhanced audio unavailable. Device speech remains active.')}}
 }
 function renderAdvanced(){
  advancedControls.replaceChildren();
@@ -274,7 +279,7 @@ function renderAdvanced(){
   nav('display','Display options');
  }else if(advancedPage==='enhanced'){
   cycle('enhancedVoice',enhancedVoiceNames,'Enhanced voice',v=>v[0].toUpperCase()+v.slice(1));
-  button(advancedControls,'Enhanced hub speech: '+(prefs.enhancedSpeech?'On':'Off'),()=>{if(prefs.enhancedSpeech){prefs={...prefs,enhancedSpeech:false};save();return}if(!enhancedPreview?.previewReady()){status.textContent='Download voices first.';return}stop();const id=++previewEpoch;previewBusy=true;enhancedPreview.unlockAudio().then(()=>{if(id!==previewEpoch)return;prefs={...prefs,enhancedSpeech:true};save();status.textContent='Enhanced hub speech enabled.'},()=>{if(id!==previewEpoch)return;previewBusy=false;schedule();status.textContent='Audio unavailable. Device speech remains active.'})},'Uses device speech if enhanced audio is unavailable. Pitch other than 1 uses device speech.');
+  button(advancedControls,'Enhanced hub speech: '+(prefs.enhancedSpeech?'On':'Off'),()=>{if(prefs.enhancedSpeech){prefs={...prefs,enhancedSpeech:false};save();return}if(!enhancedPreview?.previewReady()){announceStatus('Download voices first.');return}stop();const id=++previewEpoch;previewBusy=true;enhancedPreview.unlockAudio().then(()=>{if(id!==previewEpoch)return;prefs={...prefs,enhancedSpeech:true};save();announceStatus('Enhanced hub speech enabled.')},()=>{if(id!==previewEpoch)return;previewBusy=false;schedule();announceStatus('Audio unavailable. Device speech remains active.')})},'Uses device speech if enhanced audio is unavailable. Pitch other than 1 uses device speech.');
   if(enhancedPreview?.previewReady()){
    // A completed download is information, not another selectable scan stop.
    const note=document.createElement('p');note.textContent='Enhanced voices downloaded and ready to use.';
@@ -435,8 +440,8 @@ function redrawMenu(){
  renderCatalogue(catalogue);restoreFocus();
  index=key?buttons().findIndex(b=>focusKey(b)===key):-1;
  paint();
- if(parked)status.textContent='Scanning parked. Enter to resume.';
- else if(braked)status.textContent='Scanning paused';
+ if(parked)announceStatus('Scanning parked. Enter to resume.');
+ else if(braked)announceStatus('Scanning paused');
 }
 async function refreshCatalogue(){
  const epoch=++catalogueEpoch;
@@ -469,8 +474,8 @@ async function reloadUnavailable(){
 }
 let retrying=false;
 async function retryGame(g){
- if(!navigator.onLine){status.textContent='Offline — games require internet.';say(status.textContent);return}
- status.textContent='Trying to load '+g.title+' again.';say(status.textContent);
+ if(!navigator.onLine){announceStatus('Offline — games require internet.');say(status.textContent);return}
+ announceStatus('Trying to load '+g.title+' again.');say(status.textContent);
  if(retrying)return;
  retrying=true;
  let changed=false;
@@ -482,10 +487,10 @@ async function retryGame(g){
  if(position>=0)index=position;
  paint();
  const ready=catalogue.some(x=>x.id===g.id&&!x.unavailable);
- status.textContent=g.title+(ready?' is ready.':' is still unavailable. Select it to try again.');
+ announceStatus(g.title+(ready?' is ready.':' is still unavailable. Select it to try again.'));
  say(status.textContent);
 }
-window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){status.textContent='Offline — hub settings available; games require internet.';sayLabel(status.textContent,schedule)}});
+window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){announceStatus('Offline — hub settings available); games require internet.';sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
 queueMicrotask(()=>void refreshCatalogue());
 function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded()}}
@@ -545,7 +550,7 @@ document.addEventListener('keydown',e=>{
   if(parked)return; // only Enter resumes a parked scan
   if(prefs.spaceBrake||panel===tutorial){
    braked=!braked;stop();
-   status.textContent=braked?'Scanning paused':'Scanning resumed';
+   announceStatus(braked?'Scanning paused':'Scanning resumed');
    if(braked)sayLabel('Scanning paused',()=>{});
    else {speech.cancel();schedule()}
   }
@@ -565,8 +570,8 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){gameSpeech.reset();stop();return}
  if(active)return;
  // Resume a full interval, not a stale callback or an accidental unpark.
- if(parked){status.textContent='Scanning parked. Enter to resume.';return}
- if(braked){status.textContent='Scanning paused';return}
+ if(parked){announceStatus('Scanning parked. Enter to resume.');return}
+ if(braked){announceStatus('Scanning paused');return}
  paint();schedule();
 });
 reset();
