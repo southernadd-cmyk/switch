@@ -249,6 +249,112 @@ try{
   assert.equal(await page.locator('#game').getAttribute('title'),'Selected game');
   await page.context().close();
  });
+ await check('A03e: keyboard and accessibility tree across hub panels',async()=>{
+  const page=await open();
+  try{
+   const panel=async(id,name)=>{
+    const region=page.locator('#'+id);
+    await region.waitFor();
+    const snapshot=await region.ariaSnapshot();
+    assert.ok(snapshot.includes(name),id+' accessible region name: '+snapshot);
+    const issues=await region.evaluate(el=>{
+     const errors=[],ids=[...document.querySelectorAll('[id]')].map(e=>e.id);
+     if(new Set(ids).size!==ids.length)errors.push('duplicate IDs');
+     for(const b of el.querySelectorAll('button')){
+      if(b.hidden||!b.getClientRects().length)continue;
+      if(b.tabIndex<0)errors.push('unreachable '+b.textContent);
+      for(const attr of ['aria-labelledby','aria-describedby']){
+       const refs=b.getAttribute(attr);
+       if(refs)for(const id of refs.split(/\\s+/))if(!document.getElementById(id)?.textContent.trim())errors.push('broken '+attr+' '+id);
+      }
+     }
+     return errors;
+    });
+    assert.deepEqual(issues,[],id);
+    const buttons=region.getByRole('button');
+    assert.ok(await buttons.count(),id+' exposes buttons');
+    for(const b of await buttons.all())assert.match(await b.ariaSnapshot(),/button ".+?"/,id+' unnamed button');
+    assert.equal(await page.locator('main:not([hidden]),body > section:not([hidden])').count(),1);
+   };
+   const activate=async(id,name,key='Enter')=>{
+    const target=page.locator('#'+id).getByRole('button',{name,exact:true});
+    await target.waitFor();
+    for(let i=0;i<40;i++){
+     if(await target.evaluate(b=>b===document.activeElement)){
+      await page.waitForTimeout(120);await page.keyboard.press(key);return;
+     }
+     await page.keyboard.press('Tab');
+    }
+    throw Error('Tab could not reach '+name+' in '+id);
+   };
+   await panel('menu','Game selection');
+   await activate('menu','Select profile');
+   await panel('profiles','Player profiles');
+   assert.equal(await page.locator('#profiles [aria-pressed=true]').count(),1);
+   await activate('profiles','Back to games');
+   await activate('menu','Achievements');
+   await panel('achievements','Personal achievements');
+   await activate('achievements','Back to games');
+   await activate('menu','Accessibility settings');
+   await panel('settings','Accessibility settings');
+   await activate('settings','Test and calibrate switches');
+   await panel('calibration','Switch test & calibration');
+   await activate('calibration','Practice target');
+   assert.match(await page.locator('#switch-report').textContent(),/1/);
+   await activate('calibration','Back to settings');
+   await activate('settings','Advanced accessibility');
+   await panel('advanced','Display options');
+   await activate('advanced','Speech options');
+   await panel('advanced','Speech options');
+   await activate('advanced','Enhanced voices');
+   await panel('advanced','Enhanced voice downloads');
+   await activate('advanced','Speech options');
+   await activate('advanced','Display options');
+   await activate('advanced','Scanning options');
+   await panel('advanced','Advanced scanning');
+   await activate('advanced','Back to settings');
+   await activate('settings','Getting started');
+   await panel('tutorial','Learn your switches');
+   await activate('tutorial','Practise two switches');
+   await panel('tutorial','Find the target');
+   await activate('tutorial','Back to games');
+   await activate('menu','About');
+   await panel('support','');
+   await activate('support','Back to games');
+   for(const g of games){
+    await activate('menu',g.title);
+    await panel('game-info',g.title);
+    await activate('game-info','Back to games');
+   }
+   await activate('menu','Accessibility settings');
+   await activate('settings','Teachers and carers');
+   await panel('support','Teachers and carers');
+   await activate('support','Manage profiles');
+   await panel('support','');
+   await activate('support','Back to teachers and carers');
+   await activate('support','Back to settings');
+   await activate('settings','Back to games');
+   await panel('menu','Game selection');
+  }finally{await page.context().close()}
+ });
+ await check('A03e: switch announcement and status semantics',async()=>{
+  for(const ttsEnabled of [false,true]){
+   const page=await open({ttsEnabled});
+   try{
+    const scan=page.locator('#scan-announcement'),status=page.locator('#status-announcement');
+    assert.equal(await scan.getAttribute('aria-live'),'polite');
+    assert.equal(await scan.getAttribute('aria-atomic'),'true');
+    assert.equal(await status.getAttribute('aria-atomic'),'true');
+    assert.equal(await status.getAttribute('role'),'status');
+    for(let i=0;i<4;i++){
+     await page.waitForTimeout(120);await page.keyboard.press('Space');
+     const label=await scanned(page);
+     assert.ok(label);
+     assert.equal(await scan.textContent(),ttsEnabled?'':label);
+    }
+   }finally{await page.context().close()}
+  }
+ });
  await check('games leave no browser history to restart them',async()=>{
   const page=await open(),before=await page.evaluate(()=>history.length);
   await playAndExit(page);await page.waitForTimeout(200);await playAndExit(page);
