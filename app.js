@@ -158,7 +158,7 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();focusPanel()}
-function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
+function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);back.setAttribute('aria-label','Return to games from '+g.title);frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected]);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null;
@@ -211,6 +211,22 @@ function exit(){
  // resumes after its announcement and dwell; manual scanning stays here.
  sayLabel(choice.dataset.speech||choice.textContent,prefs.waitForSpeech?schedule:()=>{});
  if(!prefs.waitForSpeech)schedule();
+}
+// Keyboard users can leave a same-origin game even if its document has
+// captured focus. Do not intercept the game's Space/Enter or plain Escape.
+const boundGameDocuments=new WeakSet();
+function bindFrameKeyboardExit(){
+ try{
+  const doc=frame.contentDocument;
+  if(!doc||boundGameDocuments.has(doc))return;
+  boundGameDocuments.add(doc);
+  doc.addEventListener('keydown',e=>{
+   if(!active||doc!==frame.contentDocument||e.repeat||e.isComposing)return;
+   if(e.key==='Escape'&&e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+    e.preventDefault();e.stopImmediatePropagation();exit();
+   }
+  },true);
+ }catch{} // Game-origin restrictions must not prevent ordinary game play.
 }
 back.addEventListener('click',exit);
 function showGameInfo(g){
@@ -493,7 +509,7 @@ async function retryGame(g){
 window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){announceStatus('Offline — hub settings available; games require internet.');sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
 queueMicrotask(()=>void refreshCatalogue());
-function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded()}}
+function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded();if(active&&framePage()?.ready)bindFrameKeyboardExit()}}
 frame.addEventListener('load',frameLoaded);
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);

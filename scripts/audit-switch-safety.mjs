@@ -234,6 +234,21 @@ try{
   assert.equal(prefs.scanInterval,3000);assert.equal(prefs.spaceBrake,false);
   await page.context().close();
  });
+ await check('keyboard can exit from inside the game and recover catalogue focus',async()=>{
+  const page=await open();
+  await page.locator('#menu .feature-play').evaluate(b=>b.click());
+  await page.frameLocator('#game').locator('h1').waitFor();
+  assert.match(await page.locator('#player').getAttribute('aria-label'),/^Playing /);
+  assert.match(await page.locator('#back').getAttribute('aria-label'),/^Return to games from /);
+  await page.frames()[1].evaluate(()=>{const b=document.createElement('button');b.textContent='Game control';document.body.append(b);b.focus()});
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#player').isVisible(),'Plain Escape belongs to the game');
+  await page.keyboard.press('Shift+Escape');
+  await page.locator('#menu').waitFor();
+  assert.ok(await page.locator('#menu .feature-play').evaluate(b=>b===document.activeElement&&b.classList.contains('scanned')));
+  assert.equal(await page.locator('#game').getAttribute('title'),'Selected game');
+  await page.context().close();
+ });
  await check('games leave no browser history to restart them',async()=>{
   const page=await open(),before=await page.evaluate(()=>history.length);
   await playAndExit(page);await page.waitForTimeout(200);await playAndExit(page);
