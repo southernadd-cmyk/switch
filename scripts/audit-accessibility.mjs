@@ -46,10 +46,28 @@ async function inspect(page,screen,config){
   document.activeElement?.blur();
   return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,measurements,labels,focus,speechLabels};
  });
- const issues=[...axe.violations.map(v=>'axe:'+v.id),...layout.measurements.filter(v=>v.small).map(v=>'target:'+v.name),...layout.measurements.filter(v=>v.clipped&&config.desktop).map(v=>'viewport:'+v.name),...layout.labels.filter(v=>v.clipped).map(v=>'label:'+v.text),...layout.focus.filter(v=>!v.focused||v.obscured&&config.desktop).map(v=>'focus:'+v.name)];
+ const semantics=await page.evaluate(()=>{
+  const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+  const issues=[];
+  const names=[...document.querySelectorAll('button.game')].filter(visible).map(b=>{
+   const ids=(b.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean);
+   const name=ids.map(id=>document.getElementById(id)?.textContent||'').join(' ').trim();
+   const label=b.querySelector('strong')?.textContent.trim();
+   if(!name||name!==label)issues.push('control-name:'+label);
+   for(const id of (b.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean))if(!document.getElementById(id)?.textContent.trim())issues.push('missing-description:'+id);
+   if(b.dataset.game&&!b.getAttribute('aria-description'))issues.push('missing-game-description:'+b.dataset.game);
+   return {name,description:b.getAttribute('aria-description')||b.getAttribute('aria-describedby')};
+  });
+  for(const region of [...document.querySelectorAll('main,body>section')].filter(visible)){
+   const id=region.getAttribute('aria-labelledby');
+   if(!(id?document.getElementById(id)?.textContent.trim():region.getAttribute('aria-label')))issues.push('unnamed-region:'+region.id);
+  }
+  return {issues,names};
+ });
+ const issues=[...semantics.issues,...axe.violations.map(v=>'axe:'+v.id),...layout.measurements.filter(v=>v.small).map(v=>'target:'+v.name),...layout.measurements.filter(v=>v.clipped&&config.desktop).map(v=>'viewport:'+v.name),...layout.labels.filter(v=>v.clipped).map(v=>'label:'+v.text),...layout.focus.filter(v=>!v.focused||v.obscured&&config.desktop).map(v=>'focus:'+v.name)];
  if(layout.scrollWidth>layout.width+1)issues.push('horizontal-scroll');
  if(config.desktop&&layout.scrollHeight>layout.height+1)issues.push('vertical-scroll');
- results.push({config,screen,issues,axe,layout});
+ results.push({config,screen,issues,axe,layout,semantics});
  if(issues.length)await page.screenshot({path:output+'/a11y-'+config.name+'-'+screen+'.png',fullPage:true});
  console.log(config.name,screen,issues.length?issues.join('; '):'PASS');
 }
