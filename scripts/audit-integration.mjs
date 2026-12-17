@@ -20,7 +20,7 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
 await mkdir('hub-audit',{recursive:true});
-const failures=[],speechAudit=[],displayAudit=[];
+const failures=[],speechAudit=[],displayAudit=[],layoutAudit=[];
 const assets=await Promise.all(['lexicon','vocab','labels'].map(n=>readFile('pico-frontend/'+n+'.json','utf8').then(JSON.parse))).catch(()=>null);
 // Inspect actual game presentation, not just received protocol messages.
 async function verifyDisplay(child,id,enabled,highlight){
@@ -44,6 +44,41 @@ async function verifyDisplay(child,id,enabled,highlight){
  },id);
  displayAudit.push({game:id,expected,observed});
  console.log('PASS '+id+' inherited display '+JSON.stringify(expected)+'; layout observation '+JSON.stringify({viewport:observed.viewport,document:observed.document,offscreenButtons:observed.offscreenButtons}));
+}
+// Collect actionable geometry evidence without assuming that every game DOM
+// button is an essential switch choice (some games render custom controls).
+async function auditGameLayout(page,child,id,mode){
+ const original=page.viewportSize();
+ try{
+  for(const [width,height] of [[1280,720],[1024,768],[853,480],[640,360]]){
+   await page.setViewportSize({width,height});
+   await child.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
+   const observed=await child.evaluate(()=>{
+    const h=document.documentElement;
+    const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility==='visible'&&!e.closest('[hidden],[inert],[aria-hidden="true"]');
+    const controls=[...document.querySelectorAll('button,[role="button"],[data-scan],[data-speech],input,select,a[href]')].filter(visible);
+    const measurements=controls.map(e=>{
+     const r=e.getBoundingClientRect(),s=getComputedStyle(e);
+     const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+     const name=(e.getAttribute('aria-label')||e.dataset.speech||e.innerText||e.getAttribute('title')||e.id||'').trim();
+     const range=document.createRange();range.selectNodeContents(e);
+     const textClipped=['hidden','clip'].includes(s.overflowX)||['hidden','clip'].includes(s.overflowY)
+      ?[...range.getClientRects()].some(t=>t.width>0&&t.height>0&&(t.left<r.left-2||t.right>r.right+2||t.top<r.top-2||t.bottom>r.bottom+2)):false;
+     return {name,tag:e.tagName,role:e.getAttribute('role'),scan:e.hasAttribute('data-scan'),rect:[r.x,r.y,r.width,r.height],fontSize:s.fontSize,
+      outside:r.left< -1||r.top< -1||r.right>innerWidth+1||r.bottom>innerHeight+1,
+      small:r.width<24||r.height<24,obscured:!hit||!(e.contains(hit)||hit.contains(e)),textClipped};
+    });
+    return {viewport:[innerWidth,innerHeight],document:[h.scrollWidth,h.scrollHeight],controls:measurements,
+     canvasCount:[...document.querySelectorAll('canvas')].filter(visible).length};
+   });
+   assert.ok(observed.viewport.every(n=>n>0),id+' invalid game viewport');
+   const findings=observed.controls.filter(c=>c.outside||c.small||c.obscured||c.textClipped);
+   const summary={outside:findings.filter(c=>c.outside).length,small:findings.filter(c=>c.small).length,obscured:findings.filter(c=>c.obscured).length,clippedText:findings.filter(c=>c.textClipped).length,horizontalOverflow:observed.document[0]>observed.viewport[0]+1,verticalOverflow:observed.document[1]>observed.viewport[1]+1};
+   layoutAudit.push({game:id,mode,hostViewport:[width,height],observed,summary});
+   console.log('A04b '+id+' '+mode+' '+width+'x'+height+' '+JSON.stringify(summary));
+   await page.screenshot({path:'hub-audit/layout-'+id+'-'+mode+'-'+width+'x'+height+'.png'});
+  }
+ }finally{await page.setViewportSize(original)}
 }
 try{
  for(const game of games){
@@ -89,6 +124,7 @@ try{
    await child.waitForFunction(()=>window.NarbeScanManager?.getSettings?.().scanInterval===3000&&window.NarbeVoiceManager?.getSettings?.().ttsEnabled===false,null,{timeout:20000});
    assert.equal(await child.evaluate(()=>window.parent.NarbeScanManager.getSettings().autoScan),false);
    await verifyDisplay(child,game.id,true,'cyan');
+   await auditGameLayout(page,child,game.id,'accessible');
    await page.screenshot({path:'hub-audit/display-'+game.id+'-accessible.png'});
    // Exercise the published adapter against the real hub bridge. The CI
    // build has no neural model, so the shared controller must fall back.
@@ -311,6 +347,7 @@ try{
     return p&&Object.entries(expected).every(([k,v])=>p[k]===v);
    },secondVoice,{timeout:20000});
    await verifyDisplay(child,game.id,false,'yellow');
+   await auditGameLayout(page,child,game.id,'default');
    await page.screenshot({path:'hub-audit/display-'+game.id+'-default.png'});
    assert.deepEqual(await stateRequest(),[],game.id+' awards leaked across profiles');
    const first=entry.achievements[0];
@@ -503,4 +540,6 @@ try{
 }finally{await browser.close();server.close()}
 await writeFile('hub-audit/game-speech-requests.json',JSON.stringify(speechAudit,null,2));
 await writeFile('hub-audit/game-display-preferences.json',JSON.stringify(displayAudit,null,2));
+await writeFile('hub-audit/game-layout-report.json',JSON.stringify({scope:'Live game entry screens; geometry observations for DOM controls, not a complete gameplay or WCAG audit. Canvas controls require manual review.',results:layoutAudit},null,2));
+assert.equal(layoutAudit.length,games.length*8,'Incomplete live game layout sampling');
 assert.deepEqual(failures,[]);
