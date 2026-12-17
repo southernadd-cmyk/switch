@@ -1,8 +1,9 @@
 import {trusted,preferences,validAchievementId} from './core.js';
-export const SCAN='narbe-scan-settings',VOICE='narbe-voice-settings';
+export const SCAN='narbe-scan-settings',VOICE='narbe-voice-settings',DISPLAY='switch-hub-display-settings';
 export function scanState(p){return {autoScan:p.autoScan,scanInterval:p.scanInterval,scanSpeedIndex:[1000,2000,3000,4000,5000].indexOf(p.scanInterval),inputSensitivity:p.inputSensitivity,inputSensitivityIndex:[50,100,200,300].indexOf(p.inputSensitivity),spaceBrake:p.spaceBrake,waitForSpeech:p.waitForSpeech,parking:p.parking,loopsBeforeParking:p.loopsBeforeParking}}
 export function voiceState(p){return {ttsEnabled:p.ttsEnabled,voiceIndex:p.voiceIndex,voiceName:p.voiceName,rate:p.rate,pitch:p.pitch,volume:p.volume}}
-export function messages(p){return [{type:SCAN+'-changed',settings:scanState(p)},{type:VOICE+'-changed',settings:voiceState(p)}]}
+export function displayState(p){return {highContrast:p.highContrast,largeText:p.largeText,reducedMotion:p.reducedMotion,highlight:p.highlight}}
+export function messages(p){return [{type:SCAN+'-changed',settings:scanState(p)},{type:VOICE+'-changed',settings:voiceState(p)},{type:DISPLAY+'-changed',settings:displayState(p)}]}
 export function handleMessage(event,frame,origin,p,activeGame){
  if(!frame||!trusted(event,frame,origin)||!event.data||typeof event.data!=='object'||Array.isArray(event.data))return null;
  const {type,action,settings}=event.data;
@@ -22,6 +23,7 @@ export function handleMessage(event,frame,origin,p,activeGame){
  if(action==='closeApp'||action==='focusBackButton')return {exit:true};
  if(type===SCAN+'-request')return {reply:messages(p)[0]};
  if(type===VOICE+'-request')return {reply:messages(p)[1]};
+ if(type===DISPLAY+'-request')return {reply:messages(p)[2]};
  if(!settings||typeof settings!=='object'||Array.isArray(settings))return null;
  const keys=type===SCAN+'-changed'?Object.keys(scanState(p)):type===VOICE+'-changed'?Object.keys(voiceState(p)):null;
  if(!keys)return null;
