@@ -79,16 +79,22 @@ const configurations=[
  {name:'mobile',width:390,height:844,desktop:false},
  {name:'large-contrast',width:1280,height:720,desktop:true,largeText:true,highContrast:true},
  {name:'compact-large',width:1024,height:768,desktop:true,largeText:true,highContrast:true},
- {name:'mobile-large',width:390,height:844,desktop:false,largeText:true,highContrast:true}
+ {name:'mobile-large',width:390,height:844,desktop:false,largeText:true,highContrast:true},
+ {name:'reflow-320',width:320,height:720,desktop:false,largeText:true},
+ {name:'zoom-200-equivalent',width:640,height:360,desktop:false},
+ {name:'forced-colours',width:1280,height:720,desktop:true,forcedColors:'active'},
+ {name:'reduced-motion',width:1280,height:720,desktop:true,reducedMotion:'reduce'}
 ];
 try{
  for(const config of configurations){
-  const page=await browser.newPage({viewport:{width:config.width,height:config.height}});
+  const page=await browser.newPage({viewport:{width:config.width,height:config.height},forcedColors:config.forcedColors||'none',reducedMotion:config.reducedMotion||'no-preference'});
   try{
    await page.addInitScript(p=>localStorage.setItem('switch-hub-v1',JSON.stringify(p)),{ttsEnabled:false,autoScan:false,largeText:!!config.largeText,highContrast:!!config.highContrast});
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length>=5);
    const click=async(s,label)=>page.locator(s+' button').filter({hasText:label}).first().click();
+   if(config.forcedColors)assert.equal(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),true);
+   if(config.reducedMotion)assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
    await inspect(page,'menu',config);
    // Exercise the real manual scan path (the same paint function as auto scan).
    // The status text must not change any menu panel or game card geometry.
@@ -109,9 +115,12 @@ try{
    await click('#menu','Accessibility settings');await inspect(page,'settings',config);
    await click('#settings','Advanced accessibility');await inspect(page,'advanced-display',config);
    await click('#advanced-controls','Speech options');await inspect(page,'advanced-speech',config);
-   await click('#advanced-controls','Display options');await click('#advanced-controls','Scanning options');await inspect(page,'advanced-scan',config);
+   await click('#advanced-controls','Enhanced voices');await inspect(page,'advanced-enhanced',config);
+   await click('#advanced-controls','Speech options');await click('#advanced-controls','Display options');await click('#advanced-controls','Scanning options');await inspect(page,'advanced-scan',config);
    await click('#advanced-controls','Back to settings');
    await click('#settings','Test and calibrate switches');await inspect(page,'calibration',config);await click('#calibration-controls','Back to settings');
+   await click('#settings','Getting started');await inspect(page,'tutorial',config);await click('#tutorial-controls','Back to games');
+   await click('#menu','Accessibility settings');
    await click('#settings','Teachers and carers');await inspect(page,'support',config);await click('#support-controls','Back to settings');
    await click('#settings','Back to games');
    await click('#menu','About');await inspect(page,'about',config);await click('#support-controls','Back to games');
@@ -122,11 +131,11 @@ try{
  }
 }finally{
  await browser.close();server.close();
- await writeFile(output+'/accessibility-report.json',JSON.stringify({scope:'Hub launcher only; automated WCAG rules and geometry heuristics, not certification. Mobile vertical scrolling is currently permitted.',results},null,2));
+ await writeFile(output+'/accessibility-report.json',JSON.stringify({scope:'Hub launcher only; automated WCAG rules and geometry heuristics, not certification. Mobile vertical scrolling is currently permitted. Reduced viewport approximates zoom reflow, not actual browser zoom. Forced colours and reduced motion are browser emulations.',results},null,2));
 }
 const navigationFailures=results.filter(r=>r.screen==='navigation');
 assert.equal(navigationFailures.length,0,'Audit navigation failures; see accessibility-report.json');
-assert.ok(results.length>=configurations.length*11,'Incomplete audit coverage');
+assert.ok(results.length>=configurations.length*13,'Incomplete audit coverage');
 console.log('Measured',results.length,'screen/configuration combinations;',results.filter(r=>r.issues.length).length,'with findings.');
 const issues=results.flatMap(r=>r.issues.map(issue=>r.config.name+'/'+r.screen+': '+issue));
 assert.deepEqual(issues,[],'Accessibility regression findings; inspect the JSON report and screenshots');
