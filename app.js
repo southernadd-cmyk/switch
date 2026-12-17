@@ -100,7 +100,7 @@ function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFo
 // Redrawing a panel removes the focused button. Keyboard and screen-reader users
 // continue from its replacement, or from the panel when there is no equivalent.
 let lastFocus=null;
-const focusKey=b=>b.dataset.focusKey||(b.dataset.feature?'feature':b.dataset.returnRecent?'recent':b.dataset.game?'game-'+b.dataset.game:b.dataset.speech.split(/[:.]/)[0]);
+const focusKey=b=>b.dataset.focusKey||(b.dataset.feature?'feature':b.dataset.returnRecent?'recent':b.dataset.game?'game-'+b.dataset.game:(b.dataset.speech||b.textContent||b.id).split(/[:.]/)[0]);
 function focusPanel(){panel.tabIndex=-1;panel.focus({preventScroll:true})}
 function restoreFocus(){
  const old=lastFocus;
@@ -511,6 +511,9 @@ document.addEventListener('keyup',e=>{
 document.addEventListener('keydown',e=>{
  if(e.code==='Space'||e.key==='Enter')void restoreEnhanced();
  if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}
+ // Tab is ordinary keyboard navigation, never a switch command. Clear only
+ // pointer/passive focus ownership; do not alter the scanner's timing or index.
+ if(e.key==='Tab'){passiveFocus=null;return}
  if(document.hidden)return;
  const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
  if(!key)return;
