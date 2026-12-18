@@ -17,9 +17,11 @@ The hub is a browser launcher; individual games implement their own mechanics an
 | Pointer/touch | Activate button | Activate button |
 | Tab | Native keyboard focus navigation | Native keyboard focus navigation |
 
+In optional hub keyboard mode, Tab/Shift+Tab move focus, and Enter/Space activate the focused button; no automatic scanner runs outside practice panels.
+
 Configure a keyboard-emulating single switch to Enter; for two switches configure Next to Space and Select to Enter. Standalone games may offer different bindings; in hub mode follow this contract. Do not make Space a second Select input in automatic hub mode when Space Brake is enabled.
 
-The hub intercepts Space/Enter while its scanner is active. Tab focus and scan highlight are distinct: do not assume Enter activates an unscanned Tab-focused item. Conventional keyboard and screen reader interaction needs dedicated manual verification.
+The default hub scanner intercepts Space/Enter. Tab focus and scan highlight are distinct; some native Enter activation is supported. For ordinary keyboard or screen-reader navigation, open Accessibility settings → Advanced accessibility → Scanning options → Keyboard navigation: On. This session-only hub mode pauses the scan cursor and uses Tab/Shift+Tab and native Enter/Space button activation. It does not change shared game preferences or the switch tutorial/calibration contract, and a page reload restores scanning. Turn it off in Scanning options to immediately return to scanning. Individual games still require their own native keyboard/AT verification.
 
 ### Scan behaviour implemented in the hub
 

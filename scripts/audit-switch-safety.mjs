@@ -249,6 +249,56 @@ try{
   assert.equal(await page.locator('#game').getAttribute('title'),'Selected game');
   await page.context().close();
  });
+
+ await check('WCAG-01a: explicit native keyboard navigation retains switch practice and return focus',async()=>{
+  const page=await open({autoScan:true,scanInterval:1000});
+  try{
+   const activate=async(id,name,key='Enter')=>{
+    const target=page.locator('#'+id).getByRole('button',{name,exact:true});
+    await target.waitFor();
+    for(let i=0;i<40;i++){
+     if(await target.evaluate(b=>b===document.activeElement)){await page.keyboard.press(key);return}
+     await page.keyboard.press('Tab')
+    }
+    throw Error('Tab never reached '+name)
+   };
+   // Enable through ordinary native focus, not a scanner-only setting.
+   await page.locator('#menu').getByRole('button',{name:'Accessibility settings',exact:true}).click();
+   await page.locator('#settings').getByRole('button',{name:'Advanced accessibility',exact:true}).click();
+   await page.locator('#advanced').getByRole('button',{name:'Scanning options',exact:true}).click();
+   await page.locator('#advanced').getByRole('button',{name:'Keyboard navigation: Off',exact:true}).click();
+   await page.getByRole('button',{name:'Keyboard navigation: On',exact:true}).waitFor();
+   assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
+   await page.waitForTimeout(2200);
+   assert.equal(await page.locator('.scanned').count(),0,'Automatic switch cursor must be suspended');
+   await activate('advanced','Back to settings','Space');
+   await activate('settings','Back to games','Enter');
+   await activate('menu','Select profile','Space');
+   await activate('profiles','Back to games','Enter');
+   await activate('menu','Accessibility settings','Space');
+   await activate('settings','Test and calibrate switches','Enter');
+   assert.equal(await page.locator('#switch-mode').textContent(),'One switch mode');
+   // Practice remains a switch-controlled panel rather than silently becoming
+   // native keyboard mode. Return through the existing native Enter path.
+   await page.locator('#calibration').getByRole('button',{name:'Back to settings',exact:true}).click();
+   assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
+   await activate('settings','Back to games','Space');
+   const feature=page.locator('#menu .feature-play');
+   await feature.focus();await page.keyboard.press('Space');
+   await page.frameLocator('#game').locator('h1').waitFor();
+   await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
+   await page.locator('#menu').waitFor();
+   assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
+   assert.equal(await page.locator('.scanned').count(),0);
+   assert.ok(await feature.evaluate(b=>b===document.activeElement),'Game return restores native launch focus');
+   await page.keyboard.press('Space');
+   await page.frameLocator('#game').locator('h1').waitFor();
+   await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
+   await page.locator('#menu').waitFor();
+   await page.reload();
+   assert.equal(await page.locator('#switch-mode').textContent(),'One switch mode','Reload restores switch access');
+  }finally{await page.context().close()}
+ });
  await check('A03e: keyboard and accessibility tree across hub panels',async()=>{
   const page=await open();
   try{
