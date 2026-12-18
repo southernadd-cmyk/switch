@@ -30,7 +30,7 @@ const descriptions={
 };
 export function gameInformation(game){
  const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
- return {overview,challenge,session,controls:'One-switch or two-switch scanning with shared speech and scan settings.'};
+ return {overview,challenge,session,controls:game.keyboardNavigation===1?'One-switch or two-switch scanning; native keyboard mode supported.':'One-switch or two-switch scanning with shared speech and scan settings.'};
 }
 
 export function gameDescriptionFields(game){
@@ -159,9 +159,10 @@ export function saveIdentities(raw,profiles,makeId){
  });
 }
 export function profileSavePrefix(id){if(!validSaveId(id))throw Error('Invalid save identity');return 'switch-hub-save-v1:'+id+':'}
-export function profileLaunchUrl(game,origin,id){
+export function profileLaunchUrl(game,origin,id,keyboardNavigation=false){
  const url=new URL(game.path,origin);
  if(game.profileSaves===1){profileSavePrefix(id);url.searchParams.set('hubProfile',id)}
+ if(keyboardNavigation===true&&game.keyboardNavigation===1)url.searchParams.set('hubKeyboard','1')
  return url.href;
 }
 export function profileSaveKeys(storage,id){
