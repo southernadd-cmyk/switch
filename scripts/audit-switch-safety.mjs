@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {games} from '../core.js';
 const root=resolve('site');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
-let gameMode='ok',manifestsDown=false,build='A';
+let gameMode='ok',manifestsDown=false,build='A',nativeGameId=null;
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  const game=games.find(g=>path.startsWith(g.path));
@@ -16,7 +16,7 @@ const server=createServer(async(req,res)=>{
   if(path.endsWith('hub.config.json')){
    if(manifestsDown){res.writeHead(503);res.end();return}
    res.writeHead(200,{'Content-Type':'application/json'});
-   res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true}}));return;
+   res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true},...(game.id===nativeGameId?{keyboardNavigation:1}:{})}));return;
   }
   if(gameMode==='stall')return;
   if(gameMode==='drop'){req.socket.destroy();return}
@@ -68,7 +68,7 @@ async function playAndExit(page){
 }
 let failures=0;
 async function check(name,run){
- gameMode='ok';manifestsDown=false;
+ gameMode='ok';manifestsDown=false;nativeGameId=null;
  try{await run();console.log('PASS '+name)}catch(error){failures++;console.error('FAIL '+name+': '+error.message)}
 }
 try{
@@ -250,7 +250,8 @@ try{
   await page.context().close();
  });
 
- await check('WCAG-01a: explicit native keyboard navigation retains switch practice and return focus',async()=>{
+ await check('WCAG-01a/b: native keyboard mode, launch opt-in, practice and return focus',async()=>{
+  nativeGameId='office';
   const page=await open({autoScan:true,scanInterval:1000});
   try{
    const activate=async(id,name,key='Enter')=>{
@@ -286,6 +287,7 @@ try{
    const feature=page.locator('#menu .feature-play');
    await feature.focus();await page.keyboard.press('Space');
    await page.frameLocator('#game').locator('h1').waitFor();
+   assert.equal(new URL(page.frames()[1].url()).searchParams.get('hubKeyboard'),'1');
    await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
    await page.locator('#menu').waitFor();
    assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
@@ -297,6 +299,9 @@ try{
    await page.locator('#menu').waitFor();
    await page.reload();
    assert.equal(await page.locator('#switch-mode').textContent(),'One switch mode','Reload restores switch access');
+   await page.locator('#menu .feature-play').click();
+   await page.frameLocator('#game').locator('h1').waitFor();
+   assert.equal(new URL(page.frames()[1].url()).searchParams.has('hubKeyboard'),false);
   }finally{await page.context().close()}
  });
  await check('A03e: keyboard and accessibility tree across hub panels',async()=>{
