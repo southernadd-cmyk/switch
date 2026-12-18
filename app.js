@@ -53,6 +53,10 @@ async function testEnhanced(){
 const tutorial=document.querySelector('#tutorial'),tutorialControls=document.querySelector('#tutorial-controls'),tutorialTitle=document.querySelector('#tutorial-title'),tutorialText=document.querySelector('#tutorial-text'),tutorialProgress=document.querySelector('#tutorial-progress');
 let lesson=0,lessonMode=false;
 const autoMode=()=>panel===tutorial?lessonMode:prefs.autoScan;
+// Session-only, deliberate opt-in. A reload restores switch scanning so a
+// switch-only player cannot be locked out by another person's preference.
+let keyboardNavigation=false;
+const keyboardMode=()=>keyboardNavigation&&!active&&panel!==tutorial&&panel!==calibration;
 
 const achievementPanel=document.querySelector('#achievements'),achievementControls=document.querySelector('#achievement-controls'),achievementSummary=document.querySelector('#achievement-summary');
 let achievementPage=0,achievementGame=null,gameListPage=0;
@@ -90,15 +94,15 @@ function sayLabel(text,done){
  speech.speak(text,prefs,reason=>speechResult(reason,done));
 }
 function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarration=false;narrator.cancel()}
-function schedule(){clearTimeout(timer);timer=null;if(autoMode()&&!active&&!braked&&!parked&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
+function schedule(){clearTimeout(timer);timer=null;if(!keyboardMode()&&autoMode()&&!active&&!braked&&!parked&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
-function updateSwitchMode(){switchMode.textContent=(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
+function updateSwitchMode(){switchMode.textContent=keyboardMode()?'Keyboard mode':(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
 // Keep visual status available in the accessibility tree without announcing
 // every scan twice. With game speech disabled, announce concise scan labels.
 const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
-function paint(){updateSwitchMode();buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice)statusAnnouncement.textContent='';status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Space to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
+function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice)statusAnnouncement.textContent='';status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Space to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
 function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();announceStatus('Scanning parked. Enter to resume.');sayLabel('Scanning parked. Enter to resume.',()=>{})}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
@@ -206,7 +210,8 @@ function exit(){
  if(!choice&&target){const position=catalogue.findIndex(g=>g.id===target.id);if(position>=0){catalogueIndex=catalogue.length<=5?0:Math.floor(position/3);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}}
  if(!choice)choice=buttons().find(b=>b.dataset.returnRecent==='true')||buttons()[0];
  if(!choice)return;
- stop();index=buttons().indexOf(choice);paint();choice.focus({preventScroll:true});markPassive(choice);
+ stop();index=keyboardMode()?-1:buttons().indexOf(choice);paint();choice.focus({preventScroll:true});markPassive(choice);
+ if(keyboardMode())return;
  // A completed game returns to an immediately usable choice. Auto scanning
  // resumes after its announcement and dwell; manual scanning stays here.
  sayLabel(choice.dataset.speech||choice.textContent,prefs.waitForSpeech?schedule:()=>{});
@@ -306,6 +311,7 @@ function renderAdvanced(){
   nav('speech','Speech options');
  }else{
   if(prefs.enhancedSpeech)button(advancedControls,'Wait for speech: On',()=>say('Enhanced voices always finish speaking before automatic scanning advances.'),'Required for enhanced voices');else toggle('waitForSpeech','Wait for speech');cycle('parking',['off','chosen','auto'],'Scan parking');cycle('loopsBeforeParking',[1,2,3],'Loops before parking');
+  button(advancedControls,'Keyboard navigation: '+(keyboardNavigation?'On':'Off'),()=>{keyboardNavigation=!keyboardNavigation;renderAdvanced();reset()},'Hub only: Tab moves; Enter or Space activates. Switch practice and games keep their switch controls. Reload restores switch scanning.');
   nav('display','Display options');nav('speech','Speech options');
  }
  button(advancedControls,'Back to settings',()=>{renderSettings();show(settings)});
@@ -538,6 +544,9 @@ document.addEventListener('keydown',e=>{
  if(document.hidden)return;
  const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
  if(!key)return;
+ // Native buttons own both activation keys in explicit keyboard mode. Do
+ // not move the switch cursor, apply switch debounce, or duplicate clicks.
+ if(keyboardMode()){if(e.repeat)e.preventDefault();return}
  // Tab/assistive-technology focus can differ from the internal switch cursor.
  // Preserve the native button activation path when a real focused button is
  // outside the scan highlight. Do not change ordinary Space/Enter HID scanning.
