@@ -79,3 +79,5 @@ test('save identities persist, isolate players and rotate on cleared slots',()=>
  assert.deepEqual(profileSaveKeys({length:keys.length,key:i=>keys[i]},ids[0]),[keys[0]]);
  assert.throws(()=>profileSavePrefix('invalid'));
 });
+
+test('session keyboard launch mode requires manifest support and preserves profile identity',()=>{const id='a'.repeat(32),origin='https://example.com',game={path:'/pipes/',profileSaves:1,keyboardNavigation:1};const native=new URL(profileLaunchUrl(game,origin,id,true));assert.equal(native.searchParams.get('hubKeyboard'),'1');assert.equal(native.searchParams.get('hubProfile'),id);assert.equal(new URL(profileLaunchUrl(game,origin,id,false)).searchParams.has('hubKeyboard'),false);assert.equal(new URL(profileLaunchUrl({...game,keyboardNavigation:undefined},origin,id,true)).searchParams.has('hubKeyboard'),false);assert.equal(new URL(profileLaunchUrl({path:'/pipes/',keyboardNavigation:1},origin,id,true)).searchParams.get('hubKeyboard'),'1');});
