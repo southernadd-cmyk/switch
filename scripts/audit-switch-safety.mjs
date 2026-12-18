@@ -251,7 +251,8 @@ try{
  });
 
  await check('WCAG-01a/b: native keyboard mode, launch opt-in, practice and return focus',async()=>{
-  nativeGameId='office';
+  // The Hub preferentially features Switch Cab; opt that fixture in.
+  nativeGameId='taxi';
   const page=await open({autoScan:true,scanInterval:1000});
   try{
    const activate=async(id,name,key='Enter')=>{
@@ -285,6 +286,7 @@ try{
    assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
    await activate('settings','Back to games','Space');
    const feature=page.locator('#menu .feature-play');
+   assert.equal(await feature.getAttribute('data-feature'),nativeGameId,'Featured fixture must advertise keyboard navigation');
    await feature.focus();await page.keyboard.press('Space');
    await page.frameLocator('#game').locator('h1').waitFor();
    assert.equal(new URL(page.frames()[1].url()).searchParams.get('hubKeyboard'),'1');
