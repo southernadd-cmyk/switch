@@ -61,7 +61,7 @@ Use predictable neutral stops, visible and spoken focus, supported scan interval
 | Reduced motion | Off | On/off; OS reduced-motion preference also respected by hub CSS |
 | Highlight colour | Yellow | Yellow, cyan, white, pink |
 
-Basic settings are in Accessibility settings. Input filtering is in Test and calibrate switches. Display, speech and scanning pages sit under Advanced accessibility. Settings are saved per player; the game preference bridge carries scan and voice settings, not a universal display preference contract. Game-specific controls may offer additional options.
+Basic settings are in Accessibility settings. Input filtering is in Test and calibrate switches. Display, speech and scanning pages sit under Advanced accessibility. Settings are saved per player; supported integrated games inherit scan, voice and display preferences through the documented bridge. Game-specific controls may offer additional options; verify the individual manifest and implementation.
 
 ## 4. Speech, information and cognitive access
 
@@ -125,7 +125,7 @@ These are acceptance targets, not blanket statements that all scenarios have pas
 
 Use [manifest v1](docs/MANIFEST.md), [shared settings and exit protocol](docs/PROTOCOL.md) and [achievement protocol](docs/game-achievements.md). Preserve existing Narbe compatibility identifiers. The hub checks active iframe and exact origin for incoming messages; same-origin games are trusted, and the iframe sandbox is not an independent security boundary. Do not send sensitive learner data.
 
-Games must inherit supported scan and speech preferences before normal play, handle updates, and allow standalone use if no host exists. Provide a scannable exit that uses the supported host return message (focusBackButton or closeApp). Parent scanning is suspended during play. Do not rely on Escape being received by the parent from within an iframe. Shared display settings beyond the documented bridge are not guaranteed.
+Games must inherit supported scan and speech preferences before normal play, handle updates, and allow standalone use if no host exists. Provide a scannable exit that uses the supported host return message (focusBackButton or closeApp). Parent scanning is suspended during play. Do not rely on Escape being received by the parent from within an iframe. Shared display settings are supported through the documented bridge for opted-in games; settings beyond that contract are not guaranteed.
 
 ## 11. Verification and release checklist
 
@@ -151,6 +151,6 @@ Physical switch use has been reported by the project maintainer for The Office S
 
 ## 12. Standards and limitations
 
-Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) AA as a web accessibility target, particularly keyboard access/no keyboard trap, focus order/visibility/not obscured, contrast, reflow/text resize, target size, pause/stop/hide and status messages. A full criteria-by-criteria assessment, screen reader and switch-device testing, and feedback from disabled players are required before claiming conformance. Browser speech, local storage, network/live game availability and switch hardware mappings may differ. No claim of medical suitability or universal compatibility is made.
+The [WCAG 2.2 AA gap register](docs/WCAG-2.2-AA-GAP-REGISTER.md) tracks all 55 Level A and AA criteria, the evidence baseline and remaining evaluation actions. Use [WCAG 2.2](https://www.w3.org/TR/WCAG22/) AA as a web accessibility target, particularly keyboard access/no keyboard trap, focus order/visibility/not obscured, contrast, reflow/text resize, target size, pause/stop/hide and status messages. A full criteria-by-criteria assessment, screen reader and switch-device testing, and feedback from disabled players are required before claiming conformance. Browser speech, local storage, network/live game availability and switch hardware mappings may differ. No claim of medical suitability or universal compatibility is made.
 
 This guide should be updated whenever the scan contract, settings, navigation, profile behaviour or integrated game requirements change. Report accessibility issues through the repository issue tracker with reproducible steps and no identifiable learner information.
