@@ -20,6 +20,10 @@ Target: [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Evaluation approach:
 | Compact regressions: [Office #1172](https://github.com/southernadd-cmyk/wrestler/pull/1172), [Taxi #47](https://github.com/southernadd-cmyk/taxi/pull/47), [Merlin #106](https://github.com/southernadd-cmyk/merlin/pull/106), [Pipes #26](https://github.com/southernadd-cmyk/pipes/pull/26) | Fixes and targeted checks for short embedded layouts. Assess remaining gameplay screens rather than extrapolating entry results. |
 | [Project accessibility spec](../accessibility.md) and [speech audit](TTS-AUDIT.md) | Implementation targets, switch contract, historical evidence and manual test limitations. Project-reported physical device use is encouraging but not a complete dated device matrix. |
 
+### Subsequent remediation evidence
+
+Hub native keyboard mode ([#120](https://github.com/southernadd-cmyk/switch/pull/120)) and opt-in game launch capability ([#121](https://github.com/southernadd-cmyk/switch/pull/121)) are merged. The latter's [CI run](https://github.com/southernadd-cmyk/switch/actions/runs/50290729423) passed. Individual game receivers, full gameplay keyboard journeys and manual assistive technology validation remain outstanding. See the [cross-standard audit](CROSS-STANDARD-ACCESSIBILITY-AUDIT.md) for related game-specific guidelines and feature eligibility review; these are not substitutes for WCAG evidence.
+
 ## Criterion-level register
 
 Statuses are **P** = partial evidence / further evaluation required; **R** = priority risk to investigate (not an established failure unless a reproducible finding is recorded); **U** = unverified; **S** = applicability must be established by scope/content inventory (not yet marked non-applicable). No row has a final pass, fail or not-applicable verdict at this preliminary stage.
