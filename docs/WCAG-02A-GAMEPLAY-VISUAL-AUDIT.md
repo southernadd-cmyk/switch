@@ -27,6 +27,8 @@ The probe changes only presentation conditions and restores the original viewpor
 
 The Hub CI heavy browser job runs all five journeys and validates the expected checkpoint × condition matrix. The browser artifact contains `gameplay-visual/<game>.json`, `summary.json`, and screenshots per sample. It also retains partial evidence on failure. URL query strings (including save profile identities) are omitted from measurement records.
 
+The screenshot is captured before the computed-style inventory, so the live WebGL iframe has produced a rendered frame for the applied condition. Earlier CI PNGs showed visibly enlarged text while the pre-render computed-style inventory reported the original sizes. The report still rejects unapplied probes.
+
 Each sample records actual host and iframe viewport, document extent, focus state/style, rendered enabled control rectangles, hit-test sampling, clipping/scroll hints, font and computed foreground/background styles. Counts include sub-24px control candidates, off-viewport controls, no visible hit sample, label clipping, document overflow, and missing or obscured focus. The initial baseline does **not** fail CI merely because a geometry heuristic produces a candidate. It fails for missing/duplicate samples, empty desktop inventory, missing screenshots or unapplied styling conditions, and existing gameplay regression failures remain mandatory. A control outside the visible screen may be reachable by scrolling; target-size exceptions and essential 2D content require criterion-specific review. CSS colours and outlines alone are not contrast evidence. Neither CSS-based reflow/scale nor forced-colour emulation is a substitute for actual zoom, OS display settings or user testing.
 
 ## Next work

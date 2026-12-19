@@ -150,6 +150,15 @@ export function restoreTextProbe(records){
  }
 }
 
+// The live WebGL iframe can return stale computed styles until Chromium
+// produces a compositor frame. The failed Taxi artifact showed enlarged
+// text in PNGs but the pre-screenshot DOM inventory had the old sizes.
+// Capture the rendered condition first, then inventory the same condition.
+export async function captureRenderedGameplay(page,frame,screenshot){
+ await page.screenshot({path:screenshot,timeout:15000});
+ return frame.evaluate(measureGameplay);
+}
+
 export function validateReport(report,game){
  assert.equal(report.game,game);
  assert.deepEqual(report.checkpoints,checkpoints[game]);
@@ -169,7 +178,7 @@ export function validateReport(report,game){
   if(condition==='text-spacing'){
    const {fontSize,lineHeight,letterSpacing,wordSpacing}=row.observed.bodyStyle;
    const size=parseFloat(fontSize);
-   assert.ok(size>0&&parseFloat(lineHeight)>=1.5*size-.1&&parseFloat(letterSpacing)>=.12*size-.1&&parseFloat(wordSpacing)>=.16*size-.1,game+' text spacing not applied');
+   assert.ok(size>0&&parseFloat(lineHeight)>=1.5*size-.1&&parseFloat(letterSpacing)>=.12*size-.1&&parseFloat(wordSpacing)>=.16*size-.1,game+' '+checkpoint+' text spacing not applied '+JSON.stringify(row.observed.bodyStyle));
   }
   if(condition==='text-200-proxy'){
    const o=row.observed;
@@ -206,12 +215,11 @@ export function createGameplayVisualAudit(game){
       if(condition==='text-spacing')style=await frame.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
       if(condition==='text-200-proxy')enlargement=await frame.evaluateHandle(applyTextProbe);
       await settle(frame);
-      const observed=await frame.evaluate(measureGameplay);
+      const screenshot=dir+'/'+game+'-'+checkpoint+'-'+condition+'.png';
+      const observed=await captureRenderedGameplay(page,frame,screenshot);
       if(enlargement)observed.enlargedRequested=await enlargement.evaluate(records=>records.length);
       const iframe=await page.locator('#game').boundingBox();
       observed.frameVisible=!!iframe&&iframe.width>0&&iframe.height>0;
-      const screenshot=dir+'/'+game+'-'+checkpoint+'-'+condition+'.png';
-      await page.screenshot({path:screenshot,timeout:15000});
       const url=new URL(frame.url());url.search='';url.hash='';
       const row={checkpoint,condition,hostViewport:[viewport.width,viewport.height],
        iframe:iframe?[iframe.x,iframe.y,iframe.width,iframe.height].map(round):null,url:url.href,
