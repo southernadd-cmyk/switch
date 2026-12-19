@@ -2,6 +2,8 @@ import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
+import { createGameplayVisualAudit } from './gameplay-visual-probe.mjs';
+const visual=createGameplayVisualAudit('taxi');
 
 // Use the actual Hub build under test and the published Switch Cab on
 // the same origin. No synthetic host, manifest, buttons or game state.
@@ -87,11 +89,13 @@ try{
   await go('wait','Space');
   assert.equal(await frame.evaluate(()=>game.wait),5000,'saved GPS delay unchanged');
   assert.equal(await active(),'wait','redraw restores focus');
+  await visual.capture(page,frame,'driving-settings');
   await go('back');await go('back','Space');
   await go('relaxed');
   const city=await frame.evaluate(()=>Scan.items.find(x=>x.id.startsWith('lv')).id);
   await go(city,'Space');
   await frame.waitForFunction(()=>mode==='play'&&!car.moving&&Scan.items.some(x=>x.id==='pause'),null,{timeout:45000});
+  await visual.capture(page,frame,'junction-start');
   const before=await frame.evaluate(()=>turnNo);
   await page.waitForTimeout(5400);
   assert.equal(await frame.evaluate(()=>turnNo),before,'no timed GPS drive');
@@ -106,11 +110,13 @@ try{
   assert.equal(paused.moving,true);assert.equal(paused.menu,true);assert.equal(paused.turn,before);
   await page.waitForTimeout(800);
   assert.deepEqual(await state(),paused,'moving pause freezes the turn');
+  await visual.capture(page,frame,'driving-pause');
   await go('continue');
   assert.equal((await state()).menu,false,'continue closes pause menu');
   try{
    await frame.waitForFunction(n=>!car.moving&&turnNo>n&&Scan.items.some(x=>x.id==='pause'),before,{timeout:90000,polling:250});
   }catch(e){console.error('Native resume state',JSON.stringify(await state()));throw e}
+  await visual.capture(page,frame,'junction-arrival');
   await page.screenshot({path:'hub-audit/taxi-keyboard-junction.png'});
   await go('pause','Space');
   await go('exit');
@@ -121,6 +127,7 @@ try{
   assert.equal(await card.evaluate(e=>e.classList.contains('scanned')),false,'keyboard mode keeps scanner stopped');
   await page.screenshot({path:'hub-audit/taxi-keyboard-return.png'});
   assert.deepEqual(errors,[],'no uncaught page errors');
+  await visual.finish();
   console.log('PASS real Hub → published Switch Cab: native keyboard launch, reverse Tab, Enter/Space, no automatic driving, in-flight pause/resume, exit and restored Hub focus');
  }catch(e){await page.screenshot({path:'hub-audit/taxi-keyboard-failure.png'}).catch(()=>{});throw e}
  finally{await context.close()}

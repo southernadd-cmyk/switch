@@ -127,6 +127,8 @@ jobs:
         if: steps.mode.outputs.brand == 'true'
         run: bash scripts/build-branding.sh
       - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium webkit
+      - name: Verify computed text enlargement and cleanup in a controlled iframe
+        run: node scripts/audit-gameplay-text-fixture.mjs
       - name: Capture previews on preview cache miss
         if: steps.mode.outputs.full == 'true'
         run: |
@@ -164,6 +166,8 @@ jobs:
         run: node scripts/audit-merlin-keyboard.mjs
       - name: Verify native keyboard journey through built Hub and live Dead Signal
         run: node scripts/audit-deadsignal-keyboard.mjs
+      - name: Validate gameplay visual audit coverage and summarize candidates
+        run: node scripts/verify-gameplay-visual-reports.mjs
       - name: Verify live games inside built hub
         run: node scripts/audit-integration.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
