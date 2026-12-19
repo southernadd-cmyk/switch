@@ -156,6 +156,8 @@ jobs:
       - run: node scripts/audit-offline.mjs
       - name: Verify native keyboard journey through built Hub and live Switch Cab
         run: node scripts/audit-taxi-keyboard.mjs
+      - name: Verify native keyboard journey through built Hub and live Pipes
+        run: node scripts/audit-pipes-keyboard.mjs
       - name: Verify live games inside built hub
         run: node scripts/audit-integration.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
