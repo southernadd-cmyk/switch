@@ -4,21 +4,15 @@ mkdir -p site/fonts site/previews
 convert -background none favicon.svg -resize 32x32 site/favicon.png
 convert -background none favicon.svg -resize 180x180 site/apple-touch-icon.png
 convert -background none social-preview.svg site/social-preview.png
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Regular.ttf' -o site/fonts/AtkinsonHyperlegible-Regular.ttf
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Bold.ttf' -o site/fonts/AtkinsonHyperlegible-Bold.ttf
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-Italic.ttf' -o site/fonts/AtkinsonHyperlegible-Italic.ttf
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/atkinsonhyperlegible/AtkinsonHyperlegible-BoldItalic.ttf' -o site/fonts/AtkinsonHyperlegible-BoldItalic.ttf
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/atkinsonhyperlegible/OFL.txt' -o site/fonts/Atkinson-OFL.txt
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/kablammo/Kablammo%5BMORF%5D.ttf' -o site/fonts/Kablammo.ttf
-curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/214da10a99e5a6d390cb7465c4bd217f4d3f41ce/ofl/kablammo/OFL.txt' -o site/fonts/Kablammo-OFL.txt
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lexend/Lexend%5Bwght%5D.ttf' -o site/fonts/Lexend.ttf
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/lexend/OFL.txt' -o site/fonts/Lexend-OFL.txt
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mooli/Mooli-Regular.ttf' -o site/fonts/Mooli-Regular.ttf
+curl -fL --retry 3 'https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/mooli/OFL.txt' -o site/fonts/Mooli-OFL.txt
 (cd site/fonts && sha256sum --check --strict) <<'SUMS'
-7fb917c89019896d0b52ee84b7cbb3304c18cb90b19a62f5e32712bd23e97669  AtkinsonHyperlegible-Regular.ttf
-5a3b0c8cc8ca545155150b4512a1fa248298df121c50d6557e651e61fbdab92f  AtkinsonHyperlegible-Bold.ttf
-021beda4d3c6edfc78872e436d74009f9a1bcb294331908fe5747c61d3dcc514  AtkinsonHyperlegible-Italic.ttf
-7a46f1b0ef2f64b61065c1a6b5a11fcb9b019b44062d88ba121a083cc39e86bf  AtkinsonHyperlegible-BoldItalic.ttf
-f32d22b3908fcad2c86a74000614ec22e6a7f66ea7e867e616026a27aebdc143  Atkinson-OFL.txt
-900c8c183efc8d913da30dceb9e4e9886888bbd48847455343f12ce85a334925  Kablammo.ttf
-f993b906272c2c0f13f12bc8fef1367a39164853dc69fc808fd26ec343fe58e8  Kablammo-OFL.txt
+3add53e641fbc81da64da4bb254285e2831b52b029527bc0714e2b9610832ee6  Lexend.ttf
+5da8505887d0fa7fe963445fd58852707fda34adfeb65af25c99d152bab285bd  Lexend-OFL.txt
+1ab6e242c359f16f2a30741c21634c9f4a4183426730928f9545a2aeeb14078a  Mooli-Regular.ttf
+12c5c11cf37c77a574ef3964fd27f117aa1e1dc4c1569b723cfe45c3d474306e  Mooli-OFL.txt
 SUMS
 # Compress the original font outlines without changing glyph coverage or variation axes.
 if ! command -v woff2_compress >/dev/null; then
@@ -30,4 +24,4 @@ for font in site/fonts/*.ttf; do
   test -s "${font%.ttf}.woff2"
   rm "$font"
 done
-for f in favicon.png apple-touch-icon.png social-preview.png fonts/Kablammo.woff2 fonts/Kablammo-OFL.txt fonts/AtkinsonHyperlegible-Regular.woff2 fonts/AtkinsonHyperlegible-Bold.woff2 fonts/AtkinsonHyperlegible-Italic.woff2 fonts/AtkinsonHyperlegible-BoldItalic.woff2 fonts/Atkinson-OFL.txt; do test -s "site/$f"; done
+for f in favicon.png apple-touch-icon.png social-preview.png fonts/Lexend.woff2 fonts/Lexend-OFL.txt fonts/Mooli-Regular.woff2 fonts/Mooli-OFL.txt; do test -s "site/$f"; done

@@ -139,23 +139,23 @@ try{
   try{
    await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false,autoScan:false})));
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===10);
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
    await page.evaluate(()=>document.fonts.ready);
    const logo=page.locator('header img.brand-icon');assert.equal(await logo.getAttribute('src'),'favicon.svg');assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
-    await document.fonts.load('24px Atkinson');await document.fonts.load('700 24px Atkinson');await document.fonts.load('24px Kablammo');
+    await document.fonts.load('24px Lexend');await document.fonts.load('600 24px Lexend');await document.fonts.load('24px Mooli');
     const rect=e=>e.getBoundingClientRect();
     const tiles=[...document.querySelectorAll('#menu button')].map(b=>{
-     const r=rect(b),parent=rect(b.closest('.comic-feature,.comic-gallery,.comic-navigation'));return {label:b.innerText,fit:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&(innerWidth<=600||r.bottom<=innerHeight+1)&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1&&r.left>=parent.left-1&&r.right<=parent.right+1,labels:[...b.querySelectorAll('strong,small,.symbol')].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const t=rect(e);return t.top>=r.top-1&&t.left>=r.left-1&&t.bottom<=r.bottom+1&&t.right<=r.right+1&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1})};
+     const r=rect(b),parent=rect(b.closest('.comic-gallery,.comic-navigation'));return {label:b.innerText,fit:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&(innerWidth<=600||r.bottom<=innerHeight+1)&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1&&r.left>=parent.left-1&&r.right<=parent.right+1,labels:[...b.querySelectorAll('strong,small,.symbol')].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const t=rect(e);return t.top>=r.top-1&&t.left>=r.left-1&&t.bottom<=r.bottom+1&&t.right<=r.right+1&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1})};
     });
     return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,5);assert.ok(await page.locator('.comic-feature').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Atkinson')&&result.fonts.includes('Kablammo'),JSON.stringify(result));
+   assert.equal(result.images,5);assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
-   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':b.classList.contains('feature-play')?'feature':'gallery')),['nav','nav','nav','nav','feature','gallery','gallery','gallery','gallery','gallery']);
+   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),['nav','nav','nav','nav','gallery','gallery','gallery','gallery','gallery']);
    await page.keyboard.press('Tab');
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
@@ -165,12 +165,13 @@ try{
    assert.match(await page.locator('#status').innerText(),/^Select profile — Choose your player/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
-   await page.locator('#menu .feature-play').click();
+   await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').click();
+   await page.locator('#info-controls button').first().click();
    assert.ok(await page.locator('#player').isVisible());
    assert.match(await page.locator('#game').getAttribute('src'),/\/taxi\/$/);
    await page.locator('#back').click();
-   assert.equal(await page.locator('#menu .feature-play').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true,'Return restores featured focus');
-   // Remove the test-only featured launch before exercising existing profile/history assertions.
+   assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true,'Return restores launching card focus');
+   // Remove the test-only launch before exercising existing profile/history assertions.
    await page.evaluate(()=>{localStorage.removeItem('switch-hub-recent-v1');localStorage.removeItem('switch-hub-achievements-v1')});
    await page.reload();
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);

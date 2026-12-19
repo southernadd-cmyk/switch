@@ -1,235 +1,279 @@
-*{box-sizing:border-box}[hidden]{display:none!important}
+/* Switch Game Hub
+   Mooli: display headings only. Lexend: all functional text (labels, body, status).
+   Accessible display modes (high contrast, larger text, forced colours) use Lexend throughout.
+   Scan order, panel ids and control classes are driven by app.js; keep them stable. */
+
+@font-face{font-family:Lexend;src:url('fonts/Lexend.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Mooli;src:url('fonts/Mooli-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
+
+/* ---------- Tokens ----------
+   WCAG contrast against --ink, --screen, --panel and the scanned fill: --text 9.4:1+, --muted 6.8:1+,
+   --signal 5.8:1+, highlight colours 4.9:1+; --line 4.3:1+ on panels (component boundaries). */
+:root{
+ color-scheme:dark;
+ --ink:#0f1628;--screen:#17213a;--panel:#1f2c4a;--panel-hover:#2a3b61;--scan-bg:#33456e;
+ --line:#7d90bd;--text:#fff;--muted:#d3dcf0;--signal:#9fd0ff;
+ --accent:#ffe152;
+ --radius:14px;--radius-sm:10px;
+ --display:Mooli,Lexend,system-ui,sans-serif;--body:Lexend,system-ui,sans-serif;
+ --gap:clamp(8px,1vw,16px);
+}
+:root[data-highlight=cyan]{--accent:#65faff}
+:root[data-highlight=white]{--accent:#fff}
+:root[data-highlight=pink]{--accent:#ff9be4}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+[hidden]{display:none!important}
 /* Panels take focus from script only, so a new screen is announced and Tab starts at its top. */
 main:focus,section:focus{outline:none}
-:root{color-scheme:dark;--ink:#101720;--panel:#202d39;--line:#526776;--accent:#ffe152}
-body{margin:0;background:var(--ink);color:#fff;font:clamp(20px,2.2vw,30px) Atkinson,system-ui,sans-serif;min-height:100dvh;display:flex;flex-direction:column;padding:clamp(10px,2vw,24px);gap:12px}
-header{display:flex;align-items:end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--line);padding-bottom:10px}
-h1,p{margin:0}h1{font:clamp(20px,3.2vw,42px)/1.15 Atkinson,system-ui,sans-serif}
-.eyebrow{display:block;font-size:.65em;letter-spacing:.16em;font-weight:600;color:#78b4ff;margin-bottom:4px}
-#hint{font-size:.8em;color:#d6e4ea;text-align:right}
-#menu,#settings{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(8px,1.4vw,18px);min-height:0}
-button{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--line);border-radius:4px;cursor:pointer;padding:10px;min-width:0}
-button:focus-visible,button.scanned{outline:4px solid var(--accent);outline-offset:2px;background:#34495a;border-color:var(--accent)}
-.game{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:4px;text-align:left;overflow:hidden;min-height:0}
-#menu .game{justify-content:flex-start}
- .game strong{font-size:1.12em;line-height:1.2;font-weight:700;overflow-wrap:anywhere;max-width:100%}
-small{font-size:.75em;line-height:1.2;color:#dce7ed;overflow-wrap:anywhere;max-width:100%}
-.cover{display:block;width:100%;aspect-ratio:16/9;min-height:0;flex:1 1 0;object-fit:contain;background:#090e14;border:1px solid #526776}
-.symbol{font-size:clamp(28px,5vw,64px)}
-#menu .settings-tile{justify-content:center;align-items:center;text-align:center;border-style:dashed}
-#settings .game{text-align:center;align-items:center}
-#status{min-height:1.1em;font-size:.85em;color:var(--accent)}
-#player{position:fixed;inset:0;background:#101923;display:flex;flex-direction:column;gap:4px;padding:4px;z-index:2}
-#back{align-self:start;padding:6px 18px}iframe{width:100%;flex:1;border:0;min-height:0}
+h1,h2,p{margin:0}
+body{
+ margin:0;min-height:100dvh;display:flex;flex-direction:column;
+ gap:clamp(7px,1vh,14px);padding:clamp(8px,1.2vw,20px);
+ background:var(--ink);color:var(--text);
+ font:400 clamp(16px,min(1.6vw,2.9vh),24px)/1.35 var(--body);
+}
 @media(min-width:601px) and (min-height:420px){body{height:100dvh;overflow:hidden}}
-@media(max-width:600px){#menu,#settings{grid-template-columns:repeat(2,minmax(0,1fr))}header{align-items:start;flex-direction:column}#hint{text-align:left}body{font-size:22px}.cover{flex:auto}button{padding:8px}}
-@media(max-height:500px) and (min-width:601px){body{gap:6px;padding:8px;font-size:18px}header{padding-bottom:4px}h1{font-size:22px}.eyebrow{display:none}button{padding:5px}}
 
-#calibration{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}.calibration-heading h2{font-size:1.25em;margin:0 0 4px}.calibration-heading p{font-size:.85em;line-height:1.1}#switch-report{color:var(--accent);margin-top:6px}#calibration-controls{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px;min-height:0}#calibration-controls .game{text-align:center;align-items:center}@media(max-width:600px){#calibration-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,1fr))}}
+/* ---------- Header ---------- */
+header{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ padding:clamp(6px,1vh,10px) clamp(10px,1.2vw,18px);
+ background:var(--screen);border:2px solid var(--line);border-radius:var(--radius);
+}
+.brand{display:flex;align-items:center;gap:clamp(8px,1vw,14px);min-width:0;flex-shrink:1}
+.brand img.brand-icon{display:block;width:clamp(36px,min(5vw,8vh),68px);height:auto;aspect-ratio:1;object-fit:contain;flex-shrink:0}
+.eyebrow{display:block;font-size:.68em;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+h1{font:400 clamp(24px,min(3.1vw,5.2vh),50px)/1.1 var(--display);color:var(--signal);font-synthesis:none;overflow-wrap:normal}
+.comic-tagline{font-size:clamp(13px,1.15vw,19px);line-height:1.25;color:var(--muted);text-align:center}
+.header-controls{flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
+.header-player{display:flex;align-items:center;justify-content:flex-end;gap:.5em;flex-wrap:wrap}
+#profile-label,#switch-mode{font-size:.78em;font-weight:600;line-height:1.25;padding:.15em .7em;border-radius:999px;white-space:nowrap}
+#profile-label{color:var(--signal);border:2px solid var(--signal)}
+#profile-label:empty{display:none}
+#switch-mode{color:var(--ink);background:var(--muted);border:2px solid var(--muted)}
+#hint{font-size:.78em;color:var(--muted)}
 
-.header-controls{text-align:right}#profile-label{font-size:.75em;color:#78b4ff}#profiles{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}#profile-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:10px}#profile-controls .game{text-align:center;align-items:center}#profile-controls [aria-pressed="true"]{border-style:double;border-width:4px}@media(max-width:600px){.header-controls{text-align:left}#profile-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,1fr))}}
+/* ---------- Buttons and scan / focus indicators ---------- */
+button{
+ font:inherit;color:var(--text);background:var(--panel);
+ border:2px solid var(--line);border-radius:var(--radius-sm);
+ padding:10px;min-width:0;cursor:pointer;
+}
+@media(hover:hover){button:hover:not(.scanned){background:var(--panel-hover)}}
+/* Switch scan highlight: solid accent outline, black separation ring, lighter fill. */
+button.scanned{outline:4px solid var(--accent);outline-offset:2px;border-color:var(--accent);background:var(--scan-bg);position:relative;z-index:1;box-shadow:0 0 0 7px #000}
+/* Keyboard focus is a double-line indicator, independent of the solid switch
+   highlight. Both can coexist; colour is not the sole distinction. */
+button:focus-visible:not(.scanned){outline:4px double #fff;outline-offset:2px;background:var(--scan-bg);position:relative;z-index:1;box-shadow:0 0 0 7px #000}
+button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 7px #000,inset 0 0 0 3px #fff,inset 0 0 0 5px #000}
 
-#game-info{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}#info-title{margin:0;font:clamp(22px,3vw,38px)/1.2 Atkinson,system-ui,sans-serif}.info-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}#info-image{width:100%;max-height:100%;min-height:0;object-fit:contain;background:#090e14;border:1px solid var(--line)}#info-content{display:grid;gap:6px;font-size:.88em;line-height:1.15}#info-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-height:74px}#info-controls .game{align-items:center;text-align:center}@media(max-width:600px){.info-body{grid-template-columns:1fr;gap:8px}#info-image{max-height:22dvh}#info-content{font-size:.82em;gap:4px}#info-controls{min-height:66px;gap:6px}#info-controls .game{padding:5px;font-size:.82em}}
+.game{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:4px;text-align:left;overflow:hidden;min-height:0}
+.game strong{font-size:1.05em;line-height:1.25;font-weight:600;overflow-wrap:anywhere;max-width:100%}
+small{font-size:.78em;line-height:1.25;color:var(--muted);overflow-wrap:anywhere;max-width:100%}
+.symbol{font-size:clamp(26px,4vw,56px);line-height:1}
+.cover{display:block;width:100%;min-height:0;object-fit:cover;background:#0a1020;border-radius:calc(var(--radius-sm) - 4px)}
 
-#recent{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}#recent-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}#recent-controls .game{text-align:center;align-items:center}@media(max-width:600px){#recent-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,1fr)}}
+/* ---------- Status line ---------- */
+#status{
+ min-height:1.2em;padding:5px 12px;line-height:1.25;font-size:.88em;
+ color:var(--accent);background:var(--screen);border:2px solid var(--line);border-radius:var(--radius-sm);
+}
+/* The scan status changes on every highlight. Reserve its space on the
+   catalogue so wrapping a long title/description cannot resize the grid.
+   The complete label remains on the card and in speech. */
+body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-height:calc(2lh + 14px);max-height:calc(2lh + 14px);overflow:hidden;overflow-wrap:anywhere}
+#save-warning{flex:none;padding:5px 12px;border:2px solid var(--accent);border-radius:var(--radius-sm);background:var(--screen);color:var(--text);font-weight:700;line-height:1.25}
+/* Live announcements remain available to assistive technology without changing layout. */
+.sr-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 
-#advanced{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}#advanced-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}#advanced-controls .game{text-align:center;align-items:center;overflow-wrap:anywhere}
-:root[data-contrast=high]{--ink:#000;--panel:#111;--line:#fff}
-:root[data-contrast=high] button.scanned,:root[data-contrast=high] button:focus-visible{background:#222}
-:root[data-contrast=high] small,:root[data-contrast=high] #hint,:root[data-contrast=high] .eyebrow,:root[data-contrast=high] #profile-label{color:#fff}
-:root[data-highlight=cyan]{--accent:#65faff}:root[data-highlight=white]{--accent:#fff}:root[data-highlight=pink]{--accent:#ff9be4}
-:root[data-large-text=true] body{font-size:clamp(23px,2.6vw,35px)}:root[data-large-text=true] .game strong{font-size:1.17em}
-:root[data-large-text=true] #menu .cover{min-height:0}:root[data-large-text=true] #menu small{font-size:.78em}
-:root[data-motion=reduced] *, :root[data-motion=reduced] *::before,:root[data-motion=reduced] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media(max-width:600px){#advanced-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(65px,1fr)}:root[data-large-text=true] body{font-size:24px}}
+/* ---------- Home: navigation rail + game gallery ---------- */
+#menu{
+ flex:1;min-height:0;display:grid;gap:var(--gap);
+ grid-template-columns:minmax(150px,21%) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ grid-template-areas:"nav gallery";
+}
+.comic-navigation,.comic-gallery{
+ min-height:0;min-width:0;padding:clamp(8px,1vw,14px);
+ background:var(--screen);border:2px solid var(--line);border-radius:var(--radius);
+}
+.comic-navigation{grid-area:nav;display:flex;flex-direction:column;gap:clamp(6px,.9vh,12px)}
+.comic-gallery{grid-area:gallery;display:flex;flex-direction:column;gap:clamp(6px,.9vh,12px)}
+.comic-heading{flex:none;font:400 clamp(18px,min(2vw,3.3vh),30px)/1.2 var(--display);color:var(--signal);font-synthesis:none}
+.comic-home{flex:none;font-weight:600;color:var(--signal);padding:2px 4px 6px;border-bottom:2px solid var(--line)}
 
-#tutorial{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}#tutorial-progress{color:var(--accent);margin-bottom:6px;font-weight:700}#tutorial-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:12px}#tutorial-controls .game{text-align:center;align-items:center}@media(max-width:600px){#tutorial-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(72px,1fr)}}
-
-#achievements{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}#achievement-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}#achievement-controls .game{text-align:center;align-items:center;overflow-wrap:anywhere}@media(max-width:600px){#achievement-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(70px,1fr)}}
-
-#support{flex:1;min-height:0;display:flex;flex-direction:column;gap:12px}
-#support-text{font-size:1em;line-height:1.2;overflow-wrap:anywhere}
-#support-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:10px}
-#support-controls .game{text-align:center;align-items:center;overflow-wrap:anywhere}
-@media(max-width:600px){#support-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,1fr)}}
-
-
-/* Monitor theme: static, crisp screen panels. Existing scan order and controls unchanged. */
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Bold.woff2') format('woff2');font-weight:700;font-display:swap}
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-Italic.woff2') format('woff2');font-weight:400;font-style:italic;font-display:swap}
-@font-face{font-family:Atkinson;src:url('fonts/AtkinsonHyperlegible-BoldItalic.woff2') format('woff2');font-weight:700;font-style:italic;font-display:swap}
-@font-face{font-family:Kablammo;src:url('fonts/Kablammo.woff2') format('woff2');font-weight:400;font-display:swap}
-:root{--ink:#0b141d;--panel:#182b39;--line:#7999ac;--accent:#ffe152;--screen:#101f2a;--signal:#78b4ff}
-body{font-family:Atkinson,system-ui,sans-serif;font-size:clamp(16px,min(1.7vw,3vh),25px);gap:clamp(7px,1vh,13px);padding:clamp(8px,1.2vw,20px)}
-header{align-items:center;border:2px solid var(--line);border-radius:8px;padding:6px 12px;background:var(--screen)}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
-.brand img.brand-icon{display:block;width:clamp(36px,min(5.6vw,9vh),74px);height:auto;aspect-ratio:1;object-fit:contain;flex-shrink:0}
-h1{font:400 clamp(23px,min(3vw,5vh),48px)/1.18 Kablammo,Atkinson,sans-serif;color:var(--signal);letter-spacing:0}
-.eyebrow{color:#c7e4ed;font-size:.7em;letter-spacing:.11em;margin-bottom:2px}
-.comic-tagline{max-width:25%;font-size:clamp(14px,1.4vw,21px);line-height:1.2;color:#c7e4ed}
-.header-controls{flex-shrink:0}
-button{border:2px solid var(--line);border-radius:5px;background:var(--panel);color:white;box-shadow:inset 0 1px 0 #ffffff16}
-button.scanned,button:focus-visible{outline:4px solid var(--accent);outline-offset:2px;border-color:var(--accent);background:#30465a;position:relative;z-index:1;box-shadow:0 0 0 7px #000}
-#status{background:var(--screen);border:2px solid var(--line);border-radius:5px;padding:4px 9px;line-height:1.2}
-#menu{display:grid;grid-template-columns:minmax(145px,20%) minmax(0,1fr);grid-template-rows:minmax(0,1.05fr) minmax(0,1fr);grid-template-areas:"nav feature" "nav gallery";gap:clamp(8px,1vw,15px);min-height:0}
-.comic-navigation,.comic-feature,.comic-gallery{min-height:0;min-width:0;border:2px solid var(--line);border-radius:7px;padding:clamp(6px,.9vw,12px);background:var(--screen)}
-.comic-navigation{grid-area:nav;display:flex;flex-direction:column;gap:clamp(7px,.8vw,12px)}
-.comic-feature{grid-area:feature;display:grid;grid-template-columns:minmax(0,43%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(4px,.7vh,8px);align-items:center;justify-items:start;background-image:linear-gradient(90deg,var(--screen) 0%,var(--screen) 43%,transparent 43.1%),var(--feature-image,none);background-size:100% 100%,56% auto;background-repeat:no-repeat;background-position:center,right center}
-.comic-gallery{grid-area:gallery;display:flex;flex-direction:column;gap:8px}
-.comic-heading{font:400 clamp(16px,min(1.8vw,3vh),27px)/1.2 Kablammo,Atkinson,sans-serif;color:var(--signal);margin:0;flex:none;align-self:flex-start}
-.comic-feature .comic-heading{grid-column:1;grid-row:1}
-.comic-home{font-weight:700;color:var(--signal);padding:6px 10px;border-bottom:2px solid var(--line)}
-#menu .comic-navigation .game{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;align-items:center;justify-items:start;gap:6px;padding:6px 8px}
-#menu .comic-navigation .game strong{font:700 clamp(14px,min(1.45vw,2.5vh),23px)/1.25 Atkinson,sans-serif;overflow-wrap:anywhere;min-width:0;padding-block:2px}
-#menu .comic-navigation .symbol{font-size:clamp(17px,min(2vw,3vh),27px);line-height:1.35}
+#menu .comic-navigation .game{
+ flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);
+ align-content:center;align-items:center;justify-items:start;gap:10px;padding:6px 10px;
+}
+#menu .comic-navigation .symbol{
+ display:grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;
+ font-size:clamp(15px,min(1.7vw,2.7vh),24px);background:var(--ink);border:2px solid var(--line);color:var(--signal);
+}
+#menu .comic-navigation .game strong{font:600 clamp(14px,min(1.35vw,2.4vh),22px)/1.25 var(--body);min-width:0;overflow-wrap:anywhere;padding-block:2px}
 .comic-navigation .game small{display:none}
-.feature-copy{grid-column:1;grid-row:2;max-width:100%;min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px;align-self:stretch}
-.feature-title{font:400 clamp(23px,min(3.8vw,6.5vh),60px)/1.18 Kablammo,Atkinson,sans-serif;color:var(--signal);overflow-wrap:anywhere}
-.feature-description{font-size:clamp(14px,min(1.4vw,2.5vh),21px);line-height:1.2;color:#e5f1f5}
-#menu .feature-play{grid-column:2;grid-row:3;justify-self:end;align-self:end;min-width:0;max-width:100%;width:auto;padding:8px 14px;font:700 clamp(16px,min(2vw,3.2vh),28px)/1.2 Atkinson,sans-serif;text-align:center}
-#menu .feature-play strong{font-size:1em;line-height:1.25;overflow-wrap:anywhere;padding-block:2px}
-#menu .feature-play:not(.scanned):not(:focus-visible){background:#0752a6;border-color:#78b4ff}
-.comic-cards{display:grid;flex:1;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:clamp(7px,.8vw,11px)}
-#menu .comic-game{position:relative;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;justify-items:stretch;padding:5px 8px;gap:7px}
-#menu .comic-game strong{font:700 clamp(14px,min(1.55vw,2.65vh),24px)/1.25 Atkinson,sans-serif;grid-column:1;grid-row:1;min-width:0;overflow-wrap:anywhere;padding-block:2px}
-#menu .comic-game .cover{grid-column:2;grid-row:1;min-height:0;max-height:100%;height:100%;width:100%;aspect-ratio:auto;object-fit:contain;background:#070e14;border:1px solid var(--line)}
-#menu .comic-game small,#menu .comic-game .symbol{display:none}
-#menu .comic-game.no-preview,#menu .comic-more{grid-template-columns:minmax(0,1fr)}
-.comic-future{display:grid;place-items:center;border:2px dashed var(--line);border-radius:4px;padding:6px;text-align:center;font:700 clamp(14px,min(1.5vw,2.6vh),22px)/1.2 Atkinson,sans-serif;color:#d5e5ed}
-#info-title,.calibration-heading h2{font-family:Atkinson,system-ui,sans-serif;font-weight:700;line-height:1.2}
-:root[data-contrast=high]{--screen:#080808;--signal:#fff}
-:root[data-contrast=high] .comic-feature{background-image:none}
-:root[data-contrast=high] .comic-tagline,:root[data-contrast=high] .feature-description,:root[data-contrast=high] .comic-future{color:#fff}
-:root[data-contrast=high] #menu .feature-play:not(.scanned):not(:focus-visible){background:#111;border-color:white}
-:root[data-contrast=high] h1,:root[data-contrast=high] .feature-title,:root[data-contrast=high] .comic-heading{font-family:Atkinson,system-ui,sans-serif}
-:root[data-large-text=true] body{font-size:clamp(18px,min(2vw,3.3vh),29px)}
-:root[data-large-text=true] #menu .comic-game strong{font-size:clamp(16px,min(1.8vw,3vh),28px)}
-:root[data-large-text=true] #menu .comic-navigation .game strong{font-size:clamp(15px,min(1.6vw,2.8vh),25px)}
-:root[data-large-text=true] h1,:root[data-large-text=true] .feature-title,:root[data-large-text=true] .comic-heading{font-family:Atkinson,system-ui,sans-serif}
-@media(max-width:1000px) and (min-width:601px){.comic-tagline{display:none}#menu{grid-template-columns:minmax(145px,21%) minmax(0,1fr)}#menu .comic-game strong,#menu .comic-navigation .game strong{font-size:clamp(14px,1.6vw,19px)}}
-@media(max-height:600px) and (min-width:601px){.feature-description{display:none}.comic-heading{font-size:18px}}
-@media(max-width:600px){body{gap:7px;padding:7px;font-size:18px}header{flex-direction:row;gap:5px;padding:5px}#hint{font-size:.65em;text-align:right}#profile-label{font-size:.7em}.brand{gap:5px}.brand img.brand-icon{width:36px}.comic-tagline{display:none}#menu{grid-template-columns:minmax(0,1fr);grid-template-rows:190px auto auto;grid-template-areas:"nav" "feature" "gallery";gap:8px}.comic-feature{grid-template-columns:minmax(0,55%) minmax(0,1fr);background-size:100% 100%,44% auto;background-image:linear-gradient(90deg,var(--screen) 0%,var(--screen) 55%,transparent 55.1%),var(--feature-image,none)}.feature-title{font-size:28px}.feature-description{font-size:14px}#menu .feature-play{font-size:15px;padding:5px 7px}.comic-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(68px,1fr))}.comic-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.comic-navigation .comic-heading,.comic-home{grid-column:1 / -1}#menu .comic-game strong,#menu .comic-navigation .game strong{font-size:16px}.comic-game .cover{max-height:60px}:root[data-large-text=true] body{font-size:20px}}
 
-/* Logo blue for branding and actions; lighter same-hue text on dark screens for legibility. */
-:root:not([data-contrast=high]) #profile-label{color:var(--signal)}
+.comic-cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gap)}
+#menu .comic-game{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
+ align-items:stretch;gap:clamp(5px,.8vh,10px);padding:clamp(6px,.6vw,9px);text-align:left;
+}
+#menu .comic-game .cover{grid-row:1;height:100%;aspect-ratio:auto;border:1px solid var(--line)}
+#menu .comic-game strong{grid-row:2;font:600 clamp(14px,min(1.4vw,2.5vh),23px)/1.25 var(--body);min-width:0;overflow-wrap:anywhere;padding:0 4px 2px}
+#menu .comic-game small{display:none}
+#menu .comic-game.no-preview,#menu .comic-more{grid-template-rows:auto;align-content:center;justify-items:center;text-align:center}
+#menu .comic-game.no-preview .symbol,#menu .comic-more .symbol{display:block;grid-row:auto;color:var(--signal)}
+#menu .comic-game.no-preview strong,#menu .comic-more strong{grid-row:auto}
+.comic-future{display:grid;place-items:center;padding:8px;text-align:center;border:2px dashed var(--line);border-radius:var(--radius-sm);font-weight:600;color:var(--muted)}
 
-/* Keep the masthead tagline on a single line when there is room; retain narrow-screen fallback. */
-@media(min-width:1001px){.comic-tagline{white-space:nowrap;max-width:none;flex:0 0 auto;font-size:clamp(13px,1.15vw,20px)}.brand{flex-shrink:1}.brand h1{overflow-wrap:normal}}
+/* ---------- Secondary screens (settings, profiles, tutorial, achievements, etc.) ---------- */
+#settings{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
+#settings .game{text-align:center;align-items:center}
+:is(#calibration,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
+.calibration-heading{flex:none}
+.calibration-heading h2,#info-title{font:700 clamp(20px,min(2.4vw,4vh),36px)/1.2 var(--body);color:var(--signal);margin:0 0 4px}
+.calibration-heading p{font-size:.88em;line-height:1.3;color:var(--muted)}
+#switch-report{color:var(--accent);margin-top:6px}
+#tutorial-progress{color:var(--accent);margin-bottom:6px;font-weight:700}
+:is(#calibration-controls,#profile-controls){flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gap)}
+:is(#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls){flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
+:is(#calibration-controls,#profile-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#info-controls) .game{text-align:center;align-items:center;overflow-wrap:anywhere}
+/* Selected profile: shape change as well as text, not colour alone. */
+#profile-controls [aria-pressed="true"]{border-style:double;border-width:5px}
+#support-text{font-size:1em;line-height:1.3;overflow-wrap:anywhere}
 
-/* Six navigation stops can fit even after a recent game appears. */
-@media(min-width:601px) and (max-height:650px){.comic-navigation{gap:5px;padding:6px}.comic-navigation .comic-home{padding:3px 6px}#menu .comic-navigation .game{padding:3px 6px;gap:5px}}
+/* Game information */
+.info-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+#info-image{width:100%;max-height:100%;min-height:0;object-fit:contain;background:#0a1020;border:2px solid var(--line);border-radius:var(--radius)}
+#info-content{display:grid;gap:6px;font-size:.9em;line-height:1.3}
+#info-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);min-height:74px}
 
 /* About: allocate the available screen to readable guidance, not oversized buttons. */
 #support.about-accessibility{gap:clamp(8px,1.5vh,20px)}
-.about-accessibility .calibration-heading{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;padding:clamp(8px,1.4vw,24px) clamp(12px,2.4vw,42px);background:var(--screen);border:2px solid var(--line);border-radius:7px}
-.about-accessibility #support-title{font:700 clamp(23px,min(2.5vw,4.2vh),42px)/1.2 Atkinson,system-ui,sans-serif;margin:0 0 .45em;color:var(--signal)}
-.about-accessibility #support-text{font:400 clamp(19px,min(2.2vw,3.9vh),34px)/1.5 Atkinson,system-ui,sans-serif;color:#fff;max-width:75ch;overflow-wrap:break-word}
-.about-accessibility #support-text p{margin:0 0 .55em;font-size:1em;line-height:inherit}
+.about-accessibility .calibration-heading{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;padding:clamp(8px,1.4vw,24px) clamp(12px,2.4vw,42px);background:var(--screen);border:2px solid var(--line);border-radius:var(--radius)}
+.about-accessibility #support-title{font:400 clamp(24px,min(2.6vw,4.4vh),44px)/1.2 var(--display);font-synthesis:none;margin:0 0 .45em;color:var(--signal)}
+.about-accessibility #support-text{font:400 clamp(18px,min(2vw,3.6vh),31px)/1.5 var(--body);color:var(--text);max-width:75ch;overflow-wrap:break-word}
+.about-accessibility #support-text p{margin:0 0 .55em;font-size:1em;line-height:inherit;color:var(--text)}
 .about-accessibility #support-text ul{margin:0;padding-inline-start:1.5em;display:grid;gap:.45em}
 .about-accessibility #support-text li{padding-inline-start:.2em}
 .about-accessibility #support-text li::marker{color:var(--signal)}
 .about-accessibility #support-controls{flex:0 0 auto;grid-template-columns:repeat(2,minmax(0,1fr));min-height:56px}
 .about-accessibility #support-controls .game{min-height:48px}
-:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(21px,min(2.4vw,4.2vh),38px)}
+
+/* Game player */
+#player{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;gap:4px;padding:4px;background:var(--ink)}
+#back{align-self:start;padding:6px 18px}
+iframe{width:100%;flex:1;min-height:0;border:0}
+
+/* ---------- Medium widths ---------- */
+@media(max-width:1000px) and (min-width:601px){
+ .comic-tagline{display:none}
+ #menu{grid-template-columns:minmax(150px,24%) minmax(0,1fr)}
+}
+
+/* ---------- Short windows: keep every stop on screen ---------- */
+@media(min-width:601px) and (max-height:650px){
+ .comic-navigation{gap:5px;padding:6px}
+ .comic-home{padding:0 4px 3px}
+ #menu .comic-navigation .game{padding:3px 8px;gap:7px}
+}
+@media(max-height:600px) and (min-width:601px){.comic-heading{font-size:18px}}
+@media(max-height:500px) and (min-width:601px){
+ body{gap:6px;padding:8px;font-size:16px}
+ header{padding:4px 10px}
+ h1{font-size:22px}
+ .eyebrow{display:none}
+ button{padding:5px}
+ /* Pictures are decorative: drop them so titles keep their full size. */
+ #menu .comic-game{grid-template-rows:auto;align-content:center}
+ #menu .comic-game .cover{display:none}
+ #menu .comic-game strong{grid-row:auto}
+}
 @media(max-height:720px) and (min-width:601px){
  .about-accessibility .calibration-heading{padding:8px 16px}
- .about-accessibility #support-text{font-size:clamp(16px,min(2vw,3.45vh),26px);line-height:1.4}
+ .about-accessibility #support-text{font-size:clamp(16px,min(1.9vw,3.3vh),25px);line-height:1.4}
  .about-accessibility #support-text ul{gap:.3em}
- :root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(18px,min(2.1vw,3.65vh),28px)}
 }
 @media(max-height:550px) and (min-width:601px){
  #support.about-accessibility{gap:6px}
  .about-accessibility .calibration-heading{padding:5px 10px}
  .about-accessibility #support-title{font-size:21px;margin-bottom:.2em}
- .about-accessibility #support-text{font-size:clamp(15px,min(1.65vw,3.1vh),19px);line-height:1.35;max-width:100ch}
+ .about-accessibility #support-text{font-size:clamp(14px,min(1.55vw,3vh),18px);line-height:1.35;max-width:100ch}
  .about-accessibility #support-text ul{gap:.2em}
  .about-accessibility #support-text p{margin-bottom:.3em}
  .about-accessibility #support-controls{min-height:48px}
- :root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(16px,min(1.85vw,3.3vh),21px)}
 }
+
+/* ---------- Narrow screens: page may scroll ---------- */
 @media(max-width:600px){
+ body{gap:8px;padding:8px;font-size:17px}
+ header{gap:6px;padding:6px 8px}
+ .brand{gap:6px}
+ .brand img.brand-icon{width:36px}
+ .comic-tagline,.eyebrow{display:none}
+ h1{font-size:26px;white-space:nowrap}
+ .header-player{gap:4px}
+ #profile-label,#switch-mode{font-size:.68em;padding:.1em .5em}
+ #hint{font-size:.65em}
+ button{padding:8px}
+ body:has(#menu:not([hidden])) #status{height:calc(3lh + 14px);min-height:calc(3lh + 14px);max-height:calc(3lh + 14px)}
+ #menu{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;grid-template-areas:"nav" "gallery"}
+ .comic-navigation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .comic-navigation .comic-heading,.comic-home{grid-column:1 / -1}
+ header{flex-wrap:wrap}
+ .header-controls{align-items:flex-start;text-align:left}
+ .header-player{justify-content:flex-start}
+ #menu .comic-navigation .game{min-height:56px;gap:7px;padding:6px 8px}
+ #menu .comic-navigation .symbol{font-size:14px;width:1.75em;height:1.75em}
+ #menu .comic-navigation .game strong{overflow-wrap:break-word;hyphens:auto}
+ #menu .comic-game strong,#menu .comic-navigation .game strong{font-size:16px}
+ .comic-cards{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:minmax(150px,auto)}
+ #menu .comic-game .cover{height:auto;aspect-ratio:16/10}
+ #settings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cover{flex:auto}
+ :is(#calibration-controls,#profile-controls){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,1fr))}
+ :is(#recent-controls,#tutorial-controls,#achievement-controls,#support-controls){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,1fr)}
+ #advanced-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(65px,1fr)}
+ .info-body{grid-template-columns:1fr;gap:8px}
+ #info-image{max-height:22dvh}
+ #info-content{font-size:.85em;gap:4px}
+ #info-controls{min-height:66px;gap:6px}
+ #info-controls .game{padding:5px;font-size:.85em}
  .about-accessibility .calibration-heading{padding:12px}
- .about-accessibility #support-text{font-size:20px;line-height:1.5}
- :root[data-large-text=true] .about-accessibility #support-text{font-size:23px}
+ .about-accessibility #support-text{font-size:19px;line-height:1.5}
 }
 
+/* ---------- Display preferences ---------- */
+/* High contrast: pure black/white, solid functional lettering. */
+:root[data-contrast=high]{--ink:#000;--screen:#000;--panel:#111;--panel-hover:#222;--scan-bg:#222;--line:#fff;--muted:#fff;--signal:#fff}
+:root[data-contrast=high] #switch-mode{color:#000;background:#fff}
+:root[data-contrast=high] #menu .comic-navigation .symbol{background:#000;border-color:#fff}
+/* Larger text */
+:root[data-large-text=true] body{font-size:clamp(18px,min(1.9vw,3.2vh),28px)}
+:root[data-large-text=true] #menu .comic-game strong{font-size:clamp(16px,min(1.7vw,2.9vh),27px)}
+:root[data-large-text=true] #menu .comic-navigation .game strong{font-size:clamp(15px,min(1.5vw,2.7vh),25px)}
+:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(20px,min(2.2vw,4vh),35px)}
+@media(max-height:720px) and (min-width:601px){:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(17px,min(2vw,3.5vh),27px)}}
+@media(max-height:550px) and (min-width:601px){:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(15px,min(1.7vw,3.2vh),20px)}}
+@media(max-width:600px){:root[data-large-text=true] body{font-size:20px}:root[data-large-text=true] .about-accessibility #support-text{font-size:22px}}
+/* Accessible modes keep solid Lexend lettering for every heading. */
+:root:is([data-contrast=high],[data-large-text=true]) :is(h1,.comic-heading,.about-accessibility #support-title){font-family:var(--body);font-weight:700}
+/* Reduced motion (explicit preference or OS setting) */
+:root[data-motion=reduced] *,:root[data-motion=reduced] *::before,:root[data-motion=reduced] *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
-/* Kablammo is a static display treatment; accessible modes keep solid Atkinson lettering. */
-:root:not([data-contrast=high]):not([data-large-text=true]) :is(h1,.feature-title,.comic-heading){font-variation-settings:"MORF" 0;font-synthesis:none;text-shadow:none}
-@media(forced-colors:active){h1,.feature-title,.comic-heading{font-family:Atkinson,system-ui,sans-serif;font-weight:700;color:CanvasText}}
-
-/* Longer catalogue title: retain readable text and use the full card width when necessary. */
-#menu .comic-game[data-game=merlin]{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
-#menu .comic-game[data-game=merlin] strong{font-size:clamp(13px,min(1.45vw,2.4vh),22px);line-height:1.18}
-:root[data-large-text=true] #menu .comic-game[data-game=merlin] strong{font-size:clamp(15px,min(1.6vw,2.6vh),25px)}
-
-/* Current switch mode is a readable, non-interactive header label. */
-.header-player{display:flex;align-items:baseline;justify-content:flex-end;gap:.65em;flex-wrap:wrap}
-#switch-mode{font-family:Atkinson,system-ui,sans-serif;font-size:.8em;font-weight:700;line-height:1.25;color:#fff;white-space:nowrap}
-@media(max-width:600px){.header-player{gap:.1em .45em}#switch-mode{font-size:.75em}}
-
-/* The scan status changes on every highlight. Reserve its space on the
-   catalogue so wrapping a long title/description cannot resize the grid.
-   The complete label remains on the card and in speech. */
-body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 12px);min-height:calc(2lh + 12px);max-height:calc(2lh + 12px);overflow:hidden;overflow-wrap:anywhere}
-@media(max-width:600px){body:has(#menu:not([hidden])) #status{height:calc(3lh + 12px);min-height:calc(3lh + 12px);max-height:calc(3lh + 12px)}}
-
-#save-warning{flex:none;padding:4px 9px;border:2px solid var(--accent);border-radius:5px;background:var(--screen);color:#fff;font-weight:700;line-height:1.2}
-/* Short windows: the longest title needs the whole card; its picture is decorative. */
-@media(max-height:500px) and (min-width:601px){#menu .comic-game[data-game=merlin]{grid-template-columns:minmax(0,1fr);padding-block:1px}#menu .comic-game[data-game=merlin] strong{line-height:1.1;padding-block:0}#menu .comic-game[data-game=merlin] .cover{display:none}}
-
-/* Keyboard focus is a double-line indicator, independent of the solid switch
-   highlight. Both can coexist; colour is not the sole distinction. */
-button:focus-visible:not(.scanned){outline:4px double #fff;outline-offset:2px;box-shadow:0 0 0 7px #000}
-button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 7px #000,inset 0 0 0 3px #fff,inset 0 0 0 5px #000}
+/* ---------- Forced colours: respect the user's system palette ---------- */
 @media(forced-colors:active){
- button:focus-visible:not(.scanned){outline:4px double Highlight}
- button.scanned{outline:4px solid Highlight}
- button.scanned:focus-visible{outline:6px double Highlight}
-}
-
-/* Live announcements remain available to assistive technology without changing layout. */
-.sr-announcement{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-
-/* Respect the user's system palette in forced-colours mode. Explicit system
-   foreground/background pairs also keep computed contrast unambiguous. */
-@media (forced-colors: active) {
- :root, :root[data-contrast=high] {
-  --ink: Canvas;
-  --panel: ButtonFace;
-  --screen: Canvas;
-  --line: CanvasText;
-  --signal: CanvasText;
- }
- :root, :root[data-highlight=cyan], :root[data-highlight=white], :root[data-highlight=pink] {
-  --accent: Highlight;
- }
- :root body, :root #player {color: CanvasText; background: Canvas}
- :root header, :root .comic-navigation, :root .comic-feature,
- :root .comic-gallery, :root #status, :root #save-warning,
- :root .about-accessibility .calibration-heading {
-  color: CanvasText; background: Canvas; border-color: CanvasText;
- }
- :root :is(.eyebrow,.comic-tagline,#profile-label,#hint,#switch-mode,#status,
- #switch-report,#tutorial-progress,.comic-home,.comic-future,.feature-description,
- #support-title,#support-text,#save-warning) {color: CanvasText}
- :root:not([data-contrast=high]) #profile-label,
- :root[data-contrast=high] :is(.eyebrow,#hint,#profile-label,.comic-tagline,.feature-description,.comic-future) {color: CanvasText}
- :root :is(h1,.feature-title,.comic-heading) {color: CanvasText}
- :root .about-accessibility #support-title,
- :root .about-accessibility #support-text {color: CanvasText}
- :root button, :root button.scanned, :root button:focus-visible,
- :root[data-contrast=high] button.scanned,
- :root[data-contrast=high] button:focus-visible,
- :root #menu .feature-play:not(.scanned):not(:focus-visible),
- :root[data-contrast=high] #menu .feature-play:not(.scanned):not(:focus-visible) {
-  color: ButtonText; background: ButtonFace; border-color: ButtonText; box-shadow: none;
- }
- :root button small, :root[data-contrast=high] button small {color: ButtonText}
- :root .comic-feature {background-image: none}
- :root button.scanned {border-color: Highlight}
- :root button:focus-visible:not(.scanned) {outline-color: Highlight}
- :root button.scanned:focus-visible {outline-color: Highlight}
+ :root,:root[data-contrast=high]{--ink:Canvas;--panel:ButtonFace;--panel-hover:ButtonFace;--scan-bg:ButtonFace;--screen:Canvas;--line:CanvasText;--signal:CanvasText;--muted:CanvasText;--text:CanvasText}
+ :root,:root[data-highlight=cyan],:root[data-highlight=white],:root[data-highlight=pink]{--accent:Highlight}
+ :root body,:root #player{color:CanvasText;background:Canvas}
+ :root :is(header,.comic-navigation,.comic-gallery,#status,#save-warning,.about-accessibility .calibration-heading){color:CanvasText;background:Canvas;border-color:CanvasText}
+ :root :is(h1,.comic-heading,.eyebrow,.comic-tagline,#profile-label,#hint,#switch-mode,#status,#switch-report,#tutorial-progress,.comic-home,.comic-future,#support-title,#support-text,#save-warning){color:CanvasText;font-family:var(--body)}
+ :root #switch-mode,:root #profile-label{background:Canvas;border-color:CanvasText}
+ :root :is(button,button.scanned,button:focus-visible),:root[data-contrast=high] :is(button.scanned,button:focus-visible){color:ButtonText;background:ButtonFace;border-color:ButtonText;box-shadow:none}
+ :root button small,:root #menu .comic-navigation .symbol{color:ButtonText;background:ButtonFace;border-color:ButtonText}
+ :root button.scanned{outline:4px solid Highlight;border-color:Highlight}
+ :root button:focus-visible:not(.scanned){outline:4px double Highlight}
+ :root button.scanned:focus-visible{outline:6px double Highlight}
 }

@@ -39,11 +39,12 @@ try{
    await page.keyboard.press('Enter');
    assert.ok(await page.locator('#profiles').isVisible(),'HID scan contract remains intact');
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).tap();
-   await page.locator('#menu .feature-play').tap();
+   await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').tap();
+   await page.locator('#info-controls button').first().tap();
    assert.ok(await page.locator('#player').isVisible());
    await page.frameLocator('#game').getByRole('button',{name:'Return to games'}).tap();
    await page.locator('#menu').waitFor({state:'visible'});
-   assert.equal(await page.locator('#menu .feature-play').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true);
+   assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true);
    await page.screenshot({path:'hub-audit/mobile-'+(engine===webkit?'webkit':'chromium')+'.png',fullPage:true});
    results.push({name,passed:true});
   }catch(e){results.push({name,passed:false,error:String(e)});}

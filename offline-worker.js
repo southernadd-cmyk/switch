@@ -1,7 +1,7 @@
 // Only the launcher shell is cached. Games and optional voice assets have independent lifecycles.
 const CACHE='switch-hub-shell-v2-__BUILD_ID__';
 const base=new URL('./',self.location.href);
-const files=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/AtkinsonHyperlegible-Regular.woff2','fonts/AtkinsonHyperlegible-Bold.woff2','fonts/Kablammo.woff2'];
+const files=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/Lexend.woff2','fonts/Mooli-Regular.woff2'];
 const urls=files.map(p=>new URL(p,base).href);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE);

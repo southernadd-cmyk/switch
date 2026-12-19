@@ -109,7 +109,7 @@ function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFo
 // Redrawing a panel removes the focused button. Keyboard and screen-reader users
 // continue from its replacement, or from the panel when there is no equivalent.
 let lastFocus=null;
-const focusKey=b=>b.dataset.focusKey||(b.dataset.feature?'feature':b.dataset.returnRecent?'recent':b.dataset.game?'game-'+b.dataset.game:(b.dataset.speech||b.textContent||b.id).split(/[:.]/)[0]);
+const focusKey=b=>b.dataset.focusKey||(b.dataset.returnRecent?'recent':b.dataset.game?'game-'+b.dataset.game:(b.dataset.speech||b.textContent||b.id).split(/[:.]/)[0]);
 function focusPanel(){panel.tabIndex=-1;panel.focus({preventScroll:true})}
 function restoreFocus(){
  const old=lastFocus;
@@ -206,8 +206,8 @@ function exit(){
  // a first launch inserts the Recently played button and shifts scan positions.
  show(menu);
  const all=buttons();
- let choice=target?.source==='feature'?all.find(b=>b.dataset.feature===target.id):target?.source==='recent'?all.find(b=>b.dataset.returnRecent==='true'):all.find(b=>b.dataset.game===target?.id);
- if(!choice&&target){const position=catalogue.findIndex(g=>g.id===target.id);if(position>=0){catalogueIndex=catalogue.length<=5?0:Math.floor(position/3);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}}
+ let choice=target?.source==='recent'?all.find(b=>b.dataset.returnRecent==='true'):all.find(b=>b.dataset.game===target?.id);
+ if(!choice&&target){const position=catalogue.findIndex(g=>g.id===target.id);if(position>=0){catalogueIndex=catalogue.length<=6?0:Math.floor(position/5);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}}
  if(!choice)choice=buttons().find(b=>b.dataset.returnRecent==='true')||buttons()[0];
  if(!choice)return;
  stop();index=keyboardMode()?-1:buttons().indexOf(choice);paint();choice.focus({preventScroll:true});markPassive(choice);
@@ -416,7 +416,7 @@ function renderRecent(){
 function renderCatalogue(list){
  menu.replaceChildren();
  const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
- const page=cataloguePage(list,catalogueIndex,!!last);catalogueIndex=page.index;
+ const page=cataloguePage(list,catalogueIndex);catalogueIndex=page.index;
  const el=(tag,cls,text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
  const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');nav.append(el('h2','comic-heading','Navigation'),el('p','comic-home','⌂ Home'));menu.append(nav);
  button(nav,'Select profile',()=>{renderProfiles();show(profilePanel)},'Choose your player and saved preferences','♙');
@@ -424,21 +424,12 @@ function renderCatalogue(list){
  button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
  button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
  button(nav,'About',openAbout,'Accessibility design and game information','ⓘ');
- const feature=list.find(g=>g.id==='taxi'&&!g.unavailable)||list.find(g=>!g.unavailable);
- const hero=el('section','comic-feature');hero.setAttribute('aria-label','Featured game');menu.append(hero);
- if(feature){
-  hero.style.setProperty('--feature-image','url("'+new URL('previews/'+feature.id+'.webp',document.baseURI).href+'")');
-  hero.append(el('h2','comic-heading','Featured game'));
-  const copy=el('div','feature-copy');copy.append(el('span','feature-title',feature.title),el('p','feature-description',feature.id==='taxi'?'Pick up passengers and explore the city at your own pace.':feature.description));hero.append(copy);
-  const play=button(hero,'Play '+feature.title,()=>launch(feature,'feature'));play.dataset.feature=feature.id;play.dataset.speech=gameScanLabel(feature,{action:'Play'});play.dataset.status='Play '+feature.title+' — Featured game';play.classList.add('feature-play');
- }else hero.append(el('p','feature-title','Choose your next adventure'));
-
  const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
  const heading=el('h2','comic-heading','Browse games');gallery.append(heading);
  const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
  for(const g of page.entries){
   const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
-  b.classList.add('comic-game');b.dataset.game=g.id;b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
+  b.classList.add('comic-game');b.dataset.game=g.id;if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
   // Keep the full description available to speech and the status line, not crammed into the tile.
   b.querySelector('small')?.remove();b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:'')+'. Open game information.');
   if(!g.unavailable){

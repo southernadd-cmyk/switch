@@ -61,32 +61,35 @@ async function scanTo(page,selector){
  throw Error('Scan never reached '+selector);
 }
 async function playAndExit(page){
- await page.locator('#menu .feature-play').evaluate(b=>b.click());
+ await launchFromCard(page);
  await page.frameLocator('#game').locator('h1').waitFor();
  await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
  await page.locator('#menu').waitFor();
 }
 let failures=0;
+// Games launch from their information screen: open the card, then its Play button.
+async function launchFromCard(page,id='taxi'){await page.locator('#menu .comic-game[data-game='+id+']:not([data-unavailable])').evaluate(b=>b.click());await page.locator('#info-controls button').first().evaluate(b=>b.click())}
 async function check(name,run){
  gameMode='ok';manifestsDown=false;nativeGameId=null;
  try{await run();console.log('PASS '+name)}catch(error){failures++;console.error('FAIL '+name+': '+error.message)}
 }
 try{
  await check('manual: Enter selects the highlight, not focus restored after a game',async()=>{
+  // Switch Cab returns focus to its own card; the next stop is Dead Signal.
   const page=await open();await playAndExit(page);
   await page.waitForTimeout(100);await page.keyboard.press('Space');
-  assert.equal(await scanned(page),'The Office');
+  assert.equal(await page.evaluate(()=>document.querySelector('.scanned')?.dataset.game),'deadsignal');
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#game-info').isVisible());
-  assert.equal(await page.locator('#info-title').textContent(),'The Office');
+  assert.equal(await page.locator('#info-title').textContent(),'Dead Signal');
   await page.context().close();
  });
  await check('auto: Enter selects the highlight, not focus restored after a game',async()=>{
   const page=await open({autoScan:true,scanInterval:1000});await playAndExit(page);
-  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.game==='office');
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.game==='deadsignal');
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#game-info').isVisible());
-  assert.equal(await page.locator('#info-title').textContent(),'The Office');
+  assert.equal(await page.locator('#info-title').textContent(),'Dead Signal');
   await page.context().close();
  });
  await check('pointer focus does not override the highlight; Tab focus still activates',async()=>{
@@ -106,12 +109,18 @@ try{
  for(const mode of ['missing','drop','stall'])await check('game failure returns to the hub: '+mode,async()=>{
   gameMode=mode;
   const clock=mode==='stall',page=await open({},{clock});
-  await page.locator('#menu .feature-play').evaluate(b=>b.click());
+  await launchFromCard(page);
   if(clock){await page.clock.runFor(28000);assert.ok(await page.locator('#player').isVisible());await page.clock.runFor(3000)}
   await page.locator('#menu').waitFor();
   assert.match(await statusText(page),/could not load/);
   gameMode='ok';
   if(clock)await page.clock.runFor(100);else await page.waitForTimeout(100);
+  // The failed game's card is highlighted: Enter opens its information, then Play is the first stop.
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#game-info').isVisible());
+  if(clock)await page.clock.runFor(100);else await page.waitForTimeout(100);
+  await page.keyboard.press('Space');
+  assert.match(await page.evaluate(()=>document.querySelector('#info-controls .scanned')?.innerText??''),/^Play /);
   await page.keyboard.press('Enter');
   await page.frameLocator('#game').locator('h1').waitFor();
   assert.ok(await page.locator('#player').isVisible(),'Retry by switch works');
@@ -119,7 +128,7 @@ try{
  });
  await check('a working game is not closed by the load timer',async()=>{
   const page=await open({},{clock:true});
-  await page.locator('#menu .feature-play').evaluate(b=>b.click());
+  await launchFromCard(page);
   await page.frameLocator('#game').locator('h1').waitFor();
   await page.clock.runFor(60000);
   assert.ok(await page.locator('#player').isVisible());
@@ -141,9 +150,9 @@ try{
  });
  await check('brief manifest failure recovers by itself',async()=>{
   manifestsDown=true;const page=await open();
-  assert.equal(await page.locator('#menu .feature-play').count(),0);
+  assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').count(),0);
   manifestsDown=false;
-  await page.locator('#menu .feature-play').waitFor();
+  await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').waitFor();
   await page.context().close();
  });
  await check('longer manifest failure can be retried by switch',async()=>{
@@ -236,7 +245,7 @@ try{
  });
  await check('keyboard can exit from inside the game and recover catalogue focus',async()=>{
   const page=await open();
-  await page.locator('#menu .feature-play').evaluate(b=>b.click());
+  await launchFromCard(page);
   await page.frameLocator('#game').locator('h1').waitFor();
   assert.match(await page.locator('#player').getAttribute('aria-label'),/^Playing /);
   assert.match(await page.locator('#back').getAttribute('aria-label'),/^Return to games from /);
@@ -245,13 +254,13 @@ try{
   assert.ok(await page.locator('#player').isVisible(),'Plain Escape belongs to the game');
   await page.keyboard.press('Shift+Escape');
   await page.locator('#menu').waitFor();
-  assert.ok(await page.locator('#menu .feature-play').evaluate(b=>b===document.activeElement&&b.classList.contains('scanned')));
+  assert.ok(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b===document.activeElement&&b.classList.contains('scanned')));
   assert.equal(await page.locator('#game').getAttribute('title'),'Selected game');
   await page.context().close();
  });
 
  await check('WCAG-01a/b: native keyboard mode, launch opt-in, practice and return focus',async()=>{
-  // The Hub preferentially features Switch Cab; opt that fixture in.
+  // Launch Switch Cab natively; opt that fixture in.
   nativeGameId='taxi';
   const page=await open({autoScan:true,scanInterval:1000});
   try{
@@ -285,23 +294,27 @@ try{
    await page.locator('#calibration').getByRole('button',{name:'Back to settings',exact:true}).click();
    assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
    await activate('settings','Back to games','Space');
-   const feature=page.locator('#menu .feature-play');
-   assert.equal(await feature.getAttribute('data-feature'),nativeGameId,'Featured fixture must advertise keyboard navigation');
-   await feature.focus();await page.keyboard.press('Space');
+   const card=page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])');
+   assert.equal(await card.getAttribute('data-game'),nativeGameId,'Launched fixture must advertise keyboard navigation');
+   await card.focus();await page.keyboard.press('Space');
+   const play=page.locator('#info-controls button').first();
+   await play.waitFor();assert.ok(await play.evaluate(b=>b===document.activeElement||document.activeElement===document.querySelector('#game-info')),'Native Space opens game information');
+   await play.focus();await page.keyboard.press('Space');
    await page.frameLocator('#game').locator('h1').waitFor();
    assert.equal(new URL(page.frames()[1].url()).searchParams.get('hubKeyboard'),'1');
    await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
    await page.locator('#menu').waitFor();
    assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
    assert.equal(await page.locator('.scanned').count(),0);
-   assert.ok(await feature.evaluate(b=>b===document.activeElement),'Game return restores native launch focus');
+   assert.ok(await card.evaluate(b=>b===document.activeElement),'Game return restores native launch focus');
    await page.keyboard.press('Space');
+   await play.waitFor();await play.focus();await page.keyboard.press('Space');
    await page.frameLocator('#game').locator('h1').waitFor();
    await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
    await page.locator('#menu').waitFor();
    await page.reload();
    assert.equal(await page.locator('#switch-mode').textContent(),'One switch mode','Reload restores switch access');
-   await page.locator('#menu .feature-play').click();
+   await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').click();await page.locator('#info-controls button').first().click();
    await page.frameLocator('#game').locator('h1').waitFor();
    assert.equal(new URL(page.frames()[1].url()).searchParams.has('hubKeyboard'),false);
   }finally{await page.context().close()}
@@ -425,12 +438,12 @@ try{
   await page.keyboard.press('Space');
   assert.match(await statusText(page),/paused/);
   manifestsDown=false;
-  await page.locator('#menu .feature-play').waitFor();
+  await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').waitFor();
   const held=async when=>{await page.waitForTimeout(1500);assert.equal(await scanned(page),'Select profile',when);assert.match(await statusText(page),/paused|Offline/,when)};
   await held('after automatic retry');
   await page.context().setOffline(true);await held('after going offline');
   await page.context().setOffline(false);await held('after reconnecting');
-  assert.ok(await page.locator('#menu .feature-play').isVisible());
+  assert.ok(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').isVisible());
   await page.keyboard.press('Space');
   await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Achievements');
   await page.context().close();
