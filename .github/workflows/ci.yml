@@ -128,7 +128,7 @@ jobs:
         run: bash scripts/build-branding.sh
       - run: npm ci --ignore-scripts && npx playwright install --with-deps chromium webkit
       - name: Verify computed text enlargement and cleanup in a controlled iframe
-        run: node scripts/test-gameplay-text-probe.mjs
+        run: node scripts/audit-gameplay-text-fixture.mjs
       - name: Capture previews on preview cache miss
         if: steps.mode.outputs.full == 'true'
         run: |
