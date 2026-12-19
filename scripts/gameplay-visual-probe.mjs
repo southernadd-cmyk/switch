@@ -27,7 +27,7 @@ export function summarize(sample){
   verticalOverflow:sample.document[1]>sample.viewport[1]+1,
   missingFocus:!sample.focus,
   focusNoVisibleHit:!!sample.focus&&sample.focus.testedSamples>0&&sample.focus.hitSamples===0,
-  enlargementNotApplied:(sample.enlargedElements||0)>(sample.enlargedVerified||0)
+  enlargementNotApplied:Math.max(sample.enlargedRequested||0,sample.enlargedElements||0)>(sample.enlargedVerified||0)
  };
 }
 
@@ -82,7 +82,12 @@ export function measureGameplay(){
  const nodes=all.filter(e=>!all.some(other=>other!==e&&e.contains(other)&&other.matches('button,a[href],input,select,textarea')));
  const active=document.activeElement;
  const scroller=document.scrollingElement||root;
- const enlarged=[...document.querySelectorAll('[data-wcag02-probe-size]')];
+ const enlarged=[...document.querySelectorAll('[data-wcag02-probe-size]')].map(e=>{
+  const baseline=Number(e.getAttribute('data-wcag02-probe-size'));
+  const actual=parseFloat(getComputedStyle(e).fontSize);
+  return {name:name(e),tag:e.tagName,id:e.id||null,baseline,expected:baseline*2,actual,
+   visible:visible(e),control:!!e.closest(selector),verified:Math.abs(actual-baseline*2)<.15};
+ });
  return {viewport,document:[scroller.scrollWidth,scroller.scrollHeight],title:document.title,
   headings:[...document.querySelectorAll('h1,h2,[role=heading]')].filter(visible).map(name).filter(Boolean).slice(0,8),
   devicePixelRatio,forcedColours:matchMedia('(forced-colors: active)').matches,
@@ -91,7 +96,10 @@ export function measureGameplay(){
   bodyStyle:{fontSize:getComputedStyle(document.body).fontSize,lineHeight:getComputedStyle(document.body).lineHeight,
    letterSpacing:getComputedStyle(document.body).letterSpacing,wordSpacing:getComputedStyle(document.body).wordSpacing},
   enlargedElements:enlarged.length,
-  enlargedVerified:enlarged.filter(e=>Math.abs(parseFloat(getComputedStyle(e).fontSize)-Number(e.getAttribute('data-wcag02-probe-size'))*2)<.15).length};
+  enlargedVerified:enlarged.filter(e=>e.verified).length,
+  enlargedControlTargets:enlarged.filter(e=>e.control).length,
+  enlargedControlVerified:enlarged.filter(e=>e.control&&e.verified).length,
+  enlargementMismatches:enlarged.filter(e=>!e.verified).slice(0,30)};
 }
 
 async function settle(frame){
@@ -104,20 +112,42 @@ async function settle(frame){
 // This is an artificial text-size stress test, not actual browser zoom. Use
 // original computed sizes so nested percentage/em values do not compound.
 // Apply only to visible text-bearing nodes and editable form controls.
-async function enlarge(frame){
- const sizes=await frame.evaluate(()=>{
-  const targets=[...document.body.querySelectorAll('*')].filter(e=>{
-   if(!(e instanceof HTMLElement)||!e.getClientRects().length||e.closest('[hidden],[inert]'))return false;
-   const s=getComputedStyle(e);
-   if(s.visibility!=='visible'||s.display==='none')return false;
-   return e.matches('input:not([type=hidden]),textarea,select')||[...e.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
-  });
-  const result=targets.map(e=>({e,size:parseFloat(getComputedStyle(e).fontSize)})).filter(x=>Number.isFinite(x.size)&&x.size>0);
-  for(const {e,size} of result)e.setAttribute('data-wcag02-probe-size', String(size));
-  return [...new Set(result.map(x=>x.size))];
+// Run in the frame: take every baseline before changing any node. A
+// stylesheet selector can lose to ID-specific or inline !important rules.
+// Inline important is a temporary stress override, not a production style
+// change or evidence that browser text zoom works.
+export function applyTextProbe(){
+ const targets=[...document.body.querySelectorAll('*')].filter(e=>{
+  if(!(e instanceof HTMLElement)||!e.getClientRects().length||e.closest('[hidden],[inert]'))return false;
+  const s=getComputedStyle(e);
+  if(s.visibility!=='visible'||s.display==='none')return false;
+  return e.matches('input:not([type=hidden]),textarea,select')||[...e.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim());
  });
- assert.ok(sizes.length,'text-size proxy found no rendered text');
- return frame.addStyleTag({content:sizes.map(size=>'[data-wcag02-probe-size="'+size+'"]{font-size:'+(size*2)+'px!important}').join('\n')});
+ const records=targets.map(e=>({e,size:parseFloat(getComputedStyle(e).fontSize),
+  original:e.style.getPropertyValue('font-size'),priority:e.style.getPropertyPriority('font-size'),
+  hadStyle:e.hasAttribute('style'),marker:e.getAttribute('data-wcag02-probe-size')}))
+  .filter(x=>Number.isFinite(x.size)&&x.size>0);
+ if(!records.length)throw Error('text-size proxy found no rendered text');
+ for(const record of records){
+  const {e,size}=record;
+  e.setAttribute('data-wcag02-probe-size',String(size));
+  e.style.setProperty('font-size',String(size*2)+'px','important');
+  record.applied=e.style.getPropertyValue('font-size');
+ }
+ return records;
+}
+
+export function restoreTextProbe(records){
+ for(const {e,original,priority,hadStyle,marker,applied} of records){
+  // Do not revert an unrelated font-size update made by the running game.
+  if(e.style.getPropertyValue('font-size')===applied&&e.style.getPropertyPriority('font-size')==='important'){
+   if(original)e.style.setProperty('font-size',original,priority);
+   else e.style.removeProperty('font-size');
+  }
+  if(!hadStyle&&!e.style.length)e.removeAttribute('style');
+  if(marker===null)e.removeAttribute('data-wcag02-probe-size');
+  else e.setAttribute('data-wcag02-probe-size',marker);
+ }
 }
 
 export function validateReport(report,game){
@@ -141,7 +171,11 @@ export function validateReport(report,game){
    const size=parseFloat(fontSize);
    assert.ok(size>0&&parseFloat(lineHeight)>=1.5*size-.1&&parseFloat(letterSpacing)>=.12*size-.1&&parseFloat(wordSpacing)>=.16*size-.1,game+' text spacing not applied');
   }
-  if(condition==='text-200-proxy')assert.ok(row.observed.enlargedElements>0&&row.observed.enlargedVerified>0,game+' enlarged text probe not applied');
+  if(condition==='text-200-proxy'){
+   const o=row.observed;
+   assert.ok(o.enlargedElements>0&&o.enlargedVerified>0,game+' '+checkpoint+' enlarged text probe not applied '+JSON.stringify(o.enlargementMismatches));
+   if(o.enlargedControlTargets>0)assert.ok(o.enlargedControlVerified>0,game+' '+checkpoint+' no control text enlarged');
+  }
  }
  return report;
 }
@@ -167,12 +201,13 @@ export function createGameplayVisualAudit(game){
      await page.setViewportSize(viewport);
      await page.emulateMedia({forcedColors:condition==='forced-colours'?'active':forced?'active':'none'});
      await settle(frame);
-     let style;
+     let style,enlargement;
      try{
       if(condition==='text-spacing')style=await frame.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
-      if(condition==='text-200-proxy')style=await enlarge(frame);
+      if(condition==='text-200-proxy')enlargement=await frame.evaluateHandle(applyTextProbe);
       await settle(frame);
       const observed=await frame.evaluate(measureGameplay);
+      if(enlargement)observed.enlargedRequested=await enlargement.evaluate(records=>records.length);
       const iframe=await page.locator('#game').boundingBox();
       observed.frameVisible=!!iframe&&iframe.width>0&&iframe.height>0;
       const screenshot=dir+'/'+game+'-'+checkpoint+'-'+condition+'.png';
@@ -185,7 +220,7 @@ export function createGameplayVisualAudit(game){
       console.log('WCAG-02a '+game+'/'+checkpoint+'/'+condition+' '+JSON.stringify(row.summary));
      }finally{
       if(style)await style.evaluate(e=>e.remove());
-      if(condition==='text-200-proxy')await frame.evaluate(()=>document.querySelectorAll('[data-wcag02-probe-size]').forEach(e=>e.removeAttribute('data-wcag02-probe-size')));
+      if(enlargement){try{await enlargement.evaluate(restoreTextProbe)}finally{await enlargement.dispose()}}
      }
     }
    }finally{

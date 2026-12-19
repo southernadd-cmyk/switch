@@ -35,4 +35,7 @@ test('report coverage rejects missing, duplicate, empty desktop and unapplied pr
  assert.throws(()=>validateReport(forced,'taxi'),/forced colours was not applied/);
  const text=fixture();const row=text.samples.find(s=>s.condition==='text-200-proxy');row.observed.enlargedVerified=0;row.summary=summarize(row.observed);
  assert.throws(()=>validateReport(text,'taxi'),/enlarged text probe not applied/);
+ const control=fixture();const c=control.samples.find(s=>s.condition==='text-200-proxy');c.observed.enlargedControlTargets=2;c.observed.enlargedControlVerified=0;
+ assert.throws(()=>validateReport(control,'taxi'),/no control text enlarged/);
+ assert.equal(summarize(observed({enlargedRequested:2,enlargedElements:1,enlargedVerified:1})).enlargementNotApplied,true);
 });

@@ -18,7 +18,7 @@ Six conditions per checkpoint (150 evidence samples):
 2. Compact 853 × 480 CSS px host viewport.
 3. 320 × 720 CSS px host viewport (narrow reflow proxy; actual child dimensions recorded).
 4. Desktop with user-spacing-equivalent CSS (1.5 line height, 2em paragraph spacing, .12em letter and .16em word spacing).
-5. Desktop with 200% computed-font-size stress on visible text-bearing DOM elements and editable controls. This is **not** real browser, OS or text-only zoom.
+5. Desktop with 200% computed-font-size stress on visible text-bearing DOM elements and editable controls. This is **not** real browser, OS or text-only zoom. The probe snapshots computed sizes before changing nodes, temporarily applies an inline important font-size override, verifies actual computed enlargement (including control text) and restores original inline declarations. The controlled iframe regression exercises stylesheet and inline priority, nested elements and cleanup.
 6. Desktop forced-colours Chromium emulation.
 
 The probe changes only presentation conditions and restores the original viewport/media and temporary styles. The journey still performs real inputs and retains its existing state and save assertions. No engine fixtures or game-specific progress are seeded by the probes.
