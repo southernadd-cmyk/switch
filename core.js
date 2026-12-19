@@ -26,7 +26,9 @@ const descriptions={
  taxi:['Drive a taxi, collect passengers and take them to their destinations.','Route and driving decisions','One or more journeys'],
  deadsignal:['Explore space, make expedition decisions and face encounters.','Adventure decisions','One or more encounters'],
  pipes:['Connect pipes to guide water from the entry point to the destination.','Spatial puzzle','One puzzle'],
- merlin:['Command a wizard, cast spells and make tactical choices against rivals.','Turn-based strategy','One battle']
+ merlin:['Command a wizard, cast spells and make tactical choices against rivals.','Turn-based strategy','One battle'],
+ // Discovered game (not built in): listed only once its deployed manifest sets hubs.switch.
+ 'football-manager':['Manage a football club, pick your team, sign players and chase promotion through a league season.','Management decisions','One or more matches']
 };
 export function gameInformation(game){
  const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
