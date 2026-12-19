@@ -152,8 +152,8 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 /* About: allocate the available screen to readable guidance, not oversized buttons. */
 #support.about-accessibility{gap:clamp(8px,1.5vh,20px)}
 .about-accessibility .calibration-heading{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;padding:clamp(8px,1.4vw,24px) clamp(12px,2.4vw,42px);background:var(--screen);border:2px solid var(--line);border-radius:var(--radius)}
-.about-accessibility #support-title{font:400 clamp(24px,min(2.6vw,4.4vh),44px)/1.2 var(--display);font-synthesis:none;margin:0 0 .45em;color:var(--signal)}
-.about-accessibility #support-text{font:400 clamp(18px,min(2vw,3.6vh),31px)/1.5 var(--body);color:var(--text);max-width:75ch;overflow-wrap:break-word}
+.about-accessibility #support-title{font:400 clamp(22px,min(2.3vw,3.9vh),40px)/1.2 var(--display);font-synthesis:none;margin:0 0 .45em;color:var(--signal)}
+.about-accessibility #support-text{font:400 clamp(17px,min(1.6vw,2.75vh),28px)/1.45 var(--body);color:var(--text);max-width:85ch;overflow-wrap:break-word}
 .about-accessibility #support-text p{margin:0 0 .55em;font-size:1em;line-height:inherit;color:var(--text)}
 .about-accessibility #support-text ul{margin:0;padding-inline-start:1.5em;display:grid;gap:.45em}
 .about-accessibility #support-text li{padding-inline-start:.2em}
@@ -253,8 +253,8 @@ iframe{width:100%;flex:1;min-height:0;border:0}
 :root[data-large-text=true] body{font-size:clamp(18px,min(1.9vw,3.2vh),28px)}
 :root[data-large-text=true] #menu .comic-game strong{font-size:clamp(16px,min(1.7vw,2.9vh),27px)}
 :root[data-large-text=true] #menu .comic-navigation .game strong{font-size:clamp(15px,min(1.5vw,2.7vh),25px)}
-:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(20px,min(2.2vw,4vh),35px)}
-@media(max-height:720px) and (min-width:601px){:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(17px,min(2vw,3.5vh),27px)}}
+:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(18px,min(1.75vw,3vh),31px)}
+@media(max-height:720px) and (min-width:601px){:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(17px,min(1.85vw,3.25vh),26px)}}
 @media(max-height:550px) and (min-width:601px){:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(15px,min(1.7vw,3.2vh),20px)}}
 @media(max-width:600px){:root[data-large-text=true] body{font-size:20px}:root[data-large-text=true] .about-accessibility #support-text{font-size:22px}}
 /* Accessible modes keep solid Lexend lettering for every heading. */
