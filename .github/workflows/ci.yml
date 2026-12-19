@@ -160,6 +160,8 @@ jobs:
         run: node scripts/audit-pipes-keyboard.mjs
       - name: Verify native keyboard journey through built Hub and live Office
         run: node scripts/audit-office-keyboard.mjs
+      - name: Verify native keyboard journey through built Hub and live Merlin
+        run: node scripts/audit-merlin-keyboard.mjs
       - name: Verify live games inside built hub
         run: node scripts/audit-integration.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
