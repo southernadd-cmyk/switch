@@ -1,4 +1,4 @@
-# WCAG 2.2 AA gap register — initial evidence review (18 December 2026)
+# WCAG 2.2 AA gap register — evidence register (updated 19 December 2026)
 
 **Status: internal assessment in progress; not a conformance claim, certification or independent audit.**
 Target: [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Evaluation approach: [W3C WCAG-EM](https://www.w3.org/WAI/test-evaluate/conformance/wcag-em/). This register uses criterion identifiers and project-specific test actions; the W3C recommendation is authoritative for requirements and exceptions.
@@ -22,13 +22,15 @@ Target: [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Evaluation approach:
 
 ### Subsequent remediation evidence
 
-Hub native keyboard mode ([#120](https://github.com/southernadd-cmyk/switch/pull/120)) and opt-in game launch capability ([#121](https://github.com/southernadd-cmyk/switch/pull/121)) are merged. The latter's [CI run](https://github.com/southernadd-cmyk/switch/actions/runs/50290729423) passed. Individual game receivers, full gameplay keyboard journeys and manual assistive technology validation remain outstanding. See the [cross-standard audit](CROSS-STANDARD-ACCESSIBILITY-AUDIT.md) for related game-specific guidelines and feature eligibility review; these are not substitutes for WCAG evidence.
+Hub native keyboard mode ([#120](https://github.com/southernadd-cmyk/switch/pull/120)) and opt-in game launch capability ([#121](https://github.com/southernadd-cmyk/switch/pull/121)) are merged. The latter's [CI run](https://github.com/southernadd-cmyk/switch/actions/runs/50290729423) passed. The five original games now have green automated end-to-end native keyboard journeys through the real Hub: [Switch Cab #123](https://github.com/southernadd-cmyk/switch/pull/123), [Pipes #124](https://github.com/southernadd-cmyk/switch/pull/124), [Office #125](https://github.com/southernadd-cmyk/switch/pull/125), [Merlin #126](https://github.com/southernadd-cmyk/switch/pull/126), and [Dead Signal #127](https://github.com/southernadd-cmyk/switch/pull/127). Evidence includes real focus/activation and representative gameplay, exit and restoration; scoped save continuity and switch relaunch where supported. This substantially mitigates the native keyboard risk, but does not cover all game states, standalone journeys, actual screen-reader use or physical switches. WCAG-01 automated receiver work is complete for the original scope; manual AT assessment remains open. See the [cross-standard audit](CROSS-STANDARD-ACCESSIBILITY-AUDIT.md) for related game-specific guidelines and feature eligibility review; these are not substitutes for WCAG evidence.
+
+WCAG-02a introduces a [gameplay visual baseline](WCAG-02A-GAMEPLAY-VISUAL-AUDIT.md): real gameplay checkpoints from the five existing keyboard journeys with compact/reflow, text stress and forced-colour probes. CI retains geometry, focus and screenshots; observations require review before criterion-level results or game fixes.
 
 ## Criterion-level register
 
 Statuses are **P** = partial evidence / further evaluation required; **R** = priority risk to investigate (not an established failure unless a reproducible finding is recorded); **U** = unverified; **S** = applicability must be established by scope/content inventory (not yet marked non-applicable). No row has a final pass, fail or not-applicable verdict at this preliminary stage.
 
-Initial status counts: 34 partial evidence; 4 priority risks; 5 unverified; 12 applicability reviews. 55 criteria (31 A, 24 AA). Counts are a work tracker, not a compliance percentage.
+Initial status counts: 34 partial evidence; 4 priority risks; 5 unverified; 12 applicability reviews. Following WCAG-01 automated receiver remediation, 2.1.1 moves from priority risk to partial evidence: 35 partial, 3 priority risks, 5 unverified, 12 applicability reviews. 55 criteria (31 A, 24 AA). Counts are a work tracker, not a compliance percentage.
 
 | Criterion | Level | State | Evaluation action / existing evidence |
 | --- | --- | --- | --- |
@@ -52,7 +54,7 @@ Initial status counts: 34 partial evidence; 4 priority risks; 5 unverified; 12 a
 | 1.4.11 | AA | P | Focus/highlight and contrast modes tested; measure relevant control boundaries, states and graphic information at 3:1 against adjacent colours. |
 | 1.4.12 | AA | U | Apply user text-spacing overrides (line 1.5×, paragraph 2×, letter .12em, word .16em); inspect loss of content or function. |
 | 1.4.13 | AA | S | Inventory non-modal hover/focus disclosures; check dismissal, pointer access and persistence if present. |
-| 2.1.1 | A | R | Switch paths and trusted Space tested, but scanner intercepts Enter/Space. Test conventional Tab/Shift+Tab plus activation on focused controls and screen-reader interaction throughout; no mandatory pointer. |
+| 2.1.1 | A | P | Native session mode and all five real Hub-to-game keyboard journeys passed. Ordinary switch paths preserved. Validate all critical gameplay/standalone routes and actual screen-reader use, including entering the keyboard mode without pointer dependence. |
 | 2.1.2 | A | P | Hub exit/focus recovery/Shift+Escape tested with five games; verify all nested overlays, modal and iframe focus cannot trap the user. |
 | 2.1.4 | A | S | Inventory single letter/number/punctuation shortcuts; verify off/remap/focus-only behavior when required. Space/Enter alone are not character shortcuts in this criterion. |
 | 2.2.1 | A | R | Scan timing configurable and pause mechanisms exist; inspect actual deadlines, auto-turns, taxi pressure, flow timers and recovery; verify adjustment/extension or justified exception. |

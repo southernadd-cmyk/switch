@@ -2,6 +2,8 @@ import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
+import { createGameplayVisualAudit } from './gameplay-visual-probe.mjs';
+const visual=createGameplayVisualAudit('merlin');
 
 // Route only the actual built Hub. Merlin's published entry page, receiver,
 // manifest, rules, storage and art are real; the game is never seeded.
@@ -98,6 +100,7 @@ try{
   await go('next');await go('cast');await title('Summon Giant Rat');
   assert.equal(await frame.locator('#board-controls').isVisible(),false,'virtual switch-only board controls are not exposed');
   let cell=await chooseSquare();await title('Summon here?');
+  await visual.capture(page,frame,'tutorial-confirmation');
   await go('cancel');assert.equal(await active(),cell,'cancel restores the actual square');await go(cell);await go('yes','Space');await title('Tutorial 3/5');
   await go('move');await chooseSquare();await go('yes');await title('Tutorial 4/5');
   await go('attack');await chooseSquare();await go('yes');await title('Tutorial 5/5');await go('done');
@@ -109,9 +112,11 @@ try{
   assert.equal(await active(),'level','setup redraw keeps focus');
   assert.equal(await button('level').innerText(),'Computer level: '+(Number(level.split(': ')[1])%8+1),'held key activates once');
   await go('start');await title('Choose a spell');const initial=await saved();assert.ok(initial?.players?.length>=2,'real new battle');
+  await visual.capture(page,frame,'spell-selection');
   await go('board');await title('Inspect battlefield');await go('board-page');
   const row=await first('row-');await title('row');await go('board-page');
   cell=await first('square-');await title('Square information');
+  await visual.capture(page,frame,'square-information');
   await go('back');assert.equal(await active(),cell,'inspection Back restores square on the correct page');
   await go('back');assert.equal(await active(),row,'Back to rows restores correct row and page');
   await page.screenshot({path:'hub-audit/merlin-keyboard-board.png'});
@@ -120,6 +125,7 @@ try{
   // Real unseeded rival casting and movement. Pause stops automatic events,
   // and the player can advance one event at a time by ordinary keyboard.
   await go('skip');await go('yes');await go('pause','Space');await button('next').waitFor();
+  await visual.capture(page,frame,'rival-pause');
   const paused=await saved();await page.waitForTimeout(2400);
   assert.deepEqual(await saved(),paused,'rivals frozen while paused');
   for(let i=0;i<100;i++){
@@ -130,6 +136,7 @@ try{
   assert.equal(movedPhase.phase,'move','completed genuine rival casting');
   await go('army');await chooseSquare();await go('back');await go('back');await title('Move and fight');
   assert.deepEqual(await saved(),movedPhase,'unit inspection changes no battle state');
+  await visual.capture(page,frame,'movement');
   await page.screenshot({path:'hub-audit/merlin-keyboard-battle.png'});
 
   async function leave(){
@@ -170,6 +177,7 @@ try{
   assert.deepEqual(await saved(),before,'ordinary switch relaunch restores exact battle');
   await page.locator('#back').click();await page.locator('#menu').waitFor({state:'visible',timeout:15000});
   assert.deepEqual(errors,[],'no uncaught page errors');
+  await visual.finish();
   console.log('PASS real Hub → published Merlin: native launch, tutorial, paged board, cancellation, real battle, rival pause, game-owned exit, profile continuity and switch relaunch');
  }catch(e){await page.screenshot({path:'hub-audit/merlin-keyboard-failure.png'}).catch(()=>{});throw e}
  finally{await context.close()}

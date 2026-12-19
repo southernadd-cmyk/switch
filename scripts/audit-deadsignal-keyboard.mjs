@@ -2,6 +2,8 @@ import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
+import { createGameplayVisualAudit } from './gameplay-visual-probe.mjs';
+const visual=createGameplayVisualAudit('deadsignal');
 
 // Route only the actual built Hub. Dead Signal's published entry page, receiver,
 // manifest, rules, storage and art are real; the game is never seeded.
@@ -109,6 +111,7 @@ try{
   await focus('set-graphicsEnabled');
   if(/3D presentation: on/i.test(await button('set-graphicsEnabled').innerText()))await go('set-graphicsEnabled','Space');
   assert.match(await button('set-graphicsEnabled').innerText(),/3D presentation: off/i);
+  await visual.capture(page,frame,'display-settings');
   await go('__back');assert.equal(await active(),'set-g-display');
   await go('set-back');await screen('title');assert.equal(await active(),'title-settings');
   await go('title-tutorial');await screen('practice');await go('prac-a','Space');
@@ -123,11 +126,14 @@ try{
   const initial=await saved();assert.ok(initial,'a real expedition was saved');
   await go('__reader-open');await go('__reader-close');assert.equal(await active(),'__reader-open');
   await go('br-nav');await screen('game-nav');
+  await visual.capture(page,frame,'navigation');
   await go('back-main');await screen('game-bridge');assert.equal(await active(),'br-nav');
+  await visual.capture(page,frame,'bridge');
   await page.screenshot({path:'hub-audit/deadsignal-keyboard-bridge.png'});
   await go('br-nav');await screen('game-nav');
   await go('nav-kestrel');await button('confirm-cancel').waitFor();
   assert.equal(await active(),'confirm-cancel','safe default confirmation focus');
+  await visual.capture(page,frame,'jump-confirmation');
   await go('confirm-cancel','Space');assert.equal(await active(),'nav-kestrel');
   assert.equal(await saved(),initial,'cancelled jump changed no save');
   await go('nav-kestrel');await go('confirm-ok');await encounter();
@@ -135,10 +141,12 @@ try{
   await go('ch-sweep','Space');
   const afterChoice=await saved();assert.ok(afterChoice&&afterChoice!==jumped,'real encounter choice committed');
   const resumeScreen=await screenId();assert.match(resumeScreen,/^game-enc-/);
+  await visual.capture(page,frame,'encounter');
   await page.screenshot({path:'hub-audit/deadsignal-keyboard-encounter.png'});
 
   async function leave(){
    await go('enc-more');await go('enc-pause');await screen('game-pause');
+   if(!visual.has('pause'))await visual.capture(page,frame,'pause');
    const before=await saved();
    await focus('pa-abandon');await page.keyboard.down('Enter');await button('confirm-cancel').waitFor();
    assert.equal(await active(),'confirm-cancel');
@@ -181,6 +189,7 @@ try{
   assert.equal(await saved(),second,'ordinary switch relaunch restores exact encounter save');
   await page.locator('#back').click();await page.locator('#menu').waitFor({state:'visible',timeout:15000});
   assert.deepEqual(errors,[],'no uncaught browser errors');
+  await visual.finish();
   console.log('PASS real Hub → published Dead Signal: native launch, tutorial, reader, committed jump/encounter, cancel, game-owned exit, profile continuity and ordinary switch relaunch');
  }catch(e){await page.screenshot({path:'hub-audit/deadsignal-keyboard-failure.png'}).catch(()=>{});throw e}
  finally{await context.close()}

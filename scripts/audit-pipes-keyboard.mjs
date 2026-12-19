@@ -2,6 +2,8 @@ import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
+import { createGameplayVisualAudit } from './gameplay-visual-probe.mjs';
+const visual=createGameplayVisualAudit('pipes');
 
 // Use the actual Hub build under test and the published Oh No, Pipes! on
 // the same origin. No synthetic host, manifest, buttons or game state.
@@ -102,14 +104,17 @@ try{
   assert.equal(await frame.evaluate(()=>controller.getState().parked),false);
   // The actual tutorial exercises both activation keys in quick succession.
   await go('How to play','Space');
+  await visual.capture(page,frame,'tutorial');
   for(const [y,x] of [[2,2],[2,3],[3,3]]){
    await go('Row '+y);await go('Place · Col '+x,'Space');
   }
   assert.equal(await frame.evaluate(()=>mode==='practiceDone'&&demo.wet.length===3),true);
   await go('Start game');
+  await visual.capture(page,frame,'board-rows');
   const {path,width}=await frame.evaluate(()=>({path:level(round,seed+round*7919).witness,width:b.w}));
   const firstRow='Row '+(Math.floor(path[0]/width)+1);
   await go(firstRow);
+  await visual.capture(page,frame,'placement-cell');
   await go('Back to rows','Space');
   assert.equal((await active()).label,firstRow,'Back restores row focus');
   await go(firstRow);
@@ -122,6 +127,7 @@ try{
   await go('Row 1');
   await go('Column 1','Space');
   assert.equal(await frame.evaluate(()=>mode==='readDetail'&&detail.text.length>0),true);
+  await visual.capture(page,frame,'board-detail');
   await go('Return to game');
   assert.equal(await frame.evaluate(()=>b.used),0,'inspection is read only');
   await go('Pause');
@@ -140,6 +146,7 @@ try{
   await go('Run water…');
   await go('Run water now','Space');
   await frame.waitForFunction(()=>mode==='result'&&cleared(b),null,{timeout:15000});
+  await visual.capture(page,frame,'round-result');
   await page.screenshot({path:'hub-audit/pipes-keyboard-result.png'});
   await go('Next round');
   while(await frame.evaluate(()=>mode==='specialIntro'))await go('Continue');
@@ -170,6 +177,7 @@ try{
   await page.locator('#back').click();
   await page.locator('#menu').waitFor({state:'visible',timeout:15000});
   assert.deepEqual(errors,[],'no uncaught page errors');
+  await visual.finish();
   console.log('PASS real Hub → published Pipes: native navigation, practice, full puzzle, undo, inspection, options, exit and focus, reload to switch mode');
  }catch(e){await page.screenshot({path:'hub-audit/pipes-keyboard-failure.png'}).catch(()=>{});throw e}
  finally{await context.close()}

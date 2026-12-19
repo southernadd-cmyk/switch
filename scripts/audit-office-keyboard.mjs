@@ -2,6 +2,8 @@ import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
+import { createGameplayVisualAudit } from './gameplay-visual-probe.mjs';
+const visual=createGameplayVisualAudit('office');
 
 // Use the actual Hub build under test and the published The Office Switch Edition on
 // the same origin. No synthetic host, manifest, buttons or game state.
@@ -97,6 +99,7 @@ try{
   await page.keyboard.down('Enter');await page.keyboard.down('Enter');await page.keyboard.up('Enter');
   assert.match(await choice('picture').innerText(),/BETA-VISION: Off/);
   assert.equal(await active(),'picture','settings redraw keeps focus');
+  await visual.capture(page,frame,'settings');
   await go('back');await title('Main menu');
   assert.equal(await active(),'settings','Back restores the originating action');
 
@@ -114,6 +117,7 @@ try{
   assert.equal(await frame.evaluate(()=>window.OfficeGame.hasSave()&&window.OfficeGame.S.switchDifficulty==='relaxed'),true);
   const initial=await frame.evaluate(()=>({seed:window.OfficeGame.S.careerSeed,cash:window.OfficeGame.S.cash}));
   await go('office');await title('Your desk');
+  await visual.capture(page,frame,'career-desk');
   await go('stable');await title('Your stable');
   await go('scout');await title('Find talent');
   // Read the current free-agent data only to choose an affordable division.
@@ -123,6 +127,7 @@ try{
   });
   assert.ok(division,'affordable division');
   await go(division);await title('Free agents');
+  await visual.capture(page,frame,'free-agents');
   let recruit;
   for(let i=0;i<40;i++){
    recruit=await frame.evaluate(()=>{
@@ -137,6 +142,7 @@ try{
   assert.ok(recruit,'affordable visible recruit');
   await go(recruit.id);await title(recruit.name);
   await go('sign','Space');await title('Sign '+recruit.name+'?');
+  await visual.capture(page,frame,'sign-confirmation');
   await go('cancel');await title(recruit.name);
   assert.equal(await frame.evaluate(()=>window.OfficeGame.S.roster.length),0,'cancel never signs a wrestler');
   assert.equal(await active(),'sign','cancel restores signing focus');
@@ -146,6 +152,7 @@ try{
   assert.deepEqual(signed,{seed:initial.seed,cash:initial.cash-recruit.fee,ids:[recruit.id]},'real career contract and fee');
   assert.ok(await page.evaluate(key=>localStorage.getItem(key)!==null,saveKey),'profile-scoped career persisted');
   assert.equal(await page.evaluate(()=>localStorage.getItem('the-office-switch-v22')),null,'no standalone career overwritten');
+  await visual.capture(page,frame,'post-signing');
   await page.screenshot({path:'hub-audit/office-keyboard-career.png'});
 
   async function leave(){
@@ -202,6 +209,7 @@ try{
   await page.locator('#back').click();
   await page.locator('#menu').waitFor({state:'visible',timeout:15000});
   assert.deepEqual(errors,[],'no uncaught page errors');
+  await visual.finish();
   console.log('PASS real Hub → published Office: native launch, reverse Tab, held-key guard, real career and signing, game-owned exit focus, profile save and switch-mode relaunch');
  }catch(e){await page.screenshot({path:'hub-audit/office-keyboard-failure.png'}).catch(()=>{});throw e}
  finally{await context.close()}
