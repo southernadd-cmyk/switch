@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {games} from '../core.js';
 import {extendRegistry} from '../catalogue.js';
 const root=process.argv[2]||'site';
-const branding=["favicon.png","apple-touch-icon.png","social-preview.png","fonts/Kablammo.woff2","fonts/Kablammo-OFL.txt","fonts/AtkinsonHyperlegible-Regular.woff2","fonts/AtkinsonHyperlegible-Bold.woff2","fonts/AtkinsonHyperlegible-Italic.woff2","fonts/AtkinsonHyperlegible-BoldItalic.woff2","fonts/Atkinson-OFL.txt"];
+const branding=["favicon.png","apple-touch-icon.png","social-preview.png","fonts/Lexend.woff2","fonts/Lexend-OFL.txt","fonts/Mooli-Regular.woff2","fonts/Mooli-OFL.txt"];
 const brandingOnly=process.argv.includes('--branding-only');
 const files=brandingOnly?branding:[...branding,...games.map(g=>'previews/'+g.id+'.webp'),'catalogue-index.json'];
 for(const file of files){const s=await stat(join(root,file));if(!s.isFile()||!s.size)throw Error('Missing or empty asset: '+file)}

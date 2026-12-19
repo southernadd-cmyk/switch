@@ -26,7 +26,7 @@ The default hub scanner intercepts Space/Enter. Tab focus and scan highlight are
 ### Scan behaviour implemented in the hub
 
 - Each screen starts at a neutral position, with no choice highlighted. Enter at a neutral stop does not activate a game action.
-- Scan order follows the buttons in the current panel's DOM. Home order is Select profile, Recently played (when available), Achievements, Accessibility settings, About, featured Play and gallery items/pagination.
+- Scan order follows the buttons in the current panel's DOM. Home order is Select profile, Recently played (when available), Achievements, Accessibility settings, About, then gallery items/pagination. The gallery shows up to six games on one page; larger catalogues show five games and More games. There is no separate featured game; each game card opens its information screen, which has the Play choice.
 - After the final choice, scanning passes through a neutral stop before the first choice. Manual mode advances only on Space; automatic mode uses the configured interval.
 - A visible outline and text status communicate the current choice. Short spoken labels are optional. Decorative icons are hidden from assistive semantics.
 - Keydown auto-repeat is ignored. Each key has its own minimum accepted-press interval. Holding a switch is not a required action.
@@ -73,7 +73,7 @@ Games must use concise choice labels (especially during scanning), preserve comp
 
 ## 5. Visual, motor and layout access
 
-The hub uses native buttons, meaningful headings, named panels, a live text status region, focus styling, explicit active-profile labels and aria-pressed for the selected profile. Atkinson Hyperlegible is used for functional text; Kablammo is decorative display typography. High contrast and large-text modes favour the functional font. Preview images and symbols supplement rather than replace textual labels.
+The hub uses native buttons, meaningful headings, named panels, a live text status region, focus styling, explicit active-profile labels and aria-pressed for the selected profile. Lexend is used for functional text (labels, descriptions, status and settings); Mooli is display typography for the hub title and section headings only. High contrast, large-text and forced-colours modes use Lexend for headings too. Preview images and symbols supplement rather than replace textual labels.
 
 Routine desktop screens are designed to avoid scrolling (CSS uses a fixed viewport for widths above 600 px and heights at least 420 px). Small/narrow layouts can scroll; do not claim scroll-free operation at all screen sizes. Larger catalogues, milestones and guidance are paginated.
 

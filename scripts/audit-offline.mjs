@@ -33,14 +33,14 @@ try{
  await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
  assert.ok(await page.locator('#settings').isVisible());
  await page.locator('#settings button').filter({hasText:'Back to games'}).click();
- assert.equal(await page.locator('#menu .feature-play').count(),0);
+ assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').count(),0);
  const keys=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('switch-hub-shell-v2-'));if(!key)throw Error('Missing versioned shell cache');const c=await caches.open(key);return (await c.keys()).map(r=>new URL(r.url).pathname)});
  assert.ok(keys.includes('/switch/app.js'));
  assert.ok(keys.every(k=>k.startsWith('/switch/')&&!k.startsWith('/switch/pico/')));
  await context.setOffline(false);
  await page.reload();
  await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
- assert.ok(await page.locator('#menu .feature-play').isVisible());
+ assert.ok(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').isVisible());
  await mkdir('hub-audit',{recursive:true});
  await writeFile('hub-audit/offline-report.json',JSON.stringify({passed:true,cachedPaths:keys,scope:'Launcher only; games not cached'},null,2));
 }finally{await browser.close();server.close()}

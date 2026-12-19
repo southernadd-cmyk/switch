@@ -44,8 +44,9 @@ export function extendRegistry(raw){
  }
  return list;
 }
-export function cataloguePage(list,page,hasRecent=false){
- const size=list.length<=5?Math.max(1,list.length):3;
+// Six gallery stops at most: up to six games fit on one page; larger catalogues show five games and More games.
+export function cataloguePage(list,page){
+ const size=list.length<=6?Math.max(1,list.length):5;
  const pages=Math.max(1,Math.ceil(list.length/size)),index=Math.min(Math.max(0,page),pages-1);
  return {entries:list.slice(index*size,(index+1)*size),index,pages};
 }

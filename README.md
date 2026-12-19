@@ -12,7 +12,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 2. Choose **Select profile**, the first navigation option, to choose one of four local player slots.
 3. Connect switches configured to send Enter and, if applicable, Space. Keyboard equivalents can be used for practice.
 4. Open **Accessibility settings** to change scan mode, speed or speech, or use **Test and calibrate switches** and **Getting started**.
-5. Select a game to read its description, controls, session type and save behaviour, then choose Play. The featured game and recent-game shortcuts can launch directly.
+5. Select a game to read its description, controls, session type and save behaviour, then choose Play. The Recently played shortcut can launch directly.
 6. Use the game's return-to-hub action when finished.
 
 | Input | One-switch automatic scanning | Two-switch manual scanning |
@@ -44,7 +44,7 @@ These are the five original registered games. The catalogue supports additional 
 - **Practice:** calibration counters, input filtering, a selectable practice target and a guided one-/two-switch tutorial that does not change saved controls.
 - **Teachers and carers:** guidance on setup, play sessions, troubleshooting and privacy; read-only player summaries and confirmed local profile deletion.
 - **About:** accessible design overview with spoken information.
-- **Game catalogue:** real previews, featured game, game information, validated live manifests and paginated browsing as the catalogue grows.
+- **Game catalogue:** real previews, game information, validated live manifests and paginated browsing as the catalogue grows.
 
 ## Profiles, progress and privacy
 
@@ -120,6 +120,6 @@ The hub's own code is available under the [MIT licence](LICENSE). This does not 
 
 ## Credits and reporting
 
-The hub retains compatibility with [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Functional typography uses Atkinson Hyperlegible; display headings use Kablammo (both SIL Open Font License). See individual game repositories for their code, art, audio, narrative and third-party licence notices. Do not assume that all game assets share a single licence.
+The hub retains compatibility with [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Functional typography uses Lexend; display headings use Mooli (both SIL Open Font License). See individual game repositories for their code, art, audio, narrative and third-party licence notices. Do not assume that all game assets share a single licence.
 
 When reporting a problem, include the game, browser/device, switch mode, access settings, steps to reproduce, expected and actual behaviour. Do not include personal learner information. Physical switch feedback is particularly valuable.

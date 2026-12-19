@@ -98,7 +98,7 @@ try{
    await inspect(page,'menu',config);
    // Exercise the real manual scan path (the same paint function as auto scan).
    // The status text must not change any menu panel or game card geometry.
-   const geometry=()=>page.evaluate(()=>[...document.querySelectorAll('#menu, #menu .comic-navigation, #menu .comic-feature, #menu .comic-gallery, #menu .comic-game, #status')].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height].map(v=>Math.round(v*10)/10)}));
+   const geometry=()=>page.evaluate(()=>[...document.querySelectorAll('#menu, #menu .comic-navigation, #menu .comic-gallery, #menu .comic-game, #status')].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height].map(v=>Math.round(v*10)/10)}));
    const baseline=await geometry();
    const stops=await page.locator('#menu button').count();
    const visited=new Set();
