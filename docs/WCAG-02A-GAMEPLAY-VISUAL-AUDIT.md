@@ -33,7 +33,7 @@ Each sample records actual host and iframe viewport, document extent, focus stat
 
 ## Next work
 
-- Review baseline screenshots and JSON candidates; classify each by criterion, game, checkpoint, actual impact, legitimate exceptions and applicability. Create game-specific fixes and add focused regression thresholds for confirmed failures; never baseline an actual accessibility failure as acceptable.
+- Baseline review complete: see the [findings and remediation queue](WCAG-02A-FINDINGS.md) and 150-row sample ledger. Implement the game-specific fixes and reachability checks in priority order, then add focused regression thresholds for confirmed failures; never baseline an actual accessibility failure as acceptable.
 - Broaden gameplay coverage beyond the sampled routes (notably Office graphical matches/booking, additional Taxi shifts, late Pipes special boards, Merlin combat/spells/endings, Dead Signal combat/docks/full campaign, and each standalone mode). Check controls in normal switch modes too.
 - Conduct WCAG-02b contrast and actual browser 200% text/400% zoom, focus obscuration, target exceptions and manual high-contrast checks. Assess meaningful graphics, canvas text and state beyond DOM geometry separately.
 - Keep manual NVDA/VoiceOver and physical-switch evidence open. This does not assign criterion-level pass or fail.
