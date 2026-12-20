@@ -612,9 +612,9 @@ function openAbout(){
  const email='southernadd@googlemail.com';
  paragraph.append(' Email '+email+'.');
  supportText.replaceChildren(paragraph,list);
- button(supportControls,'Email feedback',()=>{location.href='mailto:'+email+'?subject='+encodeURIComponent('Switch Game Hub feedback')});
  button(supportControls,'Read information',()=>{stop();say([paragraph.textContent,...[...list.children].map(item=>item.textContent)].join(' '),schedule)});
  button(supportControls,'Back to games',()=>show(menu));
+ button(supportControls,'Email feedback',()=>{location.href='mailto:'+email+'?subject='+encodeURIComponent('Switch Game Hub feedback')});
  show(supportPanel);
 }
 function openSupport(){
