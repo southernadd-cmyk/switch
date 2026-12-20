@@ -423,7 +423,7 @@ function renderCatalogue(list){
  if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻').dataset.returnRecent='true';
  button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
  button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
- button(nav,'About',openAbout,'Accessibility design and game information','ⓘ');
+ button(nav,'About',openAbout,'Accessibility and feedback','ⓘ');
  const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
  const heading=el('h2','comic-heading','Browse games');gallery.append(heading);
  const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
@@ -462,7 +462,7 @@ async function refreshCatalogue(){
  if(!navigator.onLine)list=extendRegistry([]).map(g=>({...g,unavailable:true}));
  else {
   const extra=await fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]);
-  list=await loadCatalogue(location.origin,fetch,extendRegistry(extra));
+  list=await loadCatalogue(location.origin,fetch,extendRegistry([{id:"unremembered",path:"/scp/"},...(Array.isArray(extra)?extra:[])]));
  }
  if(epoch!==catalogueEpoch)return;
  catalogue=list;
@@ -596,7 +596,7 @@ function supportView(title,text){
  supportPanel.classList.remove('about-accessibility');
 }
 function openAbout(){
- const intro="These games are designed around accessible choice-making, so players who use switches or find conventional game controls difficult can enjoy meaningful play with greater independence.";
+ const intro="All games are in development. We welcome bug reports and ideas for improvements. Please include the game title.";
  const points=["One or two switches: automatic scanning or manual stepping, with clear selection feedback.","Adjustable scan speed, input filtering, speech and options to pause or repeat information.","Large, readable controls and clear focus indicators; important information is not intended to rely on colour alone.","Choice-based play reduces demands for precise aiming, rapid presses and complex button combinations.","Practice, relaxed play or turn-based decisions where appropriate; optional achievements without competitive pressure."];
  supportView('About Switch Game Hub','');
  supportPanel.classList.add('about-accessibility');
@@ -609,8 +609,11 @@ function openAbout(){
   item.append(label,document.createTextNode(i===0?point.replace(/^One or two switches: /,''):point));
   list.append(item)
  }
+ const email='southernadd@googlemail.com';
+ paragraph.append(' Email '+email+'.');
  supportText.replaceChildren(paragraph,list);
- button(supportControls,'Read information',()=>{stop();say([intro,...[...list.children].map(item=>item.textContent)].join(' '),schedule)});
+ button(supportControls,'Email feedback',()=>{location.href='mailto:'+email+'?subject='+encodeURIComponent('Switch Game Hub feedback')});
+ button(supportControls,'Read information',()=>{stop();say([paragraph.textContent,...[...list.children].map(item=>item.textContent)].join(' '),schedule)});
  button(supportControls,'Back to games',()=>show(menu));
  show(supportPanel);
 }

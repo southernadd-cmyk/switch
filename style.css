@@ -277,3 +277,5 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  :root button:focus-visible:not(.scanned){outline:4px double Highlight}
  :root button.scanned:focus-visible{outline:6px double Highlight}
 }
+
+.about-accessibility #support-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
