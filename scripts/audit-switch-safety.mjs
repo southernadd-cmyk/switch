@@ -95,6 +95,8 @@ try{
  await check('pointer focus does not override the highlight; Tab focus still activates',async()=>{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'About'}).click();
+  assert.deepEqual(await page.locator('#support-controls button').allTextContents(),
+   ['Read information','Back to games','Email feedback']);
   await page.locator('#support-controls button').filter({hasText:'Read information'}).click();
   await page.keyboard.press('Space');await page.waitForTimeout(80);await page.keyboard.press('Space');
   assert.equal(await scanned(page),'Back to games');

@@ -22,6 +22,7 @@ export function selectProfile(state,index,current){
 }
 
 const descriptions={
+ unremembered:['Lead survivors through a winter valley where a silent bell erases memories.','Survival decisions','One or more turns'],
  office:['Manage wrestlers, make decisions and guide the action in the ring.','Strategic choices','Match or management session'],
  taxi:['Drive a taxi, collect passengers and take them to their destinations.','Route and driving decisions','One or more journeys'],
  deadsignal:['Explore space, make expedition decisions and face encounters.','Adventure decisions','One or more encounters'],
