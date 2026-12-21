@@ -22,14 +22,41 @@ export function selectProfile(state,index,current){
 }
 
 const descriptions={
- unremembered:['Lead survivors through a winter valley where a silent bell erases memories.','Survival decisions','One or more turns'],
- office:['Manage wrestlers, make decisions and guide the action in the ring.','Strategic choices','Match or management session'],
- taxi:['Drive a taxi, collect passengers and take them to their destinations.','Route and driving decisions','One or more journeys'],
- deadsignal:['Explore space, make expedition decisions and face encounters.','Adventure decisions','One or more encounters'],
- pipes:['Connect pipes to guide water from the entry point to the destination.','Spatial puzzle','One puzzle'],
- merlin:['Command a wizard, cast spells and make tactical choices against rivals.','Turn-based strategy','One battle'],
- // Discovered game (not built in): listed only once its deployed manifest sets hubs.switch.
- 'football-manager':['Manage a football club, pick your team, sign players and chase promotion through a league season.','Management decisions','One or more matches']
+ unremembered:[
+  'On the longest night of the year, a silent bell steals memories across a snowy valley. You command Lanternhold, the last SCP Foundation base still standing.',
+  'Send commanders to find supplies and recruit allies. Who will defend the base while Ren carries the missing clapper back to the bell?',
+  'Give orders by day and see what happens overnight.'
+ ],
+ office:[
+  'You manage a team of professional wrestlers. Before each show, you negotiate with promoters and agree how the match should end.',
+  'Sign and train wrestlers, then guide them from ringside. If the crowd goes quiet, do you call for a big move or stick to the plan?',
+  'Follow a match or build a career week by week.'
+ ],
+ taxi:[
+  'You’re a cab driver on a city shift. Pick up a passenger, check where they want to go and choose which way to turn at each junction.',
+  'Earn fares by getting passengers to their destinations. Watch out for police and a rival cab, or choose Relaxed for a quieter shift.',
+  'Drive one fare at a time. The city waits while you decide.'
+ ],
+ deadsignal:[
+  'It’s 2187. The network linking the stars has gone silent. You captain the salvage ship Wayfarer on a voyage to find out what happened.',
+  'Plot a course, search wrecks and keep your crew alive. With fuel running low, is it worth a detour to answer a distress call?',
+  'Explore one encounter at a time in a turn-based expedition.'
+ ],
+ pipes:[
+  'Build your pipeline from the orange arrow. Pick a square for the gold pipe, then look at the next four pieces to plan your route.',
+  'In round one, water starts moving when you place your fifth pipe. Get it through at least five pipes before it hits a gap. Wet pipes lock in place.',
+  'Play one board at a time. Water waits while you choose.'
+ ],
+ merlin:[
+  'In the age of King Arthur, you play Merlin at the Battle of Camlann. Face up to seven rival wizards on a magical battlefield.',
+  'Move across the board and summon creatures to be the last wizard standing. If you suspect an enemy monster is an illusion, cast Disbelieve to make it vanish.',
+  'Play one battle in turns against the computer.'
+ ],
+ 'football-manager':[
+  'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
+  'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
+  'Take charge one match at a time across a league season.'
+ ]
 };
 export function gameInformation(game){
  const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
@@ -43,7 +70,7 @@ export function gameDescriptionFields(game){
 
 export function gameDescriptionSpeech(game){
  const save=game.profileSaves===1?'Game progress is saved separately for this player.':'Game saves are shared on this browser.';
- return [game.title,...gameDescriptionFields(game).map(([label,value])=>label+': '+value),save].map(s=>String(s).trim().replace(/[.!?]+$/,'')).join('. ')+'.';
+ return [game.title,...gameDescriptionFields(game).map(([label,value])=>label+': '+value),save].map(s=>/[.!?]$/.test(s.trim())?s.trim():s.trim()+'.').join(' ');
 }
 
 export function recentState(raw,entries=games){

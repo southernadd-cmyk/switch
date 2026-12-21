@@ -3,15 +3,18 @@ import assert from 'node:assert/strict';
 import {games,gameDescriptionFields,gameDescriptionSpeech} from './core.js';
 
 test('all game descriptions omit difficulty and speak each visible label in order',()=>{
- for(const game of games)for(const profileSaves of [undefined,1]){
+ for(const game of [...games,{id:"unremembered",title:"SCP: Unremembered"},{id:"football-manager",title:"Football Manager"}])for(const profileSaves of [undefined,1]){
   const g={...game,profileSaves};
   const fields=gameDescriptionFields(g);
+  assert.match(fields[0][1],/\b(you|your)\b/i,game.id);
+  assert.match(fields[1][1],/[.!?]$/,game.id);
   assert.deepEqual(fields.map(([label])=>label),['About','Challenge','Session','Controls']);
   const spoken=gameDescriptionSpeech(g);
   let previous=-1;
   for(const [label,value] of fields){
    const index=spoken.indexOf(label+': '+value.replace(/[.!?]+$/,''));
    assert.ok(index>previous,game.id+' missing spoken field '+label);
+   if(value.endsWith("?"))assert.ok(spoken.includes(value));
    previous=index;
   }
   assert.doesNotMatch(spoken,/difficulty/i);
