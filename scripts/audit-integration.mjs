@@ -24,6 +24,9 @@ const failures=[],speechAudit=[],displayAudit=[],layoutAudit=[];
 const assets=await Promise.all(['lexicon','vocab','labels'].map(n=>readFile('pico-frontend/'+n+'.json','utf8').then(JSON.parse))).catch(()=>null);
 // Inspect actual game presentation, not just received protocol messages.
 async function verifyDisplay(child,id,enabled,highlight){
+ // The shared scanner starts before Merlin finishes loading the battlefield.
+ // Match the native keyboard audit's readiness signal on both profile launches.
+ if(id==='merlin')await child.locator('#choices button[data-id=new]').waitFor({state:'visible',timeout:60000});
  const expected={enabled,highlight};
  await child.waitForFunction(({id,enabled,highlight})=>{
   const html=document.documentElement,b=document.body,g=document.getElementById('game');
