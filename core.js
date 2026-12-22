@@ -57,6 +57,11 @@ const descriptions={
   'Move across the board and summon creatures to be the last wizard standing. If you suspect an enemy monster is an illusion, cast Disbelieve to make it vanish.',
   'Play one battle in turns against the computer.'
  ],
+ 'hell-descent':[
+  'Harrow Deep, a drilling station, has broken through into something hollow. You are its lift engineer, and the trouble is at the very bottom.',
+  'Explore seven levels in first person. Rescue survivors, solve puzzles and choose your shots carefully, because ammunition is limited. Is that loose panel hiding something useful?',
+  'Take one turn at a time. The creatures wait while you decide, and your game saves as you play.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
