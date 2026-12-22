@@ -1,0 +1,38 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {registry,extendRegistry,hiddenGames,previewGames,loadCatalogue} from '../catalogue.js';
+import {games,gameInformation,gameDescriptionSpeech,profileLaunchUrl,profileSavePrefix,deleteProfileDatabases} from '../core.js';
+const origin='https://southernadd-cmyk.github.io',id='a'.repeat(32);
+const manifest={schemaVersion:1,id:'civ2',title:'Civilization II',description:'Build an empire.',version:'1.0',launchPath:'./',image:'hd/title.webp',standalone:true,profileSaves:1,hubs:{switch:false,benny:false}};
+const load=reply=>loadCatalogue(origin,async()=>reply,previewGames('?preview=civ2'));
+test('hidden games are never in the normal catalogue',()=>{
+ for(const g of hiddenGames)for(const list of [games,registry,extendRegistry([])])assert.equal(list.some(x=>x.id===g.id||x.path===g.path),false);
+ for(const search of ['','?','?preview=','?preview=other','?preview=CIV2','?civ2'])assert.deepEqual(previewGames(search),[]);
+ assert.deepEqual(previewGames('?preview=civ2').map(g=>g.id),['civ2']);
+});
+test('a hidden game uses its own manifest although it opts out of the catalogue',async()=>{
+ const [g]=await load({ok:true,status:200,json:async()=>manifest});
+ assert.equal(g.profileSaves,1);assert.equal(g.image,origin+'/civ2/hd/title.webp');
+ assert.equal(profileLaunchUrl(g,origin,id,true),origin+'/civ2/?switch=1&hubProfile='+id);
+ assert.notEqual(gameInformation(g).challenge,'Varies');
+ assert.match(gameDescriptionSpeech(g),/saved separately for this player\.$/);
+});
+test('without a manifest it opens in switch mode and says its saves are shared',async()=>{
+ const [g]=await load({ok:false,status:404});
+ assert.equal(profileLaunchUrl(g,origin,id),origin+'/civ2/?switch=1');
+ assert.match(gameDescriptionSpeech(g),/Game saves are shared on this browser\.$/);
+});
+test('an invalid hidden manifest cannot launch',async()=>assert.equal((await load({ok:true,status:200,json:async()=>({...manifest,launchPath:'/taxi/'})}))[0].unavailable,true));
+test('other games launch without extra parameters',()=>assert.equal(profileLaunchUrl(games[0],origin,id),origin+games[0].path));
+test('clearing a player deletes only that player\'s databases',async()=>{
+ const mine=profileSavePrefix(id),others=[profileSavePrefix('b'.repeat(32))+'civ2:files','OpenCiv2','pico'];
+ const fake=(names,{list=true,fail}={})=>({names:new Set(names),databases:list?async function(){return [...this.names].map(name=>({name}))}:undefined,
+  deleteDatabase(name){const r={};queueMicrotask(()=>{if(name===fail)return r.onerror?.();if(fail==='blocked')return;this.names.delete(name);r.onsuccess()});return r}});
+ const db=fake([mine+'civ2:files',mine+'later:files',...others]);
+ assert.equal(await deleteProfileDatabases(db,id),true);assert.deepEqual([...db.names],others);
+ const old=fake([mine+'civ2:files',...others],{list:false});
+ assert.equal(await deleteProfileDatabases(old,id,['civ2']),true);assert.deepEqual([...old.names],others);
+ assert.equal(await deleteProfileDatabases(fake([mine+'civ2:files'],{fail:mine+'civ2:files'}),id),false);
+ assert.equal(await deleteProfileDatabases(fake([mine+'civ2:files'],{fail:'blocked'}),id,[],20),false);
+ assert.equal(await deleteProfileDatabases(undefined,id),true);
+ await assert.rejects(deleteProfileDatabases(db,''));
+});

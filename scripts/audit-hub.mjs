@@ -339,14 +339,17 @@ try{
    const original=await snapshot();
    const ids=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-save-identities-v1')));
    await page.evaluate(ids=>{localStorage.setItem('switch-hub-save-v1:'+ids[0]+':pipes:run','p1');localStorage.setItem('switch-hub-save-v1:'+ids[1]+':pipes:run','p2');localStorage.setItem('tideworksArcade','legacy')},ids);
+   // Saves kept in databases: one for each player and one from outside the hub.
+   await page.evaluate(async ids=>{for(const name of [...ids.slice(0,2).map(id=>'switch-hub-save-v1:'+id+':civ2:files'),'OpenCiv2'])await new Promise((ok,no)=>{const r=indexedDB.open(name);r.onsuccess=()=>{r.result.close();ok()};r.onerror=no})},ids);
    await page.locator('#support-controls button').filter({hasText:'Player 1'}).click();
    assert.match(await page.locator('#support-text').innerText(),/permanently removes/);
    await page.locator('#support-controls button').filter({hasText:'Cancel'}).click();
    assert.deepEqual(await snapshot(),original);
    await page.locator('#support-controls button').filter({hasText:'Player 1'}).click();
    await page.locator('#support-controls button').filter({hasText:'Confirm clear Player 1'}).click();
-   assert.equal(await page.locator('#support-title').innerText(),'Profile cleared');
+   await page.waitForFunction(()=>document.querySelector('#support-title').textContent==='Profile cleared',null,{timeout:5000});
    const cleared=await snapshot();
+   assert.deepEqual(await page.evaluate(async()=>(await indexedDB.databases()).map(d=>d.name).filter(n=>/civ2:files$|^OpenCiv2$/.test(n)).sort()),['OpenCiv2','switch-hub-save-v1:'+ids[1]+':civ2:files']);
    assert.equal(cleared[0].slots[0],null);
    assert.deepEqual(await page.evaluate(ids=>[localStorage.getItem('switch-hub-save-v1:'+ids[0]+':pipes:run'),localStorage.getItem('switch-hub-save-v1:'+ids[1]+':pipes:run'),localStorage.getItem('tideworksArcade')],ids),[null,'p2','legacy']);
    assert.deepEqual(cleared[0].slots[1],original[0].slots[1]);
@@ -359,7 +362,7 @@ try{
    assert.equal(await page.locator('#support-controls button').filter({hasText:'Player 1'}).count(),0);
    await page.locator('#support-controls button').filter({hasText:'Player 2'}).click();
    await page.locator('#support-controls button').filter({hasText:'Confirm clear Player 2'}).click();
-   assert.equal(await page.locator('#support-title').innerText(),'Profile cleared');
+   await page.waitForFunction(()=>document.querySelector('#support-title').textContent==='Profile cleared',null,{timeout:5000});
    assert.equal(await page.locator('#switch-mode').innerText(),'One switch mode');
    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')).selected),1);
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-recent-v1'))[1]),[]);

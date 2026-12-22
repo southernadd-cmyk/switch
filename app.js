@@ -1,6 +1,6 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
-import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
+import {loadCatalogue,extendRegistry,cataloguePage,previewGames,hiddenGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 // Every save goes through here so a full or blocked browser store is visible
@@ -462,7 +462,8 @@ async function refreshCatalogue(){
  if(!navigator.onLine)list=extendRegistry([]).map(g=>({...g,unavailable:true}));
  else {
   const extra=await fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]);
-  list=await loadCatalogue(location.origin,fetch,extendRegistry([{id:"unremembered",path:"/scp/"},...(Array.isArray(extra)?extra:[])]));
+  const entries=extendRegistry([{id:"unremembered",path:"/scp/"},...(Array.isArray(extra)?extra:[])]);
+  list=await loadCatalogue(location.origin,fetch,[...entries,...previewGames(location.search).filter(g=>!entries.some(e=>e.id===g.id))]);
  }
  if(epoch!==catalogueEpoch)return;
  catalogue=list;
@@ -670,7 +671,9 @@ function confirmProfileClear(i){
  show(supportPanel);
  stop();say(warning,schedule);
 }
-function commitProfileClear(i){
+let clearing=false;
+async function commitProfileClear(i){
+ if(clearing)return;
  const next=clearPlayerProfile({profiles,history,achievements,gameAwards,gameProgress},i);
  if(!next)return openProfileAdmin();
  // Persist all affected records before reporting success. Keep unrelated storage untouched.
@@ -691,7 +694,7 @@ function commitProfileClear(i){
   records['narbe-scan-settings']=scanState(fresh);
   records['narbe-voice-settings']=voiceState(fresh);
  }
- const previous=new Map();
+ const previous=new Map(),oldId=saveIds[i];
  try{
   const saveKeys=saveIds[i]?profileSaveKeys(localStorage,saveIds[i]):[];
   for(const key of [...Object.keys(records),...saveKeys])previous.set(key,localStorage.getItem(key));
@@ -705,8 +708,14 @@ function commitProfileClear(i){
  }
  ({profiles,history,achievements,gameAwards,gameProgress}=next);saveIds=updatedIds;saveIdsStored=true;
  if(activeReset){prefs=preferences(profiles.slots[i]);persist()}
+ // Games with large saves keep them in a database under the same player name.
+ // No choice is offered while they go, so a press cannot leave a half-finished clear.
+ clearing=true;stop();
+ supportView('Clearing Player '+(i+1)+'…','This takes a moment.');announceStatus('Clearing Player '+(i+1));
+ let gone=true;
+ try{gone=!oldId||await deleteProfileDatabases(globalThis.indexedDB,oldId,[...games,...hiddenGames,...catalogue].map(g=>g.id))}finally{clearing=false}
  const name='Player '+(i+1);
- const message=name+' has been cleared. '+(activeReset?'Default accessibility settings are now active.':'The slot is available for a new player.')+' Other profiles and shared standalone saves are unchanged.';
+ const message=name+' has been cleared. '+(gone?'':'Some old game saves could not be deleted from this browser. No player can open them. ')+(activeReset?'Default accessibility settings are now active.':'The slot is available for a new player.')+' Other profiles and shared standalone saves are unchanged.';
  supportView('Profile cleared',message);
  button(supportControls,'Back to manage profiles',openProfileAdmin);
  button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});

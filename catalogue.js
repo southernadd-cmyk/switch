@@ -28,7 +28,8 @@ export async function loadCatalogue(origin,fetcher=fetch,entries=registry){
    const response=await fetcher(new URL(entry.manifest,origin),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
    if(response.status===404)return entry.discovered?null:{...entry,legacy:true};
    if(!response.ok)throw Error('Manifest unavailable');
-   return validate(await response.json(),entry,origin);
+   const raw=await response.json();
+   return validate(entry.hidden?{...raw,hubs:{...raw?.hubs,switch:true}}:raw,entry,origin);
   }catch{return entry.discovered?null:{...entry,unavailable:true};}
  }))).filter(Boolean);
 }
@@ -43,6 +44,17 @@ export function extendRegistry(raw){
   ids.add(e.id);paths.add(e.path);
  }
  return list;
+}
+/**
+ * Games being tested in the hub before players see them. Listed only when the hub is
+ * opened with ?preview=<id>, for that visit; never in the normal catalogue. A game's own
+ * manifest is used once it has one, whatever its hubs.switch flag says. To publish a game,
+ * set that flag in its manifest and move its entry to the registry.
+ */
+export const hiddenGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',launchQuery:{switch:'1'}}];
+export function previewGames(search){
+ const ids=new URLSearchParams(search).getAll('preview');
+ return hiddenGames.filter(g=>ids.includes(g.id)).map(g=>({...g,manifest:g.path+'hub.config.json',hidden:true}));
 }
 // Six gallery stops at most: up to six games fit on one page; larger catalogues show five games and More games.
 export function cataloguePage(list,page){
