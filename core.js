@@ -22,6 +22,11 @@ export function selectProfile(state,index,current){
 }
 
 const descriptions={
+ civ2:[
+  'Lead a people from their first settlers to the space age. Found cities, explore the map and choose what your scholars discover next.',
+  'Grow your cities and deal with rival leaders. Will you build a wonder, raise an army or make peace? Win by conquest or by reaching Alpha Centauri first.',
+  'Play one turn at a time, for as long as you like. The game waits while you choose. Save from the Menu.'
+ ],
  unremembered:[
   'On the longest night of the year, a silent bell steals memories across a snowy valley. You command Lanternhold, the last SCP Foundation base still standing.',
   'Send commanders to find supplies and recruit allies. Who will defend the base while Ren carries the missing clapper back to the bell?',
@@ -191,6 +196,7 @@ export function saveIdentities(raw,profiles,makeId){
 export function profileSavePrefix(id){if(!validSaveId(id))throw Error('Invalid save identity');return 'switch-hub-save-v1:'+id+':'}
 export function profileLaunchUrl(game,origin,id,keyboardNavigation=false){
  const url=new URL(game.path,origin);
+ for(const [key,value] of Object.entries(game.launchQuery??{}))url.searchParams.set(key,value);
  if(game.profileSaves===1){profileSavePrefix(id);url.searchParams.set('hubProfile',id)}
  if(keyboardNavigation===true&&game.keyboardNavigation===1)url.searchParams.set('hubKeyboard','1')
  return url.href;

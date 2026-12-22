@@ -44,6 +44,16 @@ export function extendRegistry(raw){
  }
  return list;
 }
+/**
+ * Games being tested in the hub before players see them. Listed only when the hub is
+ * opened with ?preview=<id>, for that visit; never in the normal catalogue. They have no
+ * manifest yet: to publish one, give it a manifest and move it to the registry.
+ */
+export const hiddenGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',launchQuery:{switch:'1'},image:'/civ2/hd/title.webp',version:'Preview'}];
+export function previewGames(search,origin){
+ const ids=new URLSearchParams(search).getAll('preview');
+ return hiddenGames.filter(g=>ids.includes(g.id)).map(g=>({...g,image:new URL(g.image,origin).href,achievements:[],hidden:true}));
+}
 // Six gallery stops at most: up to six games fit on one page; larger catalogues show five games and More games.
 export function cataloguePage(list,page){
  const size=list.length<=6?Math.max(1,list.length):5;

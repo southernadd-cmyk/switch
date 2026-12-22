@@ -1,6 +1,6 @@
 import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
-import {loadCatalogue,extendRegistry,cataloguePage} from './catalogue.js';
+import {loadCatalogue,extendRegistry,cataloguePage,previewGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 // Every save goes through here so a full or blocked browser store is visible
@@ -463,6 +463,8 @@ async function refreshCatalogue(){
  else {
   const extra=await fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(5000)}).then(r=>r.ok?r.json():[]).catch(()=>[]);
   list=await loadCatalogue(location.origin,fetch,extendRegistry([{id:"unremembered",path:"/scp/"},...(Array.isArray(extra)?extra:[])]));
+  const listed=new Set(list.map(g=>g.id));
+  list.push(...previewGames(location.search,location.origin).filter(g=>!listed.has(g.id)));
  }
  if(epoch!==catalogueEpoch)return;
  catalogue=list;
