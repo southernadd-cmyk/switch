@@ -1,3 +1,4 @@
+import {showGamePage} from './catalogue-page.mjs';
 import { chromium } from 'playwright';
 import { createServer } from 'node:http';
 import { readFile,mkdir,writeFile } from 'node:fs/promises';
@@ -117,6 +118,7 @@ try{
    }
    await page.locator('#advanced-controls button').filter({hasText:'Back to settings'}).click();
    await page.locator('#settings button').filter({hasText:'Back to games'}).click();
+   await showGamePage(page,game.id);
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click({timeout:20000});
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
    let child=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
@@ -340,6 +342,7 @@ try{
    for(const [k,v] of Object.entries(changed))assert.equal(profiles.slots[0][k],v,game.id+' first voice profile '+k);
 
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
+   await showGamePage(page,game.id);
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().click();
    await page.locator('#info-controls button').filter({hasText:'Play '+entry.title}).click();
    // Every launch uses a fresh frame.
@@ -526,6 +529,7 @@ try{
    assert.ok(await page.evaluate(()=>document.querySelector('#menu').contains(document.activeElement)||document.activeElement===document.body),game.id+' focus trapped after exit');
    console.log('PASS '+game.id+' live keyboard delivery, named frame, Shift+Escape, focus restoration and frame disposal; game-owned Escape exit='+plainEscapeExited);
    await page.reload();
+   await showGamePage(page,game.id);
    await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:entry.title})}).first().waitFor();
    assert.equal((await awards())[0].length,expected);
    assert.deepEqual((await awards()).slice(2),[[],[]]);

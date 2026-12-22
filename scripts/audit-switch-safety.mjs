@@ -60,8 +60,8 @@ async function scanTo(page,selector){
  }
  throw Error('Scan never reached '+selector);
 }
-async function playAndExit(page){
- await launchFromCard(page);
+async function playAndExit(page,id){
+ await launchFromCard(page,id);
  await page.frameLocator('#game').locator('h1').waitFor();
  await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
  await page.locator('#menu').waitFor();
@@ -75,21 +75,21 @@ async function check(name,run){
 }
 try{
  await check('manual: Enter selects the highlight, not focus restored after a game',async()=>{
-  // Switch Cab returns focus to its own card; the next stop is Dead Signal.
-  const page=await open();await playAndExit(page);
+  // Dead Signal returns focus to its own card; the next stop alphabetically is Merlin.
+  const page=await open();await playAndExit(page,'deadsignal');
   await page.waitForTimeout(100);await page.keyboard.press('Space');
-  assert.equal(await page.evaluate(()=>document.querySelector('.scanned')?.dataset.game),'deadsignal');
+  assert.equal(await page.evaluate(()=>document.querySelector('.scanned')?.dataset.game),'merlin');
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#game-info').isVisible());
-  assert.equal(await page.locator('#info-title').textContent(),'Dead Signal');
+  assert.equal(await page.locator('#info-title').textContent(),'MERLIN - The Battle of Camlann');
   await page.context().close();
  });
  await check('auto: Enter selects the highlight, not focus restored after a game',async()=>{
-  const page=await open({autoScan:true,scanInterval:1000});await playAndExit(page);
-  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.game==='deadsignal');
+  const page=await open({autoScan:true,scanInterval:1000});await playAndExit(page,'deadsignal');
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.game==='merlin');
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#game-info').isVisible());
-  assert.equal(await page.locator('#info-title').textContent(),'Dead Signal');
+  assert.equal(await page.locator('#info-title').textContent(),'MERLIN - The Battle of Camlann');
   await page.context().close();
  });
  await check('pointer focus does not override the highlight; Tab focus still activates',async()=>{
