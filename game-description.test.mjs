@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {games,gameDescriptionFields,gameDescriptionSpeech} from './core.js';
 
 test('all game descriptions omit difficulty and speak each visible label in order',()=>{
- for(const game of [...games,{id:"unremembered",title:"SCP: Unremembered"},{id:"football-manager",title:"Football Manager"}])for(const profileSaves of [undefined,1]){
+ for(const game of [...games,{id:"unremembered",title:"SCP: Unremembered"},{id:"football-manager",title:"Football Manager"},{id:"hell-descent",title:"Hell Descent"}])for(const profileSaves of [undefined,1]){
   const g={...game,profileSaves};
   const fields=gameDescriptionFields(g);
   assert.match(fields[0][1],/\b(you|your)\b/i,game.id);
