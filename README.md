@@ -32,8 +32,9 @@ New players start with automatic scanning, a two-second scan interval, speech an
 | Dead Signal | Turn-based space exploration, story and tactical encounters | [Play](https://southernadd-cmyk.github.io/deadsignal/) · [Source](https://github.com/southernadd-cmyk/deadsignal) |
 | Oh No, Pipes! | Spatial puzzles with row/column selection | [Play](https://southernadd-cmyk.github.io/pipes/) · [Source](https://github.com/southernadd-cmyk/pipes) |
 | MERLIN - The Battle of Camlann | Turn-based wizard battles, spellcasting and movement | [Play](https://southernadd-cmyk.github.io/merlin/) · [Source](https://github.com/southernadd-cmyk/merlin) |
+| Civilization II — Switch Edition | Turn-based strategy: cities, discovery and diplomacy | [Play](https://southernadd-cmyk.github.io/civ2/?switch=1) · [Source](https://github.com/southernadd-cmyk/civ2) |
 
-These are the five original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
+The first five are the original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
 
 ## Hub features
 

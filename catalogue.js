@@ -46,15 +46,20 @@ export function extendRegistry(raw){
  return list;
 }
 /**
+ * Public games that discovery cannot find or that need launch parameters. Each is listed
+ * only while its own deployed manifest opts in (hubs.switch), like a discovered game.
+ */
+export const publishedGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',manifest:'/civ2/hub.config.json',launchQuery:{switch:'1'},discovered:true}];
+/**
  * Games being tested in the hub before players see them. Listed only when the hub is
  * opened with ?preview=<id>, for that visit; never in the normal catalogue. A game's own
  * manifest is used once it has one, whatever its hubs.switch flag says. To publish a game,
- * set that flag in its manifest and move its entry to the registry.
+ * set that flag in its manifest and move its entry to publishedGames.
  */
-export const hiddenGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',launchQuery:{switch:'1'}}];
-export function previewGames(search){
+export const hiddenGames=[];
+export function previewGames(search,hidden=hiddenGames){
  const ids=new URLSearchParams(search).getAll('preview');
- return hiddenGames.filter(g=>ids.includes(g.id)).map(g=>({...g,manifest:g.path+'hub.config.json',hidden:true}));
+ return hidden.filter(g=>ids.includes(g.id)).map(g=>({...g,manifest:g.path+'hub.config.json',hidden:true}));
 }
 // Six gallery stops at most: up to six games fit on one page; larger catalogues show five games and More games.
 export function cataloguePage(list,page){
