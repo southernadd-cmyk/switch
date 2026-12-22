@@ -1,13 +1,13 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {registry,extendRegistry,hiddenGames,previewGames,loadCatalogue} from '../catalogue.js';
+import {registry,extendRegistry,publishedGames,previewGames,loadCatalogue} from '../catalogue.js';
 import {games,gameInformation,gameDescriptionSpeech,profileLaunchUrl,profileSavePrefix,deleteProfileDatabases} from '../core.js';
 const origin='https://southernadd-cmyk.github.io',id='a'.repeat(32);
 const manifest={schemaVersion:1,id:'civ2',title:'Civilization II',description:'Build an empire.',version:'1.0',launchPath:'./',image:'hd/title.webp',standalone:true,profileSaves:1,hubs:{switch:false,benny:false}};
-const load=reply=>loadCatalogue(origin,async()=>reply,previewGames('?preview=civ2'));
+const [civ2]=publishedGames,hidden=[{id:'civ2',title:'Civilization II',path:'/civ2/',launchQuery:{switch:'1'}}];
+const load=reply=>loadCatalogue(origin,async()=>reply,previewGames('?preview=civ2',hidden));
 test('hidden games are never in the normal catalogue',()=>{
- for(const g of hiddenGames)for(const list of [games,registry,extendRegistry([])])assert.equal(list.some(x=>x.id===g.id||x.path===g.path),false);
- for(const search of ['','?','?preview=','?preview=other','?preview=CIV2','?civ2'])assert.deepEqual(previewGames(search),[]);
- assert.deepEqual(previewGames('?preview=civ2').map(g=>g.id),['civ2']);
+ for(const search of ['','?','?preview=','?preview=other','?preview=CIV2','?civ2'])assert.deepEqual(previewGames(search,hidden),[]);
+ assert.deepEqual(previewGames('?preview=civ2',hidden).map(g=>g.id),['civ2']);
 });
 test('a hidden game uses its own manifest although it opts out of the catalogue',async()=>{
  const [g]=await load({ok:true,status:200,json:async()=>manifest});
@@ -35,4 +35,12 @@ test('clearing a player deletes only that player\'s databases',async()=>{
  assert.equal(await deleteProfileDatabases(fake([mine+'civ2:files'],{fail:'blocked'}),id,[],20),false);
  assert.equal(await deleteProfileDatabases(undefined,id),true);
  await assert.rejects(deleteProfileDatabases(db,''));
+});
+test('Civilization II is listed only while its own manifest opts in',async()=>{
+ const listed=(status,raw)=>loadCatalogue(origin,async()=>({ok:status===200,status,json:async()=>raw}),publishedGames);
+ const [g]=await listed(200,{...manifest,hubs:{switch:true,benny:false}});
+ assert.equal(g.title,'Civilization II');assert.equal(g.profileSaves,1);
+ assert.equal(profileLaunchUrl(g,origin,id),origin+'/civ2/?switch=1&hubProfile='+id);
+ assert.deepEqual(await listed(200,manifest),[]);assert.deepEqual(await listed(404),[]);
+ for(const list of [games,registry,extendRegistry([])])assert.equal(list.some(x=>x.id===civ2.id||x.path===civ2.path),false);
 });
