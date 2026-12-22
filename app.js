@@ -709,7 +709,9 @@ async function commitProfileClear(i){
  ({profiles,history,achievements,gameAwards,gameProgress}=next);saveIds=updatedIds;saveIdsStored=true;
  if(activeReset){prefs=preferences(profiles.slots[i]);persist()}
  // Games with large saves keep them in a database under the same player name.
+ // No choice is offered while they go, so a press cannot leave a half-finished clear.
  clearing=true;stop();
+ supportView('Clearing Player '+(i+1)+'…','This takes a moment.');announceStatus('Clearing Player '+(i+1));
  let gone=true;
  try{gone=!oldId||await deleteProfileDatabases(globalThis.indexedDB,oldId,[...games,...hiddenGames,...catalogue].map(g=>g.id))}finally{clearing=false}
  const name='Player '+(i+1);
