@@ -207,6 +207,20 @@ export function profileSaveKeys(storage,id){
  return keys;
 }
 
+/** Delete the databases kept under one cleared player's prefix. True when none is left. */
+export async function deleteProfileDatabases(idb,id,gameIds=[],wait=3000){
+ if(!idb)return true;
+ const prefix=profileSavePrefix(id);
+ // Browsers that cannot list databases still delete the documented name of each known game.
+ const names=new Set(gameIds.map(game=>prefix+game+':files'));
+ try{for(const {name} of await idb.databases())if(name?.startsWith(prefix))names.add(name)}catch{}
+ const results=await Promise.all([...names].map(name=>new Promise(done=>{
+  const timer=setTimeout(()=>done(false),wait),end=ok=>{clearTimeout(timer);done(ok)};
+  try{const request=idb.deleteDatabase(name);request.onsuccess=()=>end(true);request.onerror=()=>end(false)}catch{end(false)}
+ })));
+ return results.every(Boolean);
+}
+
 
 // Hub-local speech lifecycle. Inject platform and clock for deterministic tests.
 // Cancellation deliberately does not call the obsolete request's continuation.

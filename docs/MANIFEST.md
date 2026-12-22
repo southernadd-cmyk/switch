@@ -16,4 +16,4 @@ Optional `keyboardNavigation: 1` advertises a tested native keyboard receiver. O
 
 ## Testing a game before players see it
 
-A game in `hiddenGames` (catalogue.js) is listed only when the hub is opened with `?preview=<id>`, for that visit; for example `https://southernadd-cmyk.github.io/switch/?preview=civ2`. It needs no manifest, may pass fixed launch parameters (`launchQuery`), and is described as sharing its saves. The link is not a secret: anyone who has it can open the game. To publish the game, remove it from `hiddenGames` and register it with a manifest.
+A game in `hiddenGames` (catalogue.js) is listed only when the hub is opened with `?preview=<id>`, for that visit; for example `https://southernadd-cmyk.github.io/switch/?preview=civ2`. It may pass fixed launch parameters (`launchQuery`). Its deployed manifest is used whatever `hubs.switch` says, so keep that flag false until the game is published; without a manifest it is listed as sharing its saves. The link is not a secret: anyone who has it can open the game. To publish the game, set `hubs.switch` to true in its manifest and move its entry from `hiddenGames` to the registry.
