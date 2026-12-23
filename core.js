@@ -154,7 +154,7 @@ const descriptions={
  broom:[
   'You’re a wizard’s apprentice, and two enchanted brooms are flooding the workshop. Both obey the same spell, but they stand in different places, so one word can do two different things.',
   'Work out the missing words so that every tub is exactly full. Later the spells go round and round, and one broom hears left as right. Can you find the one spell that works?',
-  'Solve one room at a time, 28 in all. Nothing is timed. If a spell goes wrong, change a word and try again.'
+  'Solve one room at a time. Solving any two opens the next chapter. Nothing is timed. If a spell goes wrong, change a word and try again.'
  ],
  scree:[
   'You’re Rivet, a goblin who owes the King 40 shards. Win street races through Goblin Town to pay him back, but a manticore is listening, and it eats the loudest.',
