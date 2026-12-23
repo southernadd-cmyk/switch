@@ -145,6 +145,8 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 #profile-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gap)}
 :is(#calibration-controls,#switch-keys-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls){flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
 :is(#calibration-controls,#switch-keys-controls,#profile-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#info-controls) .game{text-align:center;align-items:center;overflow-wrap:anywhere}
+/* The empty place on the previous screen, so the pointer is never already on Cancel. */
+#switch-keys-controls .capture-cancel{grid-column:3;grid-row:2}
 /* Selected profile: shape change as well as text, not colour alone. */
 #profile-controls [aria-pressed="true"]{border-style:double;border-width:5px}
 #support-text{font-size:1em;line-height:1.3;overflow-wrap:anywhere}
@@ -241,6 +243,7 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  #profile-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,1fr))}
  :is(#calibration-controls,#switch-keys-controls,#recent-controls,#tutorial-controls,#achievement-controls,#support-controls){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,1fr)}
  #advanced-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(65px,1fr)}
+ #switch-keys-controls .capture-cancel{grid-column:2;grid-row:3}
  .info-body{grid-template-columns:1fr;gap:8px}
  #info-image{max-height:14dvh}
  #info-content{font-size:.85em;gap:4px}
