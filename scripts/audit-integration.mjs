@@ -4,10 +4,14 @@ import { createServer } from 'node:http';
 import { readFile,mkdir,writeFile } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import assert from 'node:assert/strict';
-import { games } from '../core.js';
+import { games as allGames } from '../core.js';
 import { validate } from '../catalogue.js';
 import { narrationTokens } from '../experiments/pico/frontend.mjs';
 
+// HUB_AUDIT_GAMES=taxi,pipes checks only those games, so that they can run side by side.
+const wanted=process.env.HUB_AUDIT_GAMES?.split(',');
+const games=wanted?allGames.filter(g=>wanted.includes(g.id)):allGames;
+assert.ok(games.length>0&&games.length===(wanted??allGames).length,'Unknown game in HUB_AUDIT_GAMES');
 const origin='https://southernadd-cmyk.github.io', root=resolve('site');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
 const server=createServer(async(req,res)=>{
