@@ -1,7 +1,7 @@
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,mkdir,writeFile} from 'node:fs/promises';
-import {resolve,extname} from 'node:path';
+import {resolve,extname,sep} from 'node:path';
 import {createRequire} from 'node:module';
 import assert from 'node:assert/strict';
 const require=createRequire(import.meta.url);
@@ -13,7 +13,7 @@ const server=createServer(async(req,res)=>{
   const path=new URL(req.url,'http://localhost').pathname;
   if(!path.startsWith('/switch/'))throw Error('Outside hub');
   const file=resolve(root,path.slice(8)||'index.html');
-  if(!file.startsWith(root+'/'))throw Error('Outside root');
+  if(!file.startsWith(root+sep))throw Error('Outside root');
   res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream'});
   res.end(await readFile(file));
  }catch{if(!res.headersSent)res.writeHead(404);res.end()}
@@ -58,13 +58,51 @@ async function inspect(page,screen,config){
    if(b.dataset.game&&!b.getAttribute('aria-description'))issues.push('missing-game-description:'+b.dataset.game);
    return {name,description:b.getAttribute('aria-description')||b.getAttribute('aria-describedby')};
   });
-  for(const region of [...document.querySelectorAll('main,body>section')].filter(visible)){
+  for(const region of [...document.querySelectorAll('main>section')].filter(visible)){
    const id=region.getAttribute('aria-labelledby');
    if(!(id?document.getElementById(id)?.textContent.trim():region.getAttribute('aria-label')))issues.push('unnamed-region:'+region.id);
   }
   return {issues,names};
  });
- const issues=[...semantics.issues,...axe.violations.map(v=>'axe:'+v.id),...layout.measurements.filter(v=>v.small).map(v=>'target:'+v.name),...layout.measurements.filter(v=>v.clipped&&config.desktop).map(v=>'viewport:'+v.name),...layout.labels.filter(v=>v.clipped).map(v=>'label:'+v.text),...layout.focus.filter(v=>!v.focused||v.obscured&&config.desktop).map(v=>'focus:'+v.name)];
+ const content=await page.evaluate(()=>{
+  // Every rendered line of text, not only button labels: it must sit inside each
+  // clipping ancestor, be reachable by scrolling, and not be drawn over other text.
+  const out=[],lines=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const scrolls=v=>/auto|scroll/.test(v);
+  const pageScrolls=getComputedStyle(document.body).overflowY!=='hidden';
+  for(let node;node=walker.nextNode();){
+   const e=node.parentElement;
+   if(!node.data.trim()||e.closest('.sr-announcement,script,style')||!e.getClientRects().length||getComputedStyle(e).visibility==='hidden')continue;
+   const range=document.createRange();range.selectNodeContents(node);
+   const size=parseFloat(getComputedStyle(e).fontSize),text=node.data.trim().slice(0,60);
+   let scroller=false,lost=false;
+   for(const r of range.getClientRects()){
+    if(r.width<1)continue;
+    // Compare the letters, not the empty leading around them.
+    const middle=(r.top+r.bottom)/2,box={left:r.left,right:r.right,top:middle-size*.4,bottom:middle+size*.4};
+    let inScroller=false;
+    for(let a=e;a&&a!==document.body;a=a.parentElement){
+     const s=getComputedStyle(a),b=a.getBoundingClientRect();
+     if(scrolls(s.overflowY)){inScroller=true;break}
+     if((s.overflowY!=='visible'&&(box.top<b.top-1||box.bottom>b.bottom+1))||(s.overflowX!=='visible'&&(box.left<b.left-1||box.right>b.right+1)))lost=true;
+    }
+    if(!inScroller&&!pageScrolls&&(box.top<-1||box.bottom>innerHeight+1))lost=true;
+    if(!inScroller)lines.push({...box,e,text});
+   }
+   if(lost)out.push('lost-text:'+text);
+  }
+  const overlaps=new Set();
+  for(let i=0;i<lines.length;i++)for(let j=i+1;j<lines.length;j++){
+   const a=lines[i],b=lines[j];if(a.e===b.e||a.e.contains(b.e)||b.e.contains(a.e))continue;
+   if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)overlaps.add('overlap:'+a.text+' / '+b.text);
+  }
+  const mains=[...document.querySelectorAll('main,[role=main]')].filter(e=>e.getClientRects().length).length;
+  if(mains!==1)out.push('main-landmarks:'+mains);
+  const panel=[...document.querySelectorAll('main>section')].filter(e=>e.getClientRects().length).at(-1);
+  if(!panel?.querySelector('h2'))out.push('no-heading:'+panel?.id);
+  return [...out,...overlaps];
+ });
+ const issues=[...content,...semantics.issues,...axe.violations.map(v=>'axe:'+v.id),...layout.measurements.filter(v=>v.small).map(v=>'target:'+v.name),...layout.measurements.filter(v=>v.clipped&&config.desktop).map(v=>'viewport:'+v.name),...layout.labels.filter(v=>v.clipped).map(v=>'label:'+v.text),...layout.focus.filter(v=>!v.focused||v.obscured&&config.desktop).map(v=>'focus:'+v.name)];
  if(layout.scrollWidth>layout.width+1)issues.push('horizontal-scroll');
  if(config.desktop&&layout.scrollHeight>layout.height+1)issues.push('vertical-scroll');
  results.push({config,screen,issues,axe,layout,semantics});
@@ -83,16 +121,31 @@ const configurations=[
  {name:'reflow-320',width:320,height:720,desktop:false,largeText:true},
  {name:'zoom-200-equivalent',width:640,height:360,desktop:false},
  {name:'forced-colours',width:1280,height:720,desktop:true,forcedColors:'active'},
+ {name:'zoom-400-equivalent',width:320,height:256,desktop:false},
+ {name:'zoom-400-large',width:320,height:256,desktop:false,largeText:true,highContrast:true},
+ {name:'text-spacing',width:1280,height:720,desktop:false,textSpacing:true},
+ {name:'text-spacing-compact',width:1024,height:768,desktop:false,textSpacing:true},
+ {name:'text-spacing-tablet',width:768,height:1024,desktop:false,textSpacing:true},
+ {name:'text-spacing-zoom',width:640,height:360,desktop:false,textSpacing:true},
+ {name:'text-spacing-large',width:1280,height:720,desktop:false,textSpacing:true,largeText:true},
+ {name:'text-spacing-mobile',width:390,height:844,desktop:false,textSpacing:true},
  {name:'reduced-motion',width:1280,height:720,desktop:true,reducedMotion:'reduce'}
 ];
 try{
- for(const config of configurations){
+ // Each configuration has its own page and storage. A few run side by side.
+ const queue=[...configurations];
+ const worker=async()=>{for(let config;config=queue.shift();){
   const page=await browser.newPage({viewport:{width:config.width,height:config.height},forcedColors:config.forcedColors||'none',reducedMotion:config.reducedMotion||'no-preference'});
+  page.setDefaultTimeout(8000);
   try{
+   // The same long voice name on every machine, whether or not it has speech installed.
+   await page.addInitScript(()=>{const voice={name:'Microsoft George - English (United Kingdom)',lang:'en-GB',default:true,localService:true,voiceURI:'george'};try{Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[voice]})}catch{}});
    await page.addInitScript(p=>localStorage.setItem('switch-hub-v1',JSON.stringify(p)),{ttsEnabled:false,autoScan:false,largeText:!!config.largeText,highContrast:!!config.highContrast});
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length>=5);
-   const click=async(s,label)=>page.locator(s+' button').filter({hasText:label}).first().click();
+   // WCAG 1.4.12: every override at once, applied the way a user style sheet would.
+   if(config.textSpacing)await page.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
+   const click=async(s,label)=>page.locator(s+' button').filter({has:page.locator('strong').filter({hasText:label})}).first().click();
    if(config.forcedColors)assert.equal(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),true);
    if(config.reducedMotion)assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
    await inspect(page,'menu',config);
@@ -123,12 +176,13 @@ try{
    await click('#menu','Accessibility settings');
    await click('#settings','Teachers and carers');await inspect(page,'support',config);await click('#support-controls','Back to settings');
    await click('#settings','Back to games');
-   await click('#menu','About');await inspect(page,'about',config);await click('#support-controls','Back to games');
+   await click('#menu','About');await inspect(page,'about',config);await click('#support-controls','Accessibility statement');await inspect(page,'statement',config);await click('#support-controls','Back to About');await click('#support-controls','Back to games');
    await page.locator('#menu .comic-game').first().click();await inspect(page,'game-info',config);await click('#info-controls','Back to games');
    await click('#menu','Achievements');await inspect(page,'achievements',config);
   }catch(e){results.push({config,screen:'navigation',issues:[String(e)]});console.error(config.name,e)}
   finally{await page.close()}
- }
+ }};
+ await Promise.all(Array.from({length:6},worker));
 }finally{
  await browser.close();server.close();
  await writeFile(output+'/accessibility-report.json',JSON.stringify({scope:'Hub launcher only; automated WCAG rules and geometry heuristics, not certification. Mobile vertical scrolling is currently permitted. Reduced viewport approximates zoom reflow, not actual browser zoom. Forced colours and reduced motion are browser emulations.',results},null,2));

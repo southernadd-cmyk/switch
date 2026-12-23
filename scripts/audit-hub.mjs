@@ -27,7 +27,7 @@ try{
   await fresh.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
   assert.equal(await fresh.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).autoScan),true);
   assert.equal(await fresh.locator('#switch-mode').innerText(),'One switch mode');
-  assert.equal(await fresh.locator('#hint').innerText(),'Auto Scan · Press to select');
+  assert.equal(await fresh.locator('#hint').innerText(),'Auto Scan · Enter: select · Space: pause');
   await fresh.waitForFunction(()=>document.querySelector('#menu .comic-navigation button.scanned')!==null,null,{timeout:10000});
   await fresh.keyboard.press('Space');
   assert.match(await fresh.locator('#status').innerText(),/Scanning paused/);
