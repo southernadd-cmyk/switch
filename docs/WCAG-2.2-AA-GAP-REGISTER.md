@@ -1,4 +1,4 @@
-# WCAG 2.2 AA gap register — evidence register (updated 19 December 2026)
+# WCAG 2.2 AA gap register — evidence register (updated 23 December 2026)
 
 **Status: internal assessment in progress; not a conformance claim, certification or independent audit.**
 Target: [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Evaluation approach: [W3C WCAG-EM](https://www.w3.org/WAI/test-evaluate/conformance/wcag-em/). This register uses criterion identifiers and project-specific test actions; the W3C recommendation is authoritative for requirements and exceptions.
@@ -25,6 +25,21 @@ Target: [WCAG 2.2 Level AA](https://www.w3.org/TR/WCAG22/). Evaluation approach:
 Hub native keyboard mode ([#120](https://github.com/southernadd-cmyk/switch/pull/120)) and opt-in game launch capability ([#121](https://github.com/southernadd-cmyk/switch/pull/121)) are merged. The latter's [CI run](https://github.com/southernadd-cmyk/switch/actions/runs/50290729423) passed. The five original games now have green automated end-to-end native keyboard journeys through the real Hub: [Switch Cab #123](https://github.com/southernadd-cmyk/switch/pull/123), [Pipes #124](https://github.com/southernadd-cmyk/switch/pull/124), [Office #125](https://github.com/southernadd-cmyk/switch/pull/125), [Merlin #126](https://github.com/southernadd-cmyk/switch/pull/126), and [Dead Signal #127](https://github.com/southernadd-cmyk/switch/pull/127). Evidence includes real focus/activation and representative gameplay, exit and restoration; scoped save continuity and switch relaunch where supported. This substantially mitigates the native keyboard risk, but does not cover all game states, standalone journeys, actual screen-reader use or physical switches. WCAG-01 automated receiver work is complete for the original scope; manual AT assessment remains open. See the [cross-standard audit](CROSS-STANDARD-ACCESSIBILITY-AUDIT.md) for related game-specific guidelines and feature eligibility review; these are not substitutes for WCAG evidence.
 
 WCAG-02a introduces a [gameplay visual baseline](WCAG-02A-GAMEPLAY-VISUAL-AUDIT.md): real gameplay checkpoints from the five existing keyboard journeys with compact/reflow, text stress and forced-colour probes. [PR #128](https://github.com/southernadd-cmyk/switch/pull/128) is merged and its [green browser CI](https://github.com/southernadd-cmyk/switch/actions/runs/50525881813) retained all 150 samples. The [findings and remediation queue](WCAG-02A-FINDINGS.md) records 52 flagged samples and the prioritised visual defects/reachability checks, with Dead Signal first, followed by The Office and Switch Cab. Actual zoom and criterion-level verdicts remain open; no status counts are promoted based on these proxies.
+
+### Hub screens: 23 December 2026
+
+`scripts/audit-accessibility.mjs` now checks 16 hub screens in 20 display configurations. New configurations cover 320 × 256 CSS px (the size of a 1280 × 1024 window at 400% zoom) and the full set of WCAG text-spacing overrides. Every line of text is checked for clipping and overlap, and every screen for one main landmark and a heading. All 320 combinations pass, along with the axe WCAG A and AA rules.
+
+| Criterion | Change in the hub |
+| --- | --- |
+| 1.1.1, 1.3.1 | Every screen is inside one main landmark. Accessibility settings has a heading. Visible notes are no longer hidden from screen readers, and an unavailable game says so on its card. |
+| 1.4.3, 1.4.11 | Measured on the home screen in default and high contrast modes: text is at least 8.5:1 and button borders at least 5:1. |
+| 1.4.4, 1.4.10, 1.4.12 | Rows grow and the page scrolls when text needs more room, so enlarged or widely spaced text and long voice names are not cut off. The status line has room for full game descriptions on narrow screens. |
+| 2.1.2 | The Shift plus Escape way out of a game is shown on screen as well as announced. |
+| 2.2.2 | The header names the switches that select and pause while automatic scanning is on. |
+| 2.4.2 | The page title names the current screen or game. |
+| 2.4.7, 2.4.11 | The page scrolls to keep the scan highlight in view. |
+| 3.2.6 | About has an accessibility statement with a contact route. |
 
 ## Criterion-level register
 

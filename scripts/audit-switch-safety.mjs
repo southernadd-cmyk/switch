@@ -96,7 +96,7 @@ try{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'About'}).click();
   assert.deepEqual(await page.locator('#support-controls button').allTextContents(),
-   ['Read information','Back to games','Email feedback']);
+   ['Read information','Back to games','Email feedback','Accessibility statement']);
   await page.locator('#support-controls button').filter({hasText:'Read information'}).click();
   await page.keyboard.press('Space');await page.waitForTimeout(80);await page.keyboard.press('Space');
   assert.equal(await scanned(page),'Back to games');
@@ -348,7 +348,7 @@ try{
     const buttons=region.getByRole('button');
     assert.ok(await buttons.count(),id+' exposes buttons');
     for(const b of await buttons.all())assert.match(await b.ariaSnapshot(),/button ".+?"/,id+' unnamed button');
-    assert.equal(await page.locator('main:not([hidden]),body > section:not([hidden])').count(),1);
+    assert.equal(await page.locator('main > section:not([hidden])').count(),1);
    };
    const activate=async(id,name,key='Enter')=>{
     const target=page.locator('#'+id).getByRole('button',{name,exact:true});
