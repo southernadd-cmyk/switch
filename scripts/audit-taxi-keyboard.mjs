@@ -1,3 +1,4 @@
+import { showGamePage } from './catalogue-page.mjs';
 import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
@@ -60,6 +61,7 @@ try{
   await hubGo(hubButton('#advanced-controls','Back to settings'));
   await hubGo(hubButton('#settings','Back to games'),'Space');
   const card=page.locator('#menu [data-game="taxi"]').filter({visible:true});
+  await showGamePage(page,'taxi',more=>hubGo(more));
   await hubGo(card);
   await hubGo(hubButton('#info-controls','Play Switch Cab'));
   const frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());

@@ -22,6 +22,9 @@ export function validate(raw,entry,origin){
   if(raw.keyboardNavigation!==undefined&&raw.keyboardNavigation!==1)throw Error('Invalid keyboard navigation version');
   return {...entry,profileSaves:raw.profileSaves,keyboardNavigation:raw.keyboardNavigation,achievements,title:entry.displayTitle??raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
 }
+// Alphabetical, so a game keeps its place however it joined. A leading article is ignored: The Office is under O.
+const sortTitle=game=>game.title.replace(/^(?:the|an?)\s+/i,'');
+const byTitle=(a,b)=>sortTitle(a).localeCompare(sortTitle(b),'en',{sensitivity:'base',numeric:true});
 export async function loadCatalogue(origin,fetcher=fetch,entries=registry){
  return (await Promise.all(entries.map(async entry=>{
   try{
@@ -31,7 +34,7 @@ export async function loadCatalogue(origin,fetcher=fetch,entries=registry){
    const raw=await response.json();
    return validate(entry.hidden?{...raw,hubs:{...raw?.hubs,switch:true}}:raw,entry,origin);
   }catch{return entry.discovered?null:{...entry,unavailable:true};}
- }))).filter(Boolean);
+ }))).filter(Boolean).sort(byTitle);
 }
 
 /** Build-generated catalogue index; only relative, owner-controlled Pages roots are accepted. */

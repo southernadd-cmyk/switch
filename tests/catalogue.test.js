@@ -24,3 +24,11 @@ test('public launcher names override only explicitly named built-in games',()=>{
 test('profile saves are explicit versioned opt-in',()=>{assert.equal(validate({...raw,profileSaves:1},entry,origin).profileSaves,1);assert.equal(validate(raw,entry,origin).profileSaves,undefined);assert.throws(()=>validate({...raw,profileSaves:2},entry,origin))});
 
 test('native keyboard navigation is independent explicit opt-in',()=>{assert.equal(validate({...raw,keyboardNavigation:1},entry,origin).keyboardNavigation,1);assert.equal(validate(raw,entry,origin).keyboardNavigation,undefined);for(const value of [true,0,2,'1',null])assert.throws(()=>validate({...raw,keyboardNavigation:value},entry,origin))});
+test('games are listed alphabetically whatever order they were added in',async()=>{
+ const titles={'/scp/':'SCP: Unremembered','/doom/':'Hell Descent','/ink/':'Ink & Ember','/civ2/':'civilization II'};
+ const entries=extendRegistry(Object.keys(titles).map((path,i)=>({id:'added-'+i,path})));
+ const load=list=>loadCatalogue(origin,async url=>{const path=url.pathname.replace('hub.config.json','');return titles[path]?{ok:true,status:200,json:async()=>({...raw,id:list.find(e=>e.path===path).id,title:titles[path],launchPath:'./',image:undefined})}:{status:404}},list);
+ const names=(await load(entries)).map(g=>g.title);
+ assert.deepEqual(names,['civilization II','Dead Signal','Hell Descent','Ink & Ember','MERLIN - The Battle of Camlann','The Office','Oh No, Pipes!','SCP: Unremembered','Switch Cab']);
+ assert.deepEqual((await load([...entries].reverse())).map(g=>g.title),names);
+});
