@@ -154,7 +154,7 @@ const descriptions={
  broom:[
   'You’re a wizard’s apprentice, and two enchanted brooms are flooding the workshop. Both obey the same spell, but they stand in different places, so one word can do two different things.',
   'Work out the missing words so that every tub is exactly full. Later the spells go round and round, and one broom hears left as right. Can you find the one spell that works?',
-  'Solve one room at a time, 28 in all. Nothing is timed. If a spell goes wrong, change a word and try again.'
+  'Solve one room at a time. Solving any two opens the next chapter. Nothing is timed. If a spell goes wrong, change a word and try again.'
  ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
