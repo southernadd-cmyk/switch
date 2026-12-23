@@ -67,6 +67,11 @@ const descriptions={
   'Check each toad against the king’s rules, and slip your friends past him. There are not enough seats for everyone. Who do you save, and who do you leave behind?',
   'Play one night at a time, seven in all. Nothing is timed. Who is in the boat decides the ending, so play again to find a happy ending for everyone.'
  ],
+ headswap:[
+  'You’re a robot with a television for a head, fighting through a city of other robots. Punch one until it glitches, then rip its head off and wear it.',
+  'Every head brings its own attack, from hot dogs to tidal waves. Rip a new one while yours still has power and the two fuse into a remix. Hit too hard and the head pops, so how much is enough?',
+  'You make one move, then the robots make theirs. The game waits while you choose, and you can carry on later from the start of your last fight.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
@@ -74,11 +79,11 @@ const descriptions={
  ]
 };
 /** One or two genres per game, from one short shared list so that the same word always means the same thing. */
-export const genreNames=Object.freeze(['Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
+export const genreNames=Object.freeze(['Action','Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
 const genres={
  office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
