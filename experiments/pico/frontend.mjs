@@ -16,11 +16,31 @@ export function numberWords(n){
  if(n<1000)return small[Math.floor(n/100)]+' hundred'+(n%100?' and '+numberWords(n%100):'');
  return small[Math.floor(n/1000)]+' thousand'+(n%1000?(n%1000<100?' and ':' ')+numberWords(n%1000):'');
 }
+const pair=n=>n===0?'hundred':n<10?'oh '+small[n]:numberWords(n);
+const yearWords=y=>y>=2000&&y<2010?numberWords(y):numberWords(Math.floor(y/100))+' '+pair(y%100);
+// The games write amounts of a thousand or more with a comma or beside one of these words.
+const amountBefore=/(?:^|[^a-z])(?:have|has|had|scores?|scored|total|costs?|cash|money|gold|balance|rating|worth|pays?|paid|earn(?:s|ed)?|gain(?:s|ed)?|lose|lost|need(?:s|ed)?|treasury|population|attendance|crowd|strength|health|only|another|extra|row|column|number)(?: (?:is|was|of|now))?:?\s+$/i;
+const amountAfter=/^\s+(?:points?|gold|coins?|credits?|pounds|metres?|meters?|miles?|people|citizens|troops|soldiers|men|fans|tickets?|turns?|seconds?|minutes?|hours?|days?|years?|health|damage|food|shields?|trade|science|salvage|fuel|strong|more|left|of|out)\b/i;
+/** "October 1952" as nineteen fifty two, "the 1970s", "1800 BC" and the 1990–91 season. */
+function sayYears(text){
+ // Eras are said as letters. "ay" is the letter's name; "a" alone is the word.
+ return text.replace(/(\d )(BC|AD)\b/g,(_,year,era)=>year+(era==='BC'?'B C':'ay D')).replace(/\b(1[1-9]|20)(\d)0s\b/g,(_,century,decade)=>{
+  const c=Number(century),d=Number(decade);
+  return d===0?(c===20?'two thousands':numberWords(c)+' hundreds'):numberWords(c)+' '+(d===1?'tens':tens[d].replace(/y$/,'ies'));
+ }).replace(/\b\d{4}\b(?:–\d\d\b)?/g,(match,at,all)=>{
+  const y=Number(match.slice(0,4)),before=all.slice(0,at),after=all.slice(at+match.length);
+  // Part of a longer number, date, code or range: leave it to the checks below.
+  if(/[\d.,#£$€+\/:–—-]$/.test(before)&&!/[^\d][.,:–—]$/.test(before)||/\d\s*[:/–—-]\s*$/.test(before)||/^(?:[%/-]|[.,:]\d|\s*[–—:]\s*\d)/.test(after))return match;
+  if(match.length>4)return y>=1100&&y<2100&&Number(match.slice(5))===(y+1)%100?yearWords(y)+' '+((y+1)%100?pair((y+1)%100):yearWords(y+1)):match;
+  const era=/^\s+(?:B C|ay D)\b/.test(after);
+  if(y<(era?1010:1100)||y>2099||!era&&(amountBefore.test(before)||amountAfter.test(after)))return match;
+  return yearWords(y);
+ });
+}
 export function tokenize(text,lex,vocab,labels={}){
- const source=String(text).normalize('NFC')
- // A clock time after "at", and a decade. Other times and number-letter mixes stay ambiguous.
+ const source=sayYears(String(text).normalize('NFC'))
+ // A clock time after "at". Other times and number-letter mixes stay ambiguous.
  .replace(/\bat ([01]\d|2[0-3]):([0-5]\d)\b(?!:)/gi,(_,h,m)=>'at '+numberWords(Number(h))+' '+(m==='00'?'hundred hours':m[0]==='0'?'oh '+small[Number(m)]:numberWords(Number(m))))
- .replace(/\b(1[6-9]|20)([2-9])0s\b/g,(_,century,decade)=>numberWords(Number(century))+' '+tens[Number(decade)].replace(/y$/,'ies'))
  .replace(/\bmake the 22:14\b/gi,'make the twenty two fourteen').replace(/(Final rating:\s*)(★+[¼½¾]?|[¼½¾]|DUD)(?![★¼½¾])/gi,(_,label,symbols)=>{
   const fraction={'¼':.25,'½':.5,'¾':.75}[symbols.slice(-1)]||0;
   const value=(symbols.match(/★/g)||[]).length+fraction;

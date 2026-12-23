@@ -85,3 +85,14 @@ test('a long quotation is split without losing words, and an unfinished one is r
  assert.deepEqual(narrationTokens('“'+letter+'”',dictionary,v),narrationTokens(letter,dictionary,v));
  assert.throws(()=>narrationTokens('“'+letter,dictionary,v));
 });
+test('years are read as years and amounts as amounts',()=>{
+ // Each word sounds like itself, so the spoken words can be compared.
+ const say=text=>{const heard=[];tokenize(text,new Proxy({},{getOwnPropertyDescriptor:(_,w)=>({value:w,configurable:true}),get:(_,w)=>{heard.push(w);return 'a'}}),{a:1,' ':2,',':3,'.':4,'?':5});return heard.join(' ')};
+ for(const [text,spoken] of [
+  ['Recovery log, October 1952.','recovery log october nineteen fifty two'],['1952: Recovery','nineteen fifty two recovery'],['the 1961 log','the nineteen sixty one log'],
+  ["2003 to 2025: Vey's notes","two thousand and three to twenty twenty five vey's notes"],['stopped in 1891.','stopped in eighteen ninety one'],['in 1901','in nineteen oh one'],['in 1900','in nineteen hundred'],['in 2000','in two thousand'],
+  ['the 1970s','the nineteen seventies'],['the 1500s','the fifteen hundreds'],['1800 BC','eighteen hundred b c'],['1066 AD','ten sixty six ay d'],['4000 BC','four thousand b c'],['the 1990–91 season','the nineteen ninety ninety one season'],['1999–00','nineteen ninety nine two thousand'],
+  ['You have 1500 gold','you have one thousand five hundred gold'],['1200 people','one thousand two hundred people'],['Score: 1985','score one thousand nine hundred and eighty five'],['1,952','one thousand nine hundred and fifty two'],['SCP-1952','s c p one nine five two'],['1050 left','one thousand and fifty left']
+ ])assert.equal(say(text),spoken,text);
+ for(const text of ['1952/53','1952-10-14','2 – 1952','1952–1961','12:1952','#1952'])assert.throws(()=>say(text),text);
+});

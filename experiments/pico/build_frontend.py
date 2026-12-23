@@ -42,8 +42,8 @@ words.update(collect())
 accent_aliases={'brontë':'bronte','tomás':'tomas','tía':'tia',"tía's":"tia's"}
 words.update(["cryptoadz","talking's",'twenty','two','fourteen'])
 words.update(accent_aliases.values())
-# Decades in story text: "the 1970s".
-words.update("twenties thirties forties fifties sixties seventies eighties nineties".split())
+# Decades and centuries in story text: "the 1970s", "the 1500s".
+words.update("ay b c d tens hundreds thousands twenties thirties forties fifties sixties seventies eighties nineties".split())
 # Representative dynamic game labels, not a claim of full game coverage.
 heldout=["Recruit a wrestler.","Return to the main menu.","Water enters row 3, column 1.","Turn right in 25 metres.","Your shields are low.","Raise the dead.","You have 100 pounds.","Scan speed is 12 seconds.","Select player two."]
 for p in heldout:
