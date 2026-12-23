@@ -62,6 +62,11 @@ const descriptions={
   'Explore seven levels in first person. Rescue survivors, solve puzzles and choose your shots carefully, because ammunition is limited. Is that loose panel hiding something useful?',
   'Take one turn at a time. The creatures wait while you decide, and your game saves as you play.'
  ],
+ 'swamp-gate':[
+  'You guard the only gate out of King Gremplin’s swamp. He has locked your little sister Tilly in his tower, and there is one boat hidden in the reeds.',
+  'Check each toad against the king’s rules, and slip your friends past him. There are not enough seats for everyone. Who do you save, and who do you leave behind?',
+  'Play one night at a time, seven in all. Nothing is timed. Who is in the boat decides the ending, so play again to find a happy ending for everyone.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',

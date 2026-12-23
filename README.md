@@ -34,6 +34,7 @@ New players start with automatic scanning, a two-second scan interval, speech an
 | MERLIN - The Battle of Camlann | Turn-based wizard battles, spellcasting and movement | [Play](https://southernadd-cmyk.github.io/merlin/) · [Source](https://github.com/southernadd-cmyk/merlin) |
 | Civilization II — Switch Edition | Turn-based strategy: cities, discovery and diplomacy | [Play](https://southernadd-cmyk.github.io/civ2/?switch=1) · [Source](https://github.com/southernadd-cmyk/civ2) |
 | Hell Descent | Turn-based first-person adventure: exploration, puzzles and combat | [Play](https://southernadd-cmyk.github.io/doom/) · [Source](https://github.com/southernadd-cmyk/doom) |
+| The Swamp Gate | Story and deduction: guard the gate and choose who to save | [Play](https://southernadd-cmyk.github.io/swamp-gate/) · [Source](https://github.com/southernadd-cmyk/swamp-gate) |
 
 The first five are the original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
 
