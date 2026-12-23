@@ -10,11 +10,12 @@ function possessive(word,lex){
  return lex[owner]+(/[szʃʒʧʤ]/.test(last)?'ᵻz':/[ptkfθ]/.test(last)?'s':'z');
 }
 export function numberWords(n){
- if(!Number.isInteger(n)||n<0||n>9999)throw Error('Unsupported number; use device speech');
+ if(!Number.isInteger(n)||n<0||n>999999999)throw Error('Unsupported number; use device speech');
  if(n<20)return small[n];
  if(n<100)return tens[Math.floor(n/10)]+(n%10?' '+small[n%10]:'');
  if(n<1000)return small[Math.floor(n/100)]+' hundred'+(n%100?' and '+numberWords(n%100):'');
- return small[Math.floor(n/1000)]+' thousand'+(n%1000?(n%1000<100?' and ':' ')+numberWords(n%1000):'');
+ const [size,name]=n<1e6?[1e3,' thousand']:[1e6,' million'],rest=n%size;
+ return numberWords(Math.floor(n/size))+name+(rest?(rest<100?' and ':' ')+numberWords(rest):'');
 }
 const pair=n=>n===0?'hundred':n<10?'oh '+small[n]:numberWords(n);
 const yearWords=y=>y>=2000&&y<2010?numberWords(y):numberWords(Math.floor(y/100))+' '+pair(y%100);
@@ -37,8 +38,29 @@ function sayYears(text){
   return yearWords(y);
  });
 }
+/** "£1,500" as 1,500 pounds, "£1.2m" as 1.2 million pounds, "£40/wk" as 40 pounds a week. */
+function sayMoney(text){
+ return text.replace(/£(\d[\d,]*(?:\.\d+)?)(?:\s?(m|k|million|thousand)\b)?(?:\s?\/\s?(?:wk|week)\b)?/gi,(match,amount,scale)=>{
+  const size=/^m/i.test(scale??'')?' million':scale?' thousand':'';
+  // "£1.50m" is one point five million.
+  const value=size&&amount.includes('.')?amount.replace(/\.?0+$/,''):amount.replace(/,$/,'');
+  return value+size+(value==='1'&&!size?' pound':' pounds')+(/\/\s?(?:wk|week)$/i.test(match)?' a week':'')+(amount.endsWith(',')?',':'');
+ });
+}
+const scoreTalk=/\b(?:beat|beaten|win|wins|won|lose|loses|lost|draw|draws|drew|behind|ahead|full time|half time|score)\b/i;
+/** Two small numbers joined by an en dash: a score, "two one", or a range, "two to five". */
+function sayScores(text){
+ return text.replace(/\b(\d{1,2})(\s?)–\s?(\d{1,2})\b/g,(match,a,space,b,at,all)=>{
+  const before=all.slice(0,at),after=all.slice(at+match.length);
+  if(/[\d.,£$€+\/:–—-]$/.test(before)||/^(?:[%\/–—-]|[.,:]\d|\s*[–—]\s*\d)/.test(after))return match;
+  const goals=n=>Number(n)?numberWords(Number(n)):'nil';
+  // A range rises. "Stoke 1–2 Wolves" also does, but stands between two names or beside a word like "lose".
+  const score=space||Number(a)>=Number(b)||scoreTalk.test(all)||/\p{Lu}\p{L}*\s+$/u.test(before)&&/^\s+\p{Lu}/u.test(after);
+  return score?goals(a)+' '+goals(b):numberWords(Number(a))+' to '+numberWords(Number(b));
+ });
+}
 export function tokenize(text,lex,vocab,labels={}){
- const source=sayYears(String(text).normalize('NFC'))
+ const source=sayScores(sayYears(sayMoney(String(text).normalize('NFC'))))
  // A clock time after "at". Other times and number-letter mixes stay ambiguous.
  .replace(/\bat ([01]\d|2[0-3]):([0-5]\d)\b(?!:)/gi,(_,h,m)=>'at '+numberWords(Number(h))+' '+(m==='00'?'hundred hours':m[0]==='0'?'oh '+small[Number(m)]:numberWords(Number(m))))
  .replace(/\bmake the 22:14\b/gi,'make the twenty two fourteen').replace(/(Final rating:\s*)(★+[¼½¾]?|[¼½¾]|DUD)(?![★¼½¾])/gi,(_,label,symbols)=>{
@@ -73,7 +95,7 @@ export function tokenize(text,lex,vocab,labels={}){
  if(depth)throw Error('Unsupported text; use device speech');
  prose=prose.replace(/[();]/g,', ').replace(/ +/g,' ').replace(/(?:,\s*){2,}/g,', ').replace(/\s+,/g,',').trim();
  const expanded=prose.replace(/(^|[ ,!?])([-+]?)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(%)?(?=$|[ ,.!?])/g,(match,prefix,sign,integer,decimal,percent)=>{
-  if(integer.replace(/,/g,'').length>4||decimal?.length>4)throw Error('Unsupported numeric format');
+  if(integer.replace(/,/g,'').length>9||decimal?.length>4)throw Error('Unsupported numeric format');
   return prefix+(sign==='-'?'minus ':sign==='+'?'plus ':'')+numberWords(Number(integer.replace(/,/g,'')))+(decimal?' point '+[...decimal].map(d=>small[Number(d)]).join(' '):'')+(percent?' percent':'');
  });
  if(/\d[.,]\d|[-+]\d|\d[/:%-]/.test(expanded))throw Error('Unsupported numeric format');

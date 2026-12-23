@@ -21,7 +21,7 @@ test('bounded numeric formats retain meaningful spoken values',()=>{
  for(const [input,expected] of [['-1','minus one'],['+1','plus one'],['1.50','one point five zero'],['10%','ten percent'],['1,234','one thousand two hundred and thirty four']]){
   assert.deepEqual(tokenize(input,dictionary,vocab),tokenize(expected,dictionary,vocab));
  }
- assert.throws(()=>tokenize('10000',dictionary,vocab));
+ assert.throws(()=>tokenize('1000000000',dictionary,vocab));
 });
 
 test('balanced dialogue and prose delimiters preserve words and pauses',()=>{
@@ -30,7 +30,7 @@ test('balanced dialogue and prose delimiters preserve words and pauses',()=>{
  assert.deepEqual(tokenize('“well known”',dict,v),tokenize('well known',dict,v));
  assert.deepEqual(tokenize('well; known',dict,v),tokenize('well, known',dict,v));
  assert.deepEqual(tokenize('well (known)',dict,v),tokenize('well, known,',dict,v));
- for(const s of ['“well','well (known','well) known','12:30','1–2','1/2'])assert.throws(()=>tokenize(s,dict,v));
+ for(const s of ['“well','well (known','well) known','12:30','1-2','1/2'])assert.throws(()=>tokenize(s,dict,v));
 });
 
 test('known story designations and plural possessives preserve pronunciation',()=>{
@@ -85,9 +85,9 @@ test('a long quotation is split without losing words, and an unfinished one is r
  assert.deepEqual(narrationTokens('“'+letter+'”',dictionary,v),narrationTokens(letter,dictionary,v));
  assert.throws(()=>narrationTokens('“'+letter,dictionary,v));
 });
+// Each word sounds like itself, so the spoken words can be compared.
+const say=text=>{const heard=[];tokenize(text,new Proxy({},{getOwnPropertyDescriptor:(_,w)=>({value:w,configurable:true}),get:(_,w)=>{heard.push(w);return 'a'}}),{a:1,' ':2,',':3,'.':4,'?':5});return heard.join(' ')};
 test('years are read as years and amounts as amounts',()=>{
- // Each word sounds like itself, so the spoken words can be compared.
- const say=text=>{const heard=[];tokenize(text,new Proxy({},{getOwnPropertyDescriptor:(_,w)=>({value:w,configurable:true}),get:(_,w)=>{heard.push(w);return 'a'}}),{a:1,' ':2,',':3,'.':4,'?':5});return heard.join(' ')};
  for(const [text,spoken] of [
   ['Recovery log, October 1952.','recovery log october nineteen fifty two'],['1952: Recovery','nineteen fifty two recovery'],['the 1961 log','the nineteen sixty one log'],
   ["2003 to 2025: Vey's notes","two thousand and three to twenty twenty five vey's notes"],['stopped in 1891.','stopped in eighteen ninety one'],['in 1901','in nineteen oh one'],['in 1900','in nineteen hundred'],['in 2000','in two thousand'],
@@ -95,4 +95,13 @@ test('years are read as years and amounts as amounts',()=>{
   ['You have 1500 gold','you have one thousand five hundred gold'],['1200 people','one thousand two hundred people'],['Score: 1985','score one thousand nine hundred and eighty five'],['1,952','one thousand nine hundred and fifty two'],['SCP-1952','s c p one nine five two'],['1050 left','one thousand and fifty left']
  ])assert.equal(say(text),spoken,text);
  for(const text of ['1952/53','1952-10-14','2 – 1952','1952–1961','12:1952','#1952'])assert.throws(()=>say(text),text);
+});
+test('football scores, ranges, money and big numbers are spoken',()=>{
+ for(const [text,spoken] of [
+  ['Full time. Stoke 2 – 1 Port Vale.','full time stoke two one port vale'],['Half time. Stoke 0 – 0 Wolves','half time stoke nil nil wolves'],['Stoke lose 0–3 away','stoke lose nil three away'],['Stoke 1–2 Wolves','stoke one two wolves'],['Come from behind (2–1)','come from behind two one'],
+  ['Gain 2–5 salvage','gain two to five salvage'],['Ranks 6–10','ranks six to ten'],['the 1990–91 season','the nineteen ninety ninety one season'],
+  ['£1','one pound'],['Balance £12,500.','balance twelve thousand five hundred pounds'],['Balance -£750','balance minus seven hundred and fifty pounds'],['£1.2m','one point two million pounds'],['£1.50m','one point five million pounds'],['£10.00m','ten million pounds'],['£250k','two hundred and fifty thousand pounds'],['Give £40/wk raise','give forty pounds a week raise'],['£1952','one thousand nine hundred and fifty two pounds'],
+  ['10000','ten thousand'],['1,250,040','one million two hundred and fifty thousand and forty'],['100,001','one hundred thousand and one']
+ ])assert.equal(say(text),spoken,text);
+ for(const text of ['1-2','2–1–0','1–2/3','1234567890'])assert.throws(()=>say(text),text);
 });
