@@ -191,9 +191,13 @@ function checkLoaded(){
  if(page?.href==='about:blank')return;
  clearTimeout(loadTimer);
  if(!page||page.status>=400){failLaunch();return}
+ if(page.status){announceLoaded(game);return}
  // Browsers without responseStatus need a separate check.
- if(!page.status)fetch(page.href,{method:'HEAD'}).then(r=>{if(r.status>=400&&active===game)failLaunch()}).catch(()=>{});
+ fetch(page.href,{method:'HEAD'}).then(r=>{if(active!==game)return;if(r.status>=400)failLaunch();else announceLoaded(game)}).catch(()=>announceLoaded(game));
 }
+// The status stays in the accessibility tree during play, so it must not go on
+// saying Loading. Later page loads inside the same game are not announced again.
+function announceLoaded(game){if(active===game&&status.textContent.startsWith('Loading '+game.title))announceStatus('Playing '+game.title)}
 function exit(){
  if(!active)return;
  clearTimeout(loadTimer);

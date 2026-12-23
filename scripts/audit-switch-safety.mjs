@@ -132,6 +132,8 @@ try{
   const page=await open({},{clock:true});
   await launchFromCard(page);
   await page.frameLocator('#game').locator('h1').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Playing '));
+  assert.equal(await page.locator('#status-announcement').textContent(),await statusText(page),'A loaded game is no longer announced as loading');
   await page.clock.runFor(60000);
   assert.ok(await page.locator('#player').isVisible());
   await page.context().close();
