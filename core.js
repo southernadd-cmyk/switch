@@ -156,6 +156,11 @@ const descriptions={
   'Work out the missing words so that every tub is exactly full. Later the spells go round and round, and one broom hears left as right. Can you find the one spell that works?',
   'Solve one room at a time, 28 in all. Nothing is timed. If a spell goes wrong, change a word and try again.'
  ],
+ scree:[
+  'You’re Rivet, a goblin who owes the King 40 shards. Win street races through Goblin Town to pay him back, but a manticore is listening, and it eats the loudest.',
+  'Drive, floor it, creep or throw a chicken. Going fast is loud. You can see what every rival will do next, and each choice shows who the manticore would grab.',
+  'Six races make a season, with choices between them that lead to eight endings. A practice lap teaches you first. Nothing is timed, and you can carry on later.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
@@ -167,7 +172,7 @@ export const genreNames=Object.freeze(['Action','Adventure','Board game','Drivin
 const genres={
  office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
