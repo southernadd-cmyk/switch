@@ -11,6 +11,8 @@ const descriptions=descriptionUtterances();
 assert.ok(descriptions.length>=10,'Incomplete description coverage');
 for(const text of descriptions)texts.add(text);
 for(const text of JSON.parse(await readFile('experiments/pico/game-speech-fixtures.json','utf8')))texts.add(text);
+// Labels written directly in app.js that no audited screen happens to show (as in build_frontend.py).
+for(const [,,text] of (await readFile('app.js','utf8')).matchAll(/\b(?:button\(\w+,|say(?:Label)?\(|add\(|nav\(\s*['"][^'"]+['"],)\s*(['"])(.*?)\1/g))if(/^[A-Za-z][A-Za-z ,.!?:-]*$/.test(text)&&text.length<120)texts.add(text);
 const results=[...texts].sort().map(text=>{try{return {text,tokens:tokenize(text,lex,vocab,labels).length,pass:true}}catch(e){return {text,pass:false,reason:e.message}}});
 await writeFile('hub-audit/enhanced-speech-coverage.json',JSON.stringify({scope:'Actual audited hub screen labels, calibration narration and all bundled game description chunks; token coverage, not acoustic playback',results},null,2));
 console.log(JSON.stringify({total:results.length,passed:results.filter(r=>r.pass).length,failures:results.filter(r=>!r.pass)},null,2));
