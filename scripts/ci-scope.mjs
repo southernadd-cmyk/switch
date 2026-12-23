@@ -6,10 +6,12 @@ import {pathToFileURL} from 'node:url';
 
 // Unit tests, which always run, are enough for these.
 const LIGHT=/^(favicon\.svg|social-preview\.svg|README\.md|accessibility\.md|LICENSE|docs\/.*|scripts\/build-branding\.sh|tests\/.*|[^/]+\.test\.m?js)$/;
-// Looks only: the hub's own screens, and one real game to check the frame it is played in.
-const STYLE=/^style\.css$/;
-// Hub behaviour and wording: every live game, and a quick check that the published voice can say the words.
-const HUB=/^((app|core|catalogue|protocol|offline-worker)\.js|index\.html|scripts\/(audit-(accessibility|hub|integration|mobile-access|offline|switch-safety|switch-keys|gameplay-text-fixture|(taxi|pipes|office|merlin|deadsignal)-keyboard)|catalogue-page|gameplay-visual-probe|verify-gameplay-visual-reports)\.mjs)$/;
+// Changes in these two groups also get a quick check that the published voice can say the words.
+// The hub's own screens and their checks: one real game shows that games still open,
+// take switch presses and return. The nightly run plays every built-in game.
+const SCREENS=/^(style\.css|app\.js|index\.html|offline-worker\.js|scripts\/(audit-(accessibility|hub|mobile-access|offline|switch-safety|switch-keys)|catalogue-page)\.mjs)$/;
+// What games rely on, and the live checks themselves: every built-in game.
+const GAMES=/^((core|catalogue|protocol)\.js|scripts\/(audit-(integration|gameplay-text-fixture|(taxi|pipes|office|merlin|deadsignal)-keyboard)|gameplay-visual-probe|verify-gameplay-visual-reports)\.mjs)$/;
 
 // Switch Cab drives in real time, so its two checks run on separate machines.
 const LIVE=[
@@ -25,9 +27,9 @@ const LIVE=[
 export function scope(files){
  const result=(heavy,games,voice)=>({heavy,games,voice,live:games==='all'?LIVE:games==='one'?LIVE.filter(l=>l.name==='Pipes'):[]});
  const rest=files?.filter(f=>!LIGHT.test(f));
- if(!files?.length||rest.some(f=>!STYLE.test(f)&&!HUB.test(f)))return result(true,'all','full');
+ if(!files?.length||rest.some(f=>!SCREENS.test(f)&&!GAMES.test(f)))return result(true,'all','full');
  if(!rest.length)return result(false,'none','none');
- return rest.every(f=>STYLE.test(f))?result(true,'one','quick'):result(true,'all','quick');
+ return rest.every(f=>SCREENS.test(f))?result(true,'one','quick'):result(true,'all','quick');
 }
 
 /** needs: GitHub's results for the jobs before `browser`. Returns why the change may not merge, or ''. */

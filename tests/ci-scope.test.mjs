@@ -7,8 +7,9 @@ test('small changes run only the checks they can affect',()=>{
  assert.deepEqual(pick(['docs/MANIFEST.md','tests/core.test.js','speech.test.js']),[false,'none','none']);
  assert.deepEqual(pick(['style.css']),[true,'one','quick']);
  assert.deepEqual(pick(['style.css','docs/MANIFEST.md']),[true,'one','quick']);
- assert.deepEqual(pick(['style.css','app.js']),[true,'all','quick']);
- assert.deepEqual(pick(['core.js']),[true,'all','quick']);
+ assert.deepEqual(pick(['style.css','app.js','index.html','scripts/audit-hub.mjs']),[true,'one','quick']);
+ for(const file of ['core.js','protocol.js','catalogue.js','scripts/audit-integration.mjs','scripts/audit-merlin-keyboard.mjs'])
+  assert.deepEqual(pick(['app.js',file]),[true,'all','quick'],file);
 });
 test('voice, workflow, unlisted and unknown changes run everything',()=>{
  for(const file of ['experiments/pico/frontend.mjs','requirements-voice.txt','.github/workflows/ci.yml','package-lock.json','scripts/audit-enhanced-labels.mjs','scripts/ci-scope.mjs','scripts/capture-previews.mjs','new-file.js'])
