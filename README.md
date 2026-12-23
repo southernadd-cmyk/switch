@@ -10,7 +10,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 
 1. Open the hub in a modern browser. No account or installation is required.
 2. Choose **Select profile**, the first navigation option, to choose one of four local player slots.
-3. Connect switches configured to send Enter and, if applicable, Space. Keyboard equivalents can be used for practice.
+3. Connect your switches. Enter and Space work straight away; for switches that send other keys or mouse clicks, use **Choose switch keys** under **Accessibility settings → Test and calibrate switches**. A keyboard can be used for practice.
 4. Open **Accessibility settings** to change scan mode, speed or speech, or use **Test and calibrate switches** and **Getting started**.
 5. Select a game to read its description, controls, session type and save behaviour, then choose Play. The Recently played shortcut can launch directly.
 6. Use the game's return-to-hub action when finished.
@@ -20,6 +20,8 @@ Switch Game Hub brings together games built around accessible choice-making rath
 | Enter | Select highlighted choice; resume parked scan | Select highlighted choice |
 | Space | Pause/resume scanning if Space Brake is enabled | Advance to next choice |
 | Mouse/touch | Select a visible button | Select a visible button |
+
+The table shows the standard keys. If a player has chosen their own switch keys or clicks, those do the same jobs, including inside games.
 
 New players start with automatic scanning, a two-second scan interval, speech and Space Brake enabled. Existing preferences are retained. See [the accessibility specification](accessibility.md) for all settings, scan behaviour and limitations.
 
@@ -33,11 +35,16 @@ New players start with automatic scanning, a two-second scan interval, speech an
 | Oh No, Pipes! | Spatial puzzles with row/column selection | [Play](https://southernadd-cmyk.github.io/pipes/) · [Source](https://github.com/southernadd-cmyk/pipes) |
 | MERLIN - The Battle of Camlann | Turn-based wizard battles, spellcasting and movement | [Play](https://southernadd-cmyk.github.io/merlin/) · [Source](https://github.com/southernadd-cmyk/merlin) |
 | Civilization II — Switch Edition | Turn-based strategy: cities, discovery and diplomacy | [Play](https://southernadd-cmyk.github.io/civ2/?switch=1) · [Source](https://github.com/southernadd-cmyk/civ2) |
+| Football Manager 1990 | Football club management in the 1990–91 season | [Play](https://southernadd-cmyk.github.io/footballManager/) · [Source](https://github.com/southernadd-cmyk/footballManager) |
+| Ink & Ember | Board game: four in a row, in three dimensions | [Play](https://southernadd-cmyk.github.io/ink-ember-unity/) · [Source](https://github.com/southernadd-cmyk/ink-ember-unity) |
+| SCP: Unremembered | Turn-based strategy and story in a valley that is forgetting | [Play](https://southernadd-cmyk.github.io/scp/) · [Source](https://github.com/southernadd-cmyk/scp) |
 | Hell Descent | Turn-based first-person adventure: exploration, puzzles and combat | [Play](https://southernadd-cmyk.github.io/doom/) · [Source](https://github.com/southernadd-cmyk/doom) |
 | The Swamp Gate | Story and deduction: guard the gate and choose who to save | [Play](https://southernadd-cmyk.github.io/swamp-gate/) · [Source](https://github.com/southernadd-cmyk/swamp-gate) |
 | Headswap | Turn-based robot brawler: rip heads off, wear them and remix their attacks | [Play](https://southernadd-cmyk.github.io/headswap/) · [Source](https://github.com/southernadd-cmyk/headswap) |
 | Broom, Stop! | Spell puzzles: one spell, two brooms, and every tub exactly full | [Play](https://southernadd-cmyk.github.io/broom/) · [Source](https://github.com/southernadd-cmyk/broom) |
 | Scree! | Goblin kart racing: go fast, but never be the loudest | [Play](https://southernadd-cmyk.github.io/scree/) · [Source](https://github.com/southernadd-cmyk/scree) |
+
+**Hardware testing:** the project maintainer has tested every game in this table with two physical switch buttons (reported 23 December 2026). See [the evidence and its limits](accessibility.md#evidence-available).
 
 The first five are the original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
 
