@@ -118,7 +118,7 @@ try{
    await click('#advanced-controls','Enhanced voices');await inspect(page,'advanced-enhanced',config);
    await click('#advanced-controls','Speech options');await click('#advanced-controls','Display options');await click('#advanced-controls','Scanning options');await inspect(page,'advanced-scan',config);
    await click('#advanced-controls','Back to settings');
-   await click('#settings','Test and calibrate switches');await inspect(page,'calibration',config);await click('#calibration-controls','Back to settings');
+   await click('#settings','Test and calibrate switches');await inspect(page,'calibration',config);await click('#calibration-controls','Choose switch keys');await inspect(page,'switch-keys',config);await click('#switch-keys-controls','Set both buttons');await inspect(page,'switch-keys-waiting',config);await click('#switch-keys-controls','Cancel');await click('#switch-keys-controls','Back to switch test');await click('#calibration-controls','Back to settings');
    await click('#settings','Getting started');await inspect(page,'tutorial',config);await click('#tutorial-controls','Back to games');
    await click('#menu','Accessibility settings');
    await click('#settings','Teachers and carers');await inspect(page,'support',config);await click('#support-controls','Back to settings');
@@ -135,7 +135,7 @@ try{
 }
 const navigationFailures=results.filter(r=>r.screen==='navigation');
 assert.equal(navigationFailures.length,0,'Audit navigation failures; see accessibility-report.json');
-assert.ok(results.length>=configurations.length*13,'Incomplete audit coverage');
+assert.ok(results.length>=configurations.length*15,'Incomplete audit coverage');
 console.log('Measured',results.length,'screen/configuration combinations;',results.filter(r=>r.issues.length).length,'with findings.');
 const issues=results.flatMap(r=>r.issues.map(issue=>r.config.name+'/'+r.screen+': '+issue));
 assert.deepEqual(issues,[],'Accessibility regression findings; inspect the JSON report and screenshots');

@@ -9,7 +9,7 @@ const LIGHT=/^(favicon\.svg|social-preview\.svg|README\.md|accessibility\.md|LIC
 // Looks only: the hub's own screens, and one real game to check the frame it is played in.
 const STYLE=/^style\.css$/;
 // Hub behaviour and wording: every live game, and a quick check that the published voice can say the words.
-const HUB=/^((app|core|catalogue|protocol|offline-worker)\.js|index\.html|scripts\/(audit-(accessibility|hub|integration|mobile-access|offline|switch-safety|gameplay-text-fixture|(taxi|pipes|office|merlin|deadsignal)-keyboard)|catalogue-page|gameplay-visual-probe|verify-gameplay-visual-reports)\.mjs)$/;
+const HUB=/^((app|core|catalogue|protocol|offline-worker)\.js|index\.html|scripts\/(audit-(accessibility|hub|integration|mobile-access|offline|switch-safety|switch-keys|gameplay-text-fixture|(taxi|pipes|office|merlin|deadsignal)-keyboard)|catalogue-page|gameplay-visual-probe|verify-gameplay-visual-reports)\.mjs)$/;
 
 // Switch Cab drives in real time, so its two checks run on separate machines.
 const LIVE=[

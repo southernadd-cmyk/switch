@@ -136,15 +136,15 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 /* ---------- Secondary screens (settings, profiles, tutorial, achievements, etc.) ---------- */
 #settings{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
 #settings .game{text-align:center;align-items:center}
-:is(#calibration,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
+:is(#calibration,#switch-keys,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1;min-height:0;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
 .calibration-heading{flex:none}
 .calibration-heading h2,#info-title{font:700 clamp(20px,min(2.4vw,4vh),36px)/1.2 var(--body);color:var(--signal);margin:0 0 4px}
 .calibration-heading p{font-size:.88em;line-height:1.3;color:var(--muted)}
 #switch-report{color:var(--accent);margin-top:6px}
 #tutorial-progress{color:var(--accent);margin-bottom:6px;font-weight:700}
-:is(#calibration-controls,#profile-controls){flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gap)}
-:is(#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls){flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
-:is(#calibration-controls,#profile-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#info-controls) .game{text-align:center;align-items:center;overflow-wrap:anywhere}
+#profile-controls{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:var(--gap)}
+:is(#calibration-controls,#switch-keys-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls){flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:var(--gap)}
+:is(#calibration-controls,#switch-keys-controls,#profile-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#info-controls) .game{text-align:center;align-items:center;overflow-wrap:anywhere}
 /* Selected profile: shape change as well as text, not colour alone. */
 #profile-controls [aria-pressed="true"]{border-style:double;border-width:5px}
 #support-text{font-size:1em;line-height:1.3;overflow-wrap:anywhere}
@@ -238,8 +238,8 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  #menu .comic-game .cover{height:auto;aspect-ratio:16/10}
  #settings{grid-template-columns:repeat(2,minmax(0,1fr))}
  .cover{flex:auto}
- :is(#calibration-controls,#profile-controls){grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,1fr))}
- :is(#recent-controls,#tutorial-controls,#achievement-controls,#support-controls){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,1fr)}
+ #profile-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(76px,1fr))}
+ :is(#calibration-controls,#switch-keys-controls,#recent-controls,#tutorial-controls,#achievement-controls,#support-controls){grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(76px,1fr)}
  #advanced-controls{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(65px,1fr)}
  .info-body{grid-template-columns:1fr;gap:8px}
  #info-image{max-height:14dvh}

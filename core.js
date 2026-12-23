@@ -1,11 +1,60 @@
 export const games=[{id:'office',title:'The Office',displayTitle:'The Office',description:'Wrestling management',symbol:'🏆',path:'/wrestler/switch/'},{id:'taxi',title:'Switch Cab',description:'Taxi driving',symbol:'🚕',path:'/taxi/'},{id:'deadsignal',title:'Dead Signal',description:'Space adventure',symbol:'🚀',path:'/deadsignal/'},{id:'pipes',title:'Oh No, Pipes!',description:'Pipe puzzle',symbol:'🔧',path:'/pipes/'},{id:'merlin',title:'MERLIN - The Battle of Camlann',displayTitle:'MERLIN - The Battle of Camlann',description:'Wizard strategy',symbol:'✨',path:'/merlin/'}];
 export const enhancedVoiceNames=Object.freeze(['eleanor','edith','otis','frank']);
-export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:true,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,enhancedSpeech:false,enhancedVoice:'eleanor',rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow'};
+export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:true,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,enhancedSpeech:false,enhancedVoice:'eleanor',rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow',nextKey:'Space',selectKey:'Enter'};
 export function nextStop(index,count){return index>=count-1?-1:index+1}
-export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','enhancedSpeech','spaceBrake','waitForSpeech','highContrast','largeText','reducedMotion'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3],highlight:['yellow','cyan','white','pink'],enhancedVoice:enhancedVoiceNames}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(raw?.voiceName===null)p.voiceName=null;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;if(p.enhancedSpeech)p.waitForSpeech=true;return p}
+export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','enhancedSpeech','spaceBrake','waitForSpeech','highContrast','largeText','reducedMotion'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3],highlight:['yellow','cyan','white','pink'],enhancedVoice:enhancedVoiceNames}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(raw?.voiceName===null)p.voiceName=null;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;if(usableSwitchKey(raw?.nextKey)&&usableSwitchKey(raw?.selectKey)&&raw.nextKey!==raw.selectKey){p.nextKey=raw.nextKey;p.selectKey=raw.selectKey}if(p.enhancedSpeech)p.waitForSpeech=true;return p}
 export function trusted(event,frame,origin){return event.source===frame&&event.origin===origin}
 
 export function acceptSwitch(previous,now,interval,repeat=false){return !repeat&&(previous===undefined||now-previous>=interval)}
+
+// Switch keys are stored by physical key (event.code), so layout and Caps Lock
+// do not matter. Button 1 acts as Space and button 2 as Enter everywhere else.
+const reservedKeys=/^(Escape|Tab|CapsLock|NumLock|ScrollLock|Fn|FnLock|ContextMenu|PrintScreen|Power|Sleep|WakeUp|Unidentified|Dead|Process|F5|F11|F12|(Shift|Control|Alt|Meta|OS|Browser|Launch)\w*)$/;
+export const usableSwitchKey=id=>typeof id==='string'&&/^[A-Za-z][A-Za-z0-9]{0,39}$/.test(id)&&!reservedKeys.test(id);
+export function switchKeyId(e){
+ if(e.key==='Enter'||e.code==='NumpadEnter')return 'Enter';
+ return e.code||(e.key===' '?'Space':e.key)||'';
+}
+/** The hub command for a key press: 'Space', 'Enter' or null. Space and Enter keep
+ *  working unless given to the other button, so nobody can be locked out. */
+export function switchCommand(e,p=defaults){
+ const id=switchKeyId(e);
+ return id===p.selectKey?'Enter':id===p.nextKey?'Space':id==='Space'||id==='Enter'?id:null;
+}
+export const customSwitchKeys=p=>p.nextKey!=='Space'||p.selectKey!=='Enter';
+export function switchKeyLabel(id){
+ return id.replace(/^(?:Key|Digit)(?=.$)/,'').replace(/^Arrow(\w+)$/,'$1 arrow').replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
+}
+/** Change one button. A key already used by the other button swaps the two. */
+export function assignSwitchKey(p,button,id){
+ const other=button==='nextKey'?'selectKey':'nextKey';
+ return {...p,[button]:id,...(p[other]===id?{[other]:p[button]}:{})};
+}
+const forwardedKeys=new WeakSet();
+let spaceTarget=null;
+const isTextField=el=>el?.isContentEditable||el?.tagName==='TEXTAREA'||el?.tagName==='INPUT'&&!/^(button|submit|reset|image|checkbox|radio|range|color|file)$/.test(el.type);
+/** Replace a player's chosen switch key inside a game with the Space or Enter it expects. */
+export function forwardSwitchKey(e,p){
+ if(forwardedKeys.has(e)||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return false;
+ const command=switchCommand(e,p),standard=switchCommand(e);
+ if(!command||command===standard)return false;
+ const target=e.composedPath()[0]??e.target,doc=target.ownerDocument??target.document??target;
+ // Typing a name must still type.
+ if(isTextField(target)&&(standard||e.key.length===1))return false;
+ e.preventDefault();e.stopImmediatePropagation();
+ const code=command==='Space'?32:13,Event=doc.defaultView.KeyboardEvent;
+ const copy=new Event(e.type,{key:command==='Space'?' ':'Enter',code:command,keyCode:code,which:code,repeat:e.repeat,shiftKey:e.shiftKey,bubbles:true,cancelable:true,composed:true,view:doc.defaultView});
+ if(copy.keyCode!==code)for(const name of ['keyCode','which'])Object.defineProperty(copy,name,{value:code});
+ forwardedKeys.add(copy);
+ const proceed=target.dispatchEvent(copy);
+ // Browsers do not press the focused button for a script-made key, so do it here:
+ // on Enter going down, or on Space coming up, unless the game handled the key.
+ const pressable=target.closest?.('button,summary,input:is([type=button],[type=submit],[type=reset],[type=image])'+(command==='Enter'?',a[href]':',input:is([type=checkbox],[type=radio])'));
+ if(command==='Enter'){if(e.type==='keydown'&&proceed&&!e.repeat)pressable?.click()}
+ else if(e.type==='keydown'){if(!e.repeat)spaceTarget=proceed?pressable:null}
+ else{const armed=spaceTarget;spaceTarget=null;if(proceed&&armed&&armed===pressable)armed.click()}
+ return true;
+}
 
 export function profileState(raw,current){
  const slots=Array.from({length:4},(_,i)=>raw?.slots?.[i]&&typeof raw.slots[i]==='object'&&!Array.isArray(raw.slots[i])?preferences(raw.slots[i]):null);
