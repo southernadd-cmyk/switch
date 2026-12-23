@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -431,11 +431,13 @@ function renderCatalogue(list){
   const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
   b.classList.add('comic-game');b.dataset.game=g.id;if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
   // Keep the full description available to speech and the status line, not crammed into the tile.
-  b.querySelector('small')?.remove();b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:'')+'. Open game information.');
+  b.querySelector('small')?.remove();b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:'')+(!g.unavailable&&gameGenres(g).length?'. Genre: '+gameGenres(g).join(' and '):'')+'. Open game information.');
   if(!g.unavailable){
    const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';
    img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else{img.remove();b.classList.add('no-preview')}});
    b.querySelector('.symbol')?.remove();b.prepend(img);
+   // Seen on the picture; screen readers get the genres in the card's description, once.
+   if(gameGenres(g).length){const tags=el('span','genre-tags');tags.setAttribute('aria-hidden','true');tags.append(...gameGenres(g).map(name=>el('span','genre-tag',name)));b.append(tags)}
   }
  }
  if(page.pages>1)button(cards,'More games ('+(page.index+1)+'/'+page.pages+')',()=>{catalogueIndex=(page.index+1)%page.pages;renderCatalogue(list);reset()},'Next page of games','→').classList.add('comic-game','comic-more');
