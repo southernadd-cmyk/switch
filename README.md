@@ -36,6 +36,7 @@ New players start with automatic scanning, a two-second scan interval, speech an
 | Hell Descent | Turn-based first-person adventure: exploration, puzzles and combat | [Play](https://southernadd-cmyk.github.io/doom/) · [Source](https://github.com/southernadd-cmyk/doom) |
 | The Swamp Gate | Story and deduction: guard the gate and choose who to save | [Play](https://southernadd-cmyk.github.io/swamp-gate/) · [Source](https://github.com/southernadd-cmyk/swamp-gate) |
 | Headswap | Turn-based robot brawler: rip heads off, wear them and remix their attacks | [Play](https://southernadd-cmyk.github.io/headswap/) · [Source](https://github.com/southernadd-cmyk/headswap) |
+| Broom, Stop! | Spell puzzles: one spell, two brooms, and every tub exactly full | [Play](https://southernadd-cmyk.github.io/broom/) · [Source](https://github.com/southernadd-cmyk/broom) |
 
 The first five are the original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
 
