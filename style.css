@@ -123,14 +123,14 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 #menu .comic-game .cover{grid-row:1;height:100%;aspect-ratio:auto;border:0}
 #menu .comic-game strong{grid-row:2;font:600 clamp(14px,min(1.4vw,2.5vh),23px)/1.25 var(--body);min-width:0;overflow-wrap:anywhere;padding:0 4px 2px}
 #menu .comic-game small{display:none}
-/* Genres sit on the picture's lower edge, so they take no room from the title. */
-#menu .comic-game .genre-tags{grid-row:1;grid-column:1;align-self:end;display:flex;flex-wrap:wrap;gap:4px;padding:5px;min-width:0}
+/* Genres sit on the picture's upper edge, so they take no room from the title. */
+#menu .comic-game .genre-tags{grid-row:1;grid-column:1;align-self:start;display:flex;flex-wrap:wrap;gap:4px;padding:5px;min-width:0}
 .genre-tag{white-space:nowrap;font:600 clamp(13px,min(1.05vw,1.9vh),18px)/1.25 var(--body);color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:999px;padding:1px .6em}
 #menu .comic-game .cover{grid-column:1}
 #menu .comic-game.no-preview,#menu .comic-more{grid-template-rows:auto;align-content:center;justify-items:center;text-align:center}
 #menu .comic-game.no-preview .symbol,#menu .comic-more .symbol{display:block;grid-row:auto;color:var(--signal)}
 #menu .comic-game.no-preview strong,#menu .comic-more strong{grid-row:auto}
-#menu .comic-game.no-preview .genre-tags{grid-row:auto;justify-content:center;padding:0}
+#menu .comic-game.no-preview .genre-tags{grid-row:auto;order:-1;justify-content:center;padding:0}
 .comic-future{display:grid;place-items:center;padding:8px;text-align:center;border:2px dashed var(--line);border-radius:var(--radius-sm);font-weight:600;color:var(--muted)}
 
 /* ---------- Secondary screens (settings, profiles, tutorial, achievements, etc.) ---------- */
