@@ -35,7 +35,7 @@ WCAG-02a introduces a [gameplay visual baseline](WCAG-02A-GAMEPLAY-VISUAL-AUDIT.
 | 1.1.1, 1.3.1 | Every screen is inside one main landmark. Accessibility settings has a heading. Visible notes are no longer hidden from screen readers, and an unavailable game says so on its card. |
 | 1.4.3, 1.4.11 | Measured on the home screen in default and high contrast modes: text is at least 8.5:1 and button borders at least 5:1. |
 | 1.4.4, 1.4.10, 1.4.12 | Rows grow and the page scrolls when text needs more room, so enlarged or widely spaced text and long voice names are not cut off. The status line has room for full game descriptions on narrow screens. |
-| 2.1.2 | The Shift + Escape way out of a game is shown on screen as well as announced. |
+| 2.1.2 | The Shift plus Escape way out of a game is shown on screen as well as announced. |
 | 2.2.2 | The header names the switches that select and pause while automatic scanning is on. |
 | 2.4.2 | The page title names the current screen or game. |
 | 2.4.7, 2.4.11 | The page scrolls to keep the scan highlight in view. |
