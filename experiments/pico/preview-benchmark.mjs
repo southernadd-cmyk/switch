@@ -61,7 +61,8 @@ try{
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).enhancedVoice),'edith');
  assert.equal(await page.evaluate(()=>window.SwitchHubSpeech.speak(window,'Select profile.',()=>{})),false);
  // Launch the hub's real taxi entry against an isolated same-origin game document.
- await page.locator('#menu button').filter({hasText:'Play Switch Cab'}).click();
+ await page.locator('#menu button').filter({hasText:'Switch Cab'}).first().click();
+ await page.locator('#info-controls button').filter({hasText:'Play Switch Cab'}).click();
  await page.waitForFunction(()=>document.querySelector('#game').contentWindow?.location.pathname==='/taxi/');
  const frame=page.frames().find(f=>f.url().includes('/taxi/'));
  if(!frame)throw Error('Missing test game frame');

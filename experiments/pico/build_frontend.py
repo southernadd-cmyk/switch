@@ -24,7 +24,7 @@ description_chunks=json.loads(subprocess.check_output(["node","scripts/game-desc
 phrases.extend(description_chunks)
 phrases.extend(json.loads(pathlib.Path('experiments/pico/game-speech-fixtures.json').read_text(encoding='utf-8')))
 phrases=list(dict.fromkeys(phrases))
-words=set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand point minus plus and percent pounds seconds minutes north south east west s c p kappa area merlin eleanor edith otis frank".split())
+words=set("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty thirty forty fifty sixty seventy eighty ninety hundred thousand point minus plus and percent oh hours pounds seconds minutes north south east west s c p kappa area merlin eleanor edith otis frank".split())
 import re
 for phrase in phrases:
     words.update(re.findall(r"[a-z]+",phrase.lower()))
@@ -40,16 +40,23 @@ from source_vocabulary import collect
 words.update(collect())
 # Explicit accent aliases retain the pronunciation supplied by upstream G2P.
 accent_aliases={'brontë':'bronte','tomás':'tomas','tía':'tia',"tía's":"tia's"}
-words.update(["talking's",'twenty','two','fourteen'])
+words.update(["cryptoadz","talking's",'twenty','two','fourteen'])
 words.update(accent_aliases.values())
+# Decades and centuries in story text: "the 1970s", "the 1500s".
+words.update("million pound to nil week ay b c d tens hundreds thousands twenties thirties forties fifties sixties seventies eighties nineties".split())
 # Representative dynamic game labels, not a claim of full game coverage.
 heldout=["Recruit a wrestler.","Return to the main menu.","Water enters row 3, column 1.","Turn right in 25 metres.","Your shields are low.","Raise the dead.","You have 100 pounds.","Scan speed is 12 seconds.","Select player two."]
 for p in heldout:
     words.update(re.findall(r"[a-z]+",p.lower()))
 phrases.extend(heldout)
 lex={}
+import unicodedata
+plain_letters=str.maketrans({'ø':'o','ð':'d','þ':'th','ł':'l','đ':'d','æ':'ae','œ':'oe','ß':'ss'})
+def unaccented(word):
+    return ''.join(c for c in unicodedata.normalize('NFD',word.translate(plain_letters)) if not unicodedata.combining(c))
 for word in sorted(words):
-    chunks=m.phonemize(word,language="en")
+    # English pronunciation rules do not know accented letters, so say those names without them.
+    chunks=m.phonemize(unaccented(word),language="en")
     if len(chunks)==1 and chunks[0] and all(c in m.vocab for c in chunks[0]):
         lex[word]=chunks[0]
 for accented,plain in accent_aliases.items():

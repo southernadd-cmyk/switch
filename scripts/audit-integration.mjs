@@ -315,7 +315,8 @@ try{
    await page.locator('#menu .comic-navigation button').filter({hasText:'Achievements'}).click();
    await page.locator('#achievement-controls button').filter({hasText:'Game achievements'}).click();
    let gameButton=page.locator('#achievement-controls button').filter({has:page.locator('strong',{hasText:entry.title})});
-   if(!await gameButton.count()){await page.locator('#achievement-controls button').filter({hasText:'More games'}).click()}
+   // Three games a page: keep turning until this game's page, however many games are listed.
+   for(let turns=0;turns<100&&!await gameButton.count();turns++)await page.locator('#achievement-controls button').filter({hasText:'More games'}).click();
    await gameButton.click();
    for(let n=0;n<expected;n+=3){
     const visible=await page.locator('#achievement-controls').innerText();

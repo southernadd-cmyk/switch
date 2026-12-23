@@ -1,5 +1,6 @@
 import {readFile,writeFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import {originalRepos} from '../experiments/pico/game-repos.mjs';
 import {pools,templateSamples} from './speech-template-samples.mjs';
 import {narrationTokens} from '../experiments/pico/frontend.mjs';
 const read=async p=>JSON.parse(await readFile(p,'utf8'));
@@ -41,7 +42,14 @@ for(const game of inventory){
  }
 }
 await writeFile('hub-audit/game-speech-source-coverage.json',JSON.stringify({scope:'Heuristic speech call names and authored string candidates from parsed JS/TS/JSON/HTML; not complete reachability, dynamic value coverage or acoustic validation. Name and dialogue pools are heuristic source candidates; slot-specific samples are bounded and may not be reachable. Unknown slots remain unresolved.',reports},null,2));
-assert.equal(reports.length,5);
+// Whole sentences in every game must use only words the voice knows, or the device voice reads them instead.
+for(const report of reports){
+ const sentences=report.candidates.filter(c=>/^[A-Z“"].*[a-z] .*[a-z]/.test(c.text)&&!/[{}=<>\\_|$]/.test(c.text));
+ const unknown=sentences.filter(c=>c.reason?.startsWith('Unknown word'));
+ console.log('Source speech words '+report.game+': '+unknown.length+' of '+sentences.length+' sentences have an unknown word '+JSON.stringify(unknown.slice(0,8).map(c=>c.reason+' in '+c.text.slice(0,80))));
+ assert.ok(unknown.length<=Math.max(3,sentences.length*.02),'Vocabulary gap in '+report.game);
+}
+assert.ok(originalRepos.every(name=>reports.some(r=>r.game===name))&&reports.length>originalRepos.length,'Missing games');
 assert.ok(reports.every(r=>r.summary.files>0&&r.summary.authoredCandidates>0),'Missing source inventory');
 assert.ok(reports.some(r=>r.summary.staticCalls>0),'No speech call sites discovered');
 // Report gaps rather than silently counting unknown expressions as passed.
