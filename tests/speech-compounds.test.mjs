@@ -62,3 +62,26 @@ test('observed Office dialogue preserves accented terms and explicit train depar
  assert.deepEqual(tokenize("make the 22:14",dictionary,vocab),tokenize("make the twenty two fourteen",dictionary,vocab));
  assert.throws(()=>tokenize("22:14",dictionary,vocab),/Unsupported numeric format/);
 });
+
+test('a known name can own things without its own entry',()=>{
+ const dictionary={vey:'d',moth:'dθ',reach:'dʧ',lanternhold:'dd'},v={...vocab,z:7,s:8,'ᵻ':9,'θ':10,'ʧ':11};
+ assert.deepEqual(tokenize("Vey’s",dictionary,v),[0,1,7,10,0]);
+ assert.deepEqual(tokenize("Moth's",dictionary,v),[0,1,10,8,10,0]);
+ assert.deepEqual(tokenize("Reach's",dictionary,v),[0,1,11,9,7,10,0]);
+ assert.throws(()=>tokenize("Halloran's",dictionary,v),/Unknown word/);
+ // An entry of its own is used as it is.
+ assert.deepEqual(tokenize("Vey's",{...dictionary,"vey's":'k'},v),[0,4,10,0]);
+});
+test('SCP story times and decades, ampersands and accented names are spoken',()=>{
+ const words=['at','twenty','one','fourteen','oh','five','nineteen','seventies','ink','and','ember','hundred','hours'];
+ const dictionary={...Object.fromEntries(words.map((w,i)=>[w,'dnwka'[i%5]])),'jónsson':'w','guðni':'k'},same=(a,b)=>assert.deepEqual(tokenize(a,dictionary,vocab),tokenize(b,dictionary,vocab));
+ same('at 21:14','at twenty one fourteen');same('at 21:05','at twenty one oh five');same('at 21:00','at twenty one hundred hours');
+ same('1970s','nineteen seventies');same('Ink & Ember','ink and ember');
+ assert.deepEqual(tokenize('Guðni Jónsson',dictionary,vocab),[0,4,6,3,10,0]);
+ for(const s of ['21:14','at 21:14:05','at 25:10','7s'])assert.throws(()=>tokenize(s,dictionary,vocab),s);
+});
+test('a long quotation is split without losing words, and an unfinished one is refused',()=>{
+ const dictionary={well:'w',known:'k'},v={...vocab,'.':7},letter=Array(100).fill('well known.').join(' ');
+ assert.deepEqual(narrationTokens('“'+letter+'”',dictionary,v),narrationTokens(letter,dictionary,v));
+ assert.throws(()=>narrationTokens('“'+letter,dictionary,v));
+});

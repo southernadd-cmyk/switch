@@ -121,7 +121,8 @@ jobs:
           python - <<'PY'
           import hashlib, json, os, subprocess
           revisions = {}
-          for name in ("wrestler", "taxi", "deadsignal", "pipes", "merlin"):
+          # Every game in this deployment's catalogue, so a new game's words are included with it.
+          for name in json.loads(subprocess.check_output(["node", "experiments/pico/game-repos.mjs"], text=True, timeout=90))["repos"]:
               sha = subprocess.check_output(["git", "ls-remote", "https://github.com/southernadd-cmyk/" + name + ".git", "HEAD"], text=True, timeout=60).split()[0]
               revisions[name] = sha
           value = json.dumps(revisions, sort_keys=True, separators=(",", ":"))
@@ -135,7 +136,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: site/pico
-          key: pico-preview-v3-${{ steps.game_sources.outputs.digest }}-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/source_vocabulary.py', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
+          key: pico-preview-v3-${{ steps.game_sources.outputs.digest }}-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/source_vocabulary.py', 'experiments/pico/game-repos.mjs', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         if: steps.pico.outputs.cache-hit != 'true'
         with:

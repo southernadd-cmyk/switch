@@ -1,6 +1,14 @@
 // Experimental bounded text frontend. Unknown words are explicitly rejected.
 const small=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
 const tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+// "Vey's" from "Vey", by the English rule: an extra syllable after a hissing sound, s after an
+// unvoiced one, z otherwise. Any name the voice knows can then own things, without a second entry.
+function possessive(word,lex){
+ const owner=word.endsWith("'s")?word.slice(0,-2):'';
+ if(!owner||!Object.hasOwn(lex,owner))return null;
+ const last=lex[owner].replace(/[ˈˌː]+$/,'').at(-1);
+ return lex[owner]+(/[szʃʒʧʤ]/.test(last)?'ᵻz':/[ptkfθ]/.test(last)?'s':'z');
+}
 export function numberWords(n){
  if(!Number.isInteger(n)||n<0||n>9999)throw Error('Unsupported number; use device speech');
  if(n<20)return small[n];
@@ -9,7 +17,11 @@ export function numberWords(n){
  return small[Math.floor(n/1000)]+' thousand'+(n%1000?(n%1000<100?' and ':' ')+numberWords(n%1000):'');
 }
 export function tokenize(text,lex,vocab,labels={}){
- const source=String(text).normalize('NFC').replace(/\bmake the 22:14\b/gi,'make the twenty two fourteen').replace(/(Final rating:\s*)(★+[¼½¾]?|[¼½¾]|DUD)(?![★¼½¾])/gi,(_,label,symbols)=>{
+ const source=String(text).normalize('NFC')
+ // A clock time after "at", and a decade. Other times and number-letter mixes stay ambiguous.
+ .replace(/\bat ([01]\d|2[0-3]):([0-5]\d)\b(?!:)/gi,(_,h,m)=>'at '+numberWords(Number(h))+' '+(m==='00'?'hundred hours':m[0]==='0'?'oh '+small[Number(m)]:numberWords(Number(m))))
+ .replace(/\b(1[6-9]|20)([2-9])0s\b/g,(_,century,decade)=>numberWords(Number(century))+' '+tens[Number(decade)].replace(/y$/,'ies'))
+ .replace(/\bmake the 22:14\b/gi,'make the twenty two fourteen').replace(/(Final rating:\s*)(★+[¼½¾]?|[¼½¾]|DUD)(?![★¼½¾])/gi,(_,label,symbols)=>{
   const fraction={'¼':.25,'½':.5,'¾':.75}[symbols.slice(-1)]||0;
   const value=(symbols.match(/★/g)||[]).length+fraction;
   return label+value+(value===1?' star':' stars')+' out of 5';
@@ -18,7 +30,7 @@ export function tokenize(text,lex,vocab,labels={}){
  const ambiguous=/\d\s*[:/–—-]\s*\d|\d\.\d+\.\d/.test(source);
  // Explicit fictional designations only; avoid interpreting arbitrary IDs as quantities.
  const designated=source.replace(/\b(SCP|Kappa|Area)-(\d{1,4})\b/g,(_,name,digits)=> (name==='SCP'?'S C P':name)+' '+[...digits].map(d=>small[Number(d)]).join(' '));
- const raw=designated.toLowerCase().trim().replace(/\s+/g,' ').replace(/\s*[—–:·]\s*/g,', ').replace(/…/g,'.').replace(/\s+-\s+/g,', ').replace(/\s+\+\s+/g,' and ').replace(/\s+\/\s+/g,', ');
+ const raw=designated.toLowerCase().trim().replace(/\s+/g,' ').replace(/\s*[—–:·]\s*/g,', ').replace(/…/g,'.').replace(/\s+-\s+/g,', ').replace(/\s+[+&]\s+/g,' and ').replace(/\s+\/\s+/g,', ');
  const exact=String(text).toLowerCase().trim().replace(/\s+/g,' ');
  if(Object.hasOwn(labels,exact))return labels[exact].slice();
  if(Object.hasOwn(labels,raw))return labels[raw].slice();
@@ -47,10 +59,10 @@ export function tokenize(text,lex,vocab,labels={}){
  if(/\d[.,]\d|[-+]\d|\d[/:%-]/.test(expanded))throw Error('Unsupported numeric format');
  const normalized=expanded.normalize('NFC').replace(/[’‘]/g,"'").replace(/([a-z])-(?=[a-z])/g,(_,letter)=>letter+' ').replace(/\b\d+\b/g,n=>numberWords(Number(n))).replace(/ +/g,' ');
  if(/(^|[^a-z])'|'($|[^a-z])/.test(normalized))throw Error('Unsupported quotation; use device speech');
- if(!normalized||!/^[a-zëáí' ,.!?]+$/.test(normalized))throw Error('Unsupported text; use device speech');
- const parts=normalized.match(/[a-zëáí]+(?:'[a-zëáí]+)*|[,.!?]| +/g)||[];
+ if(!normalized||!/^[\p{Script=Latin}' ,.!?]+$/u.test(normalized))throw Error('Unsupported text; use device speech');
+ const parts=normalized.match(/\p{Script=Latin}+(?:'\p{Script=Latin}+)*|[,.!?]| +/gu)||[];
  const phonemes=parts.map(p=>{
-  if(/^[a-zëáí]/.test(p)){if(!Object.hasOwn(lex,p))throw Error('Unknown word: '+p);return lex[p]}
+  if(/^\p{Script=Latin}/u.test(p)){const known=Object.hasOwn(lex,p)?lex[p]:possessive(p,lex);if(!known)throw Error('Unknown word: '+p);return known}
   return p;
  }).join('');
  const ids=[0];
@@ -80,5 +92,9 @@ export function narrationTokens(text,lex,vocab,labels={}){
   }
   throw Error('Text too long; use device speech');
  }
- return split(String(text).trim());
+ const whole=String(text).trim();
+ try{return [encode(whole)]}catch(e){if(!e.message.startsWith('Text too long'))throw e}
+ // Balanced double quotes are silent, but a split inside a long quotation would leave each part unbalanced.
+ const quotes=whole.match(/["“”]/g)||[];
+ return split(quotes.length%2?whole:whole.replace(/["“”]/g,''));
 }
