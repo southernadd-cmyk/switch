@@ -151,6 +151,11 @@ const descriptions={
   'Every head brings its own attack, from hot dogs to tidal waves. Rip a new one while yours still has power and the two fuse into a remix. Hit too hard and the head pops, so how much is enough?',
   'You make one move, then the robots make theirs. The game waits while you choose, and you can carry on later from the start of your last fight.'
  ],
+ broom:[
+  'You’re a wizard’s apprentice, and two enchanted brooms are flooding the workshop. Both obey the same spell, but they stand in different places, so one word can do two different things.',
+  'Work out the missing words so that every tub is exactly full. Later the spells go round and round, and one broom hears left as right. Can you find the one spell that works?',
+  'Solve one room at a time, 28 in all. Nothing is timed. If a spell goes wrong, change a word and try again.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
@@ -162,7 +167,7 @@ export const genreNames=Object.freeze(['Action','Adventure','Board game','Drivin
 const genres={
  office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
