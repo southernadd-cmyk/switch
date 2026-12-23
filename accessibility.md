@@ -21,7 +21,9 @@ In optional hub keyboard mode, Tab/Shift+Tab move focus, and Enter/Space activat
 
 Configure a keyboard-emulating single switch to Enter; for two switches configure Next to Space and Select to Enter. Standalone games may offer different bindings; in hub mode follow this contract. Do not make Space a second Select input in automatic hub mode when Space Brake is enabled.
 
-If the switch interface sends other keys, use Accessibility settings → Test and calibrate switches → Choose switch keys. The player presses the switch for each button; after 20 seconds without a press, or on Escape or Cancel, nothing changes. Choosing a key the other button already uses swaps them. The choice is saved per player. Space and Enter keep working unless they are given to the other button, so a supporter can always operate the hub. Switches that act as a mouse click must still be set to send a key.
+If the switch interface sends other keys, use Accessibility settings → Test and calibrate switches → Choose switch keys. The player presses the switch for each button; after 20 seconds without a press, or on Escape or Cancel, nothing changes. Choosing a key the other button already uses swaps them. The choice is saved per player. Space and Enter keep working unless they are given to the other button, so a supporter can always operate the hub. A left, middle or right mouse click can be chosen in the same way.
+
+A chosen click counts anywhere in the hub or game, wherever the pointer is, and never also clicks what is under it. Hold Shift for a normal click. Because left click stops the mouse pointing and clicking, it is tried first and saved only if button 2 is pressed within 20 seconds; otherwise the old switches return. The pointer must be over the browser page, so full screen helps. Touch and side mouse buttons cannot be chosen, and touch keeps working normally.
 
 Games keep listening for Space and Enter: the hub translates the chosen keys inside the game frame, so games need no changes and should not add their own remapping. Text fields still accept typing. A game's own instructions may still say Space and Enter. Translated presses are script-made, so games must not require `event.isTrusted`. Native keyboard mode in games that support it is not translated.
 
@@ -53,7 +55,7 @@ Use predictable neutral stops, visible and spoken focus, supported scan interval
 | Scan mode | Automatic | Automatic or manual |
 | Scan interval | 2 seconds | 1, 2, 3, 4, 5 seconds |
 | Speech | On | On/off |
-| Switch keys | Button 1 Space, button 2 Enter | Any two different keys except Escape, Tab, modifiers, locks, F5, F11 and F12 |
+| Switch keys | Button 1 Space, button 2 Enter | Any two different keys, or left, middle or right click, except Escape, Tab, modifiers, locks, F5, F11 and F12 |
 | Space Brake | On | On/off in automatic mode |
 | Input filter | 50 ms | 50, 100, 200, 300 ms; measured from the last accepted press and its release, and kept across screen changes |
 | Wait for speech | Off | On/off |

@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -70,6 +70,7 @@ const keysPanel=document.querySelector('#switch-keys'),keysControls=document.que
 // Set while waiting for the player to press the switch they want to use.
 let capture=null;
 const nextName=()=>switchKeyLabel(prefs.nextKey),selectName=()=>switchKeyLabel(prefs.selectKey);
+const usesSwitch=(id,p=prefs)=>p.nextKey===id||p.selectKey===id;
 // Buttons focused by the hub or a pointer, not by Tab/assistive technology: never an
 // alternative to the scan highlight. Cleared as soon as focus really moves.
 let passiveFocus=null;
@@ -106,7 +107,7 @@ function updateSwitchMode(){switchMode.textContent=keyboardMode()?'Keyboard mode
 const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
-function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice)statusAnnouncement.textContent='';status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':nextName()+' to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
+function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice)statusAnnouncement.textContent='';status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':nextName()+' to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select';if(usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
 function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();const message='Scanning parked. '+selectName()+' to resume.';announceStatus(message);sayLabel(message,()=>{})}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
@@ -166,7 +167,7 @@ const keySummary=()=>'Button 1 is '+nextName()+'. Button 2 is '+selectName()+'.'
 function renderSwitchKeys(){
  keysControls.replaceChildren();
  keysTitle.textContent='Choose switch keys';
- keysText.textContent=keySummary()+' Button 1 moves to the next choice, or pauses automatic scanning. Button 2 selects. Games may still say Space for button 1 and Enter for button 2.';
+ keysText.textContent=keySummary()+' Button 1 moves to the next choice, or pauses automatic scanning. Button 2 selects. Games may still say Space for button 1 and Enter for button 2.'+(usesSwitch('MouseLeft')?' Hold Shift for a normal click.':'');
  button(keysControls,'Set both buttons',()=>startCapture(['nextKey','selectKey']),'Press each switch when asked');
  button(keysControls,'Button 1: '+nextName(),()=>startCapture(['nextKey']),'Next · Choose a different switch');
  button(keysControls,'Button 2: '+selectName(),()=>startCapture(['selectKey']),'Select · Choose a different switch');
@@ -185,14 +186,31 @@ function askForSwitch(problem=''){
  keysTitle.textContent='Press the switch for '+role;
  keysText.textContent=(problem?problem+' ':'')+'Press it now. If nothing is pressed for '+captureSeconds+' seconds, nothing changes.';
  keysControls.replaceChildren();index=-1;
- button(keysControls,'Cancel',()=>finishCapture('Your switch keys have not changed.'),'Click, or press Escape');
+ button(keysControls,'Cancel',()=>finishCapture('Your switch keys have not changed.'),'Click here, or press Escape').classList.add('capture-cancel');
  lastFocus=null;focusPanel();
  const message=(problem?problem+' ':'')+keysTitle.textContent+'.';
  announceStatus(message);say(message,()=>{});
 }
-function endCapture(){if(capture){clearTimeout(capture.timer);capture=null}}
-function finishCapture(message){
- endCapture();
+function endCapture(keep=false){
+ if(!capture)return;
+ clearTimeout(capture.timer);
+ if(capture.previous&&!keep)prefs=capture.previous;
+ capture=null;
+}
+// With left click as a switch the mouse can no longer point and click. Try it first,
+// unsaved, and go back unless the player shows that button 2 works.
+function tryLeftClick(previous){
+ clearTimeout(capture.timer);
+ capture={previous,readyAt:performance.now()+Math.max(300,prefs.inputSensitivity),timer:setTimeout(()=>finishCapture('Not confirmed. Your switch keys have not changed.'),captureSeconds*1000)};
+ keysTitle.textContent='Press button 2 to keep these switches';
+ keysText.textContent=keySummary()+' A left click anywhere now works as a switch. For a normal click, hold Shift. If button 2 is not pressed for '+captureSeconds+' seconds, your old switches come back.';
+ keysControls.replaceChildren();index=-1;
+ button(keysControls,'Cancel',()=>finishCapture('Your switch keys have not changed.'),'Press Escape, or hold Shift and click').classList.add('capture-cancel');
+ lastFocus=null;focusPanel();
+ announceStatus(keysTitle.textContent+'.');say(keysTitle.textContent+'. '+keysText.textContent,()=>{});
+}
+function finishCapture(message,keep=false){
+ endCapture(keep);
  // The last press may still be held or bounce. Do not treat it as a choice.
  const now=performance.now();lastInput={Space:now,Enter:now};held={Space:true,Enter:true};
  save();focusPanel();announceStatus(message);say(message,schedule);
@@ -201,13 +219,16 @@ function captureKey(e){
  if(e.key==='Escape'){e.preventDefault();finishCapture('Your switch keys have not changed.');return}
  e.preventDefault();
  if(e.repeat||e.isComposing||performance.now()<capture.readyAt)return;
+ if(capture.previous){if(switchCommand(e,prefs)==='Enter')finishCapture(keySummary(),true);return}
  const id=switchKeyId(e),role=capture.steps[capture.step];
  if(!usableSwitchKey(id)||e.ctrlKey||e.altKey||e.metaKey){askForSwitch('That key cannot be used.');return}
  if(Object.values(capture.chosen).includes(id)){askForSwitch('That is already button 1. Use a different switch.');return}
  capture.chosen[role]=id;
  if(++capture.step<capture.steps.length){askForSwitch(switchKeyLabel(id)+' chosen.');return}
+ const previous=prefs;
  prefs=capture.steps.length===1?assignSwitchKey(prefs,role,id):{...prefs,...capture.chosen};
- finishCapture(keySummary());
+ if(usesSwitch('MouseLeft')&&!usesSwitch('MouseLeft',previous)){tryLeftClick(previous);return}
+ finishCapture(keySummary(),true);
 }
 function renderProfiles(){
  profileControls.replaceChildren();
@@ -295,12 +316,19 @@ function bindFrameKeyboardExit(){
 // each page load; repeat binding is harmless. Standard keys never need any of this.
 let gameKeysTimer=null;
 function onGameKey(e){
- if(!active||e.currentTarget!==frame.contentWindow||keyboardNavigation&&active.keyboardNavigation===1)return;
+ if(!active||e.currentTarget!==frame.contentWindow||gameInKeyboardMode())return;
  forwardSwitchKey(e,prefs);
 }
+const gameInKeyboardMode=()=>keyboardNavigation&&active?.keyboardNavigation===1;
+function pressInGame(id,type){
+ try{const doc=frame.contentDocument;sendSwitchCommand(doc.activeElement??doc.body??doc,type,switchCommand({code:id,key:id},prefs))}catch{}
+}
+const gameMouse=createMouseSwitch({claims:id=>!!active&&!gameInKeyboardMode()&&usesSwitch(id),press:pressInGame});
+function onGameMouse(e){if(e.currentTarget===frame.contentWindow)gameMouse(e)}
 function bindGameKeys(){
  try{
   const w=frame.contentWindow;
+  for(const type of mouseSwitchEvents)w.addEventListener(type,onGameMouse,true);
   w.addEventListener('keydown',onGameKey,true);w.addEventListener('keyup',onGameKey,true);
   w.addEventListener('pagehide',nextGamePage);
  }catch{} // An error page from the browser is not readable.
@@ -615,11 +643,13 @@ document.addEventListener('click',e=>{
  if(e.detail>0)markPassive(e.target.closest?.('button')??null);
  void restoreEnhanced();
 },{capture:true});
-document.addEventListener('keyup',e=>{
+document.addEventListener('keyup',switchUp);
+document.addEventListener('keydown',switchDown);
+function switchUp(e){
  const key=switchCommand(e,prefs);
  if(key&&held[key]){held[key]=false;lastInput[key]=performance.now()}
-});
-document.addEventListener('keydown',e=>{
+}
+function switchDown(e){
  if(switchCommand(e,prefs))void restoreEnhanced();
  if(capture){captureKey(e);return}
  if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}
@@ -679,7 +709,19 @@ document.addEventListener('keydown',e=>{
  if(panel!==tutorial&&autoMode()&&prefs.parking==='chosen'&&!active){
   if(narrator.busy)parkAfterNarration=true;else parkScanning();
  }else if(!prefs.waitForSpeech||!speech.busy)schedule();
+}
+// While choosing, any click is an answer except a left click on Cancel. Otherwise only
+// the chosen buttons are switches. Over the hub's own edges during a game, a switch
+// click still belongs to the game.
+const hubMouse=createMouseSwitch({
+ claims:(id,e)=>capture&&!capture.previous?id!=='MouseLeft'||!e.target.closest?.('button'):usesSwitch(id)&&!(active?gameInKeyboardMode():keyboardMode()),
+ press:(id,type)=>{
+  if(active){pressInGame(id,type);return}
+  const e={code:id,key:id,repeat:false,preventDefault(){}};
+  if(type==='keydown')switchDown(e);else switchUp(e);
+ }
 });
+for(const type of mouseSwitchEvents)window.addEventListener(type,hubMouse,true);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){gameSpeech.reset();if(capture)finishCapture('Your switch keys have not changed.');stop();return}
  if(active)return;

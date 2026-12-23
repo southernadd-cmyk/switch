@@ -22,13 +22,38 @@ export function switchCommand(e,p=defaults){
  return id===p.selectKey?'Enter':id===p.nextKey?'Space':id==='Space'||id==='Enter'?id:null;
 }
 export const customSwitchKeys=p=>p.nextKey!=='Space'||p.selectKey!=='Enter';
+const mouseSwitches=['MouseLeft','MouseMiddle','MouseRight'];
 export function switchKeyLabel(id){
+ if(mouseSwitches.includes(id))return id.slice(5)+' click';
  return id.replace(/^(?:Key|Digit)(?=.$)/,'').replace(/^Arrow(\w+)$/,'$1 arrow').replace(/([a-z])([A-Z0-9])/g,'$1 $2').replace(/^./,c=>c.toUpperCase());
 }
 /** Change one button. A key already used by the other button swaps the two. */
 export function assignSwitchKey(p,button,id){
  const other=button==='nextKey'?'selectKey':'nextKey';
  return {...p,[button]:id,...(p[other]===id?{[other]:p[button]}:{})};
+}
+export const mouseSwitchEvents=['pointerdown','pointerup','mousedown','mouseup','click','auxclick','dblclick','contextmenu'];
+/** Listener that turns mouse buttons into switch presses. A claimed press is hidden
+ *  from the page completely, so it cannot also click whatever is under the pointer.
+ *  Shift always gives an ordinary click. Touch is left alone: it has no Shift. */
+export function createMouseSwitch({claims,press}){
+ let touch=false;const down=new Set(),hidden=new Set();
+ return e=>{
+  if(e.type==='pointerdown')touch=e.pointerType==='touch';
+  const id=mouseSwitches[e.button];
+  // Keyboard and assistive-technology activation arrives as a click with no detail.
+  if(!e.isTrusted||touch||!id||e.type==='click'&&!e.detail||e.type==='contextmenu'&&id!=='MouseRight')return;
+  const starts=e.type==='pointerdown'||e.type==='mousedown';
+  if(starts)hidden.delete(id);
+  // The rest of a claimed press stays hidden even if that press changed the keys.
+  if(!hidden.has(id)&&(e.shiftKey||!claims(id,e)))return;
+  if(starts)hidden.add(id);
+  e.stopImmediatePropagation();
+  // Cancelling pointerdown would stop the mousedown this relies on.
+  if(e.type!=='pointerdown')e.preventDefault();
+  if(e.type==='mousedown'&&!down.has(id)){down.add(id);press(id,'keydown',e)}
+  if(e.type==='mouseup'&&down.delete(id))press(id,'keyup',e);
+ };
 }
 const forwardedKeys=new WeakSet();
 let spaceTarget=null;
@@ -38,22 +63,27 @@ export function forwardSwitchKey(e,p){
  if(forwardedKeys.has(e)||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return false;
  const command=switchCommand(e,p),standard=switchCommand(e);
  if(!command||command===standard)return false;
- const target=e.composedPath()[0]??e.target,doc=target.ownerDocument??target.document??target;
+ const target=e.composedPath()[0]??e.target;
  // Typing a name must still type.
  if(isTextField(target)&&(standard||e.key.length===1))return false;
  e.preventDefault();e.stopImmediatePropagation();
+ sendSwitchCommand(target,e.type,command,e);
+ return true;
+}
+/** Give a game one Space or Enter event, as if it came from the keyboard. */
+export function sendSwitchCommand(target,type,command,{repeat=false,shiftKey=false}={}){
+ const doc=target.ownerDocument??target.document??target;
  const code=command==='Space'?32:13,Event=doc.defaultView.KeyboardEvent;
- const copy=new Event(e.type,{key:command==='Space'?' ':'Enter',code:command,keyCode:code,which:code,repeat:e.repeat,shiftKey:e.shiftKey,bubbles:true,cancelable:true,composed:true,view:doc.defaultView});
+ const copy=new Event(type,{key:command==='Space'?' ':'Enter',code:command,keyCode:code,which:code,repeat,shiftKey,bubbles:true,cancelable:true,composed:true,view:doc.defaultView});
  if(copy.keyCode!==code)for(const name of ['keyCode','which'])Object.defineProperty(copy,name,{value:code});
  forwardedKeys.add(copy);
  const proceed=target.dispatchEvent(copy);
  // Browsers do not press the focused button for a script-made key, so do it here:
  // on Enter going down, or on Space coming up, unless the game handled the key.
  const pressable=target.closest?.('button,summary,input:is([type=button],[type=submit],[type=reset],[type=image])'+(command==='Enter'?',a[href]':',input:is([type=checkbox],[type=radio])'));
- if(command==='Enter'){if(e.type==='keydown'&&proceed&&!e.repeat)pressable?.click()}
- else if(e.type==='keydown'){if(!e.repeat)spaceTarget=proceed?pressable:null}
+ if(command==='Enter'){if(type==='keydown'&&proceed&&!repeat)pressable?.click()}
+ else if(type==='keydown'){if(!repeat)spaceTarget=proceed?pressable:null}
  else{const armed=spaceTarget;spaceTarget=null;if(proceed&&armed&&armed===pressable)armed.click()}
- return true;
 }
 
 export function profileState(raw,current){

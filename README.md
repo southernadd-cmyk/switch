@@ -44,7 +44,7 @@ The first five are the original registered games. The catalogue supports additio
 - **Select profile:** four local slots, active-player label, automatic preference saving and separate history and milestones.
 - **Recently played:** up to five distinct recent games per player, with a quick replay option.
 - **Achievements:** optional personal milestones and game-specific achievements, with earned/not-yet-earned labels and a hide/show preference.
-- **Accessibility settings:** automatic/manual scanning, scan interval, speech, Space Brake and a choice of switch keys (under Test and calibrate switches); advanced display, speech and scanning settings.
+- **Accessibility settings:** automatic/manual scanning, scan interval, speech, Space Brake and a choice of switch keys or mouse clicks (under Test and calibrate switches); advanced display, speech and scanning settings.
 - **Practice:** calibration counters, input filtering, a selectable practice target and a guided one-/two-switch tutorial that does not change saved controls.
 - **Teachers and carers:** guidance on setup, play sessions, troubleshooting and privacy; read-only player summaries and confirmed local profile deletion.
 - **About:** accessible design overview with spoken information.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState} from '../core.js';
+import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch} from '../core.js';
 import {scanState,messages} from '../protocol.js';
 const key=(code,k=code)=>({code,key:k});
 test('standard keys are the default and need no translation',()=>{
@@ -30,4 +30,18 @@ test('keys belong to the player and are not sent to games',()=>{
  const p=preferences({nextKey:'KeyA',selectKey:'KeyB'});
  assert.equal(profileState(null,p).slots[0].nextKey,'KeyA');
  assert.ok(!('nextKey' in scanState(p)));assert.ok(!JSON.stringify(messages(p)).includes('KeyA'));
+});
+
+test('a claimed mouse press is hidden to its end, once, and Shift, touch and keyboard clicks are not',()=>{
+ let claim=true;const presses=[],handler=createMouseSwitch({claims:()=>claim,press:(id,type)=>{presses.push(id+':'+type);claim=false}});
+ const send=(type,extra={})=>{let blocked=false;handler({type,button:0,detail:1,isTrusted:true,pointerType:'mouse',preventDefault(){},stopImmediatePropagation(){blocked=true},...extra});return blocked};
+ const all=['pointerdown','mousedown','pointerup','mouseup','click'];
+ assert.deepEqual(all.map(t=>send(t)),[true,true,true,true,true],'Still hidden after the press changed the keys');
+ assert.deepEqual(presses,['MouseLeft:keydown','MouseLeft:keyup']);
+ claim=true;
+ assert.ok(!all.some(t=>send(t,{shiftKey:true})));
+ assert.equal(send('click',{detail:0}),false);assert.equal(send('mousedown',{button:3}),false);
+ assert.ok(!all.some(t=>send(t,{pointerType:'touch'})));
+ assert.equal(presses.length,2);
+ assert.deepEqual(['MouseLeft','MouseRight'].map(switchKeyLabel),['Left click','Right click']);
 });

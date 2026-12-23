@@ -10,6 +10,7 @@ const root=resolve('site'),mime={'.html':'text/html','.js':'text/javascript','.c
 // The first listener is the hard case: window capture, from the first script in the page.
 const fixture=`<!doctype html><html lang="en"><title>Fixture</title><script>
 window.log=[];for(const t of ['keydown','keyup'])addEventListener(t,e=>log.push(t+':'+e.code+':'+e.key+':'+e.keyCode),true);
+for(const t of ['pointerdown','mousedown','pointerup','mouseup','auxclick','contextmenu'])addEventListener(t,()=>log.push(t),true);
 </script><h1>Fixture</h1><button id="b" onclick="log.push('click')">Go</button><input id="name"><script>
 addEventListener('keydown',e=>{if(e.code==='Enter'&&window.leave)parent.postMessage({action:'closeApp'},location.origin)});
 </script></html>`;
@@ -99,6 +100,48 @@ try{
   await page.locator('#menu').waitFor();
   const before=await page.locator('.scanned').textContent();await page.waitForTimeout(100);await page.keyboard.press(nextKey);
   assert.notEqual(await page.locator('.scanned').textContent().catch(()=>''),before);
+ });
+ const cancelTitle=page=>page.locator('#switch-keys-title').textContent();
+ const mouse=async(page,button='left',x=640,y=690)=>{await page.waitForTimeout(350);await page.mouse.click(x,y,{button})};
+ await check('left click is saved only after button 2 confirms it, then counts anywhere',async()=>{
+  const page=await open();await openKeys(page);
+  await page.locator('#switch-keys-controls button').filter({hasText:'Set both'}).click();
+  // The pointer is still where Set both was: that must not be Cancel.
+  await page.waitForTimeout(350);await page.mouse.down();await page.mouse.up();
+  assert.match(await cancelTitle(page),/button 2/);
+  await mouse(page,'right');
+  assert.match(await cancelTitle(page),/to keep these/);assert.deepEqual(await saved(page),['Space','Enter']);
+  await mouse(page,'left');assert.match(await cancelTitle(page),/to keep these/,'Button 1 does not confirm');
+  await mouse(page,'right');assert.deepEqual(await saved(page),['MouseLeft','MouseRight']);
+  assert.match(await page.locator('#hint').textContent(),/Shift\+click/);
+  // The pointer rests on one choice while the highlight is on another.
+  const box=await page.locator('#switch-keys-controls button').first().boundingBox();
+  for(let i=0;i<8&&!await page.locator('.scanned').filter({hasText:'Back to switch test'}).count();i++)await mouse(page,'left',box.x+20,box.y+20);
+  await mouse(page,'right',box.x+20,box.y+20);await page.locator('#calibration').waitFor();
+  await page.locator('#calibration-controls button').filter({hasText:'Back to settings'}).click({modifiers:['Shift']});
+  await page.locator('#settings').waitFor();
+ });
+ await check('unconfirmed left click goes back, and Cancel still clicks',async()=>{
+  const page=await open();await openKeys(page);
+  await click(page,'#switch-keys-controls','Button 2');await mouse(page);assert.match(await cancelTitle(page),/to keep these/);
+  await page.keyboard.press('Escape');assert.equal(await cancelTitle(page),'Choose switch keys');
+  assert.deepEqual(await saved(page),['Space','Enter']);
+  await click(page,'#switch-keys-controls','Button 2');await page.waitForTimeout(350);
+  await page.locator('.capture-cancel').click();assert.equal(await cancelTitle(page),'Choose switch keys');
+  assert.deepEqual(await saved(page),['Space','Enter']);
+ });
+ await check('games receive one Space or Enter for each click, and no click',async()=>{
+  const page=await open({nextKey:'MouseLeft',selectKey:'MouseRight'}),game=await play(page);
+  await game.evaluate(()=>{document.activeElement.blur();log.length=0});
+  const box=await game.locator('#b').boundingBox(),x=box.x+5,y=box.y+5;
+  await mouse(page,'left',x,y);await mouse(page,'right',x,y);
+  assert.deepEqual(await game.evaluate(()=>log.splice(0)),['keydown:Space: :32','keyup:Space: :32','keydown:Enter:Enter:13','keyup:Enter:Enter:13']);
+  // The hub's own Return button is not pressed by a switch, but is by Shift+click.
+  const back=await page.locator('#back').boundingBox();
+  await mouse(page,'left',back.x+5,back.y+5);
+  assert.deepEqual(await game.evaluate(()=>log.splice(0)),['keydown:Space: :32','keyup:Space: :32']);
+  await game.locator('#b').click({modifiers:['Shift']});assert.ok((await game.evaluate(()=>log.splice(0))).includes('click'));
+  await page.locator('#back').click({modifiers:['Shift']});await page.locator('#menu').waitFor();
  });
  await check('standard keys reach games untouched',async()=>{
   const page=await open(),game=await play(page);
