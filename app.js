@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames} from './core.js';
+import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -66,6 +66,10 @@ let achievements=achievementState(null,history);
 try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
 let panel=menu,index=-1,timer=null,active=null,braked=false,parkAfterNarration=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
+const keysPanel=document.querySelector('#switch-keys'),keysControls=document.querySelector('#switch-keys-controls'),keysTitle=document.querySelector('#switch-keys-title'),keysText=document.querySelector('#switch-keys-text');
+// Set while waiting for the player to press the switch they want to use.
+let capture=null;
+const nextName=()=>switchKeyLabel(prefs.nextKey),selectName=()=>switchKeyLabel(prefs.selectKey);
 // Buttons focused by the hub or a pointer, not by Tab/assistive technology: never an
 // alternative to the scan highlight. Cleared as soon as focus really moves.
 let passiveFocus=null;
@@ -94,7 +98,7 @@ function sayLabel(text,done){
  speech.speak(text,prefs,reason=>speechResult(reason,done));
 }
 function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarration=false;narrator.cancel()}
-function schedule(){clearTimeout(timer);timer=null;if(!keyboardMode()&&autoMode()&&!active&&!braked&&!parked&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
+function schedule(){clearTimeout(timer);timer=null;if(!keyboardMode()&&autoMode()&&!active&&!braked&&!parked&&!capture&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
 function buttons(){return [...panel.querySelectorAll('button')]}
 function updateSwitchMode(){switchMode.textContent=keyboardMode()?'Keyboard mode':(active?prefs.autoScan:autoMode())?'One switch mode':'Two switch mode'}
 // Keep visual status available in the accessibility tree without announcing
@@ -102,9 +106,9 @@ function updateSwitchMode(){switchMode.textContent=keyboardMode()?'Keyboard mode
 const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
-function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice)statusAnnouncement.textContent='';status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Space to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
+function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice)statusAnnouncement.textContent='';status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':nextName()+' to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · Press to select':'Button 1: Next · Button 2: Select'}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
-function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();announceStatus('Scanning parked. Enter to resume.');sayLabel('Scanning parked. Enter to resume.',()=>{})}
+function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();const message='Scanning parked. '+selectName()+' to resume.';announceStatus(message);sayLabel(message,()=>{})}
 function reset(){stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
 // Redrawing a panel removes the focused button. Keyboard and screen-reader users
 // continue from its replacement, or from the panel when there is no equivalent.
@@ -142,10 +146,10 @@ function updateShared(type,patch){
 window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>updateShared('narbe-scan-settings-changed',p),subscribe:cb=>scanObservers.add(cb),unsubscribe:cb=>scanObservers.delete(cb),setAutoScan:v=>updateShared('narbe-scan-settings-changed',{autoScan:v}),setScanSpeedIndex:v=>updateShared('narbe-scan-settings-changed',{scanSpeedIndex:v})};
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
-function save(){persist();if(panel===calibration)renderCalibration();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'On: automatic scanning. Off: Space to scan.');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.')},'Check input and practise scanning');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settings,'Back to games',()=>show(menu))}
+function save(){persist();if(panel===calibration)renderCalibration();else if(panel===keysPanel)renderSwitchKeys();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
+function renderSettings(){settings.replaceChildren();button(settings,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'On: automatic scanning. Off: '+nextName()+' to scan.');button(settings,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settings,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settings,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settings,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. '+nextName()+' scans, '+selectName()+' selects. In one switch mode, '+selectName()+' selects and '+nextName()+' brakes when enabled.')},'Check input and practise scanning');button(settings,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settings,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settings,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settings,'Back to games',()=>show(menu))}
 function updateReport(){
- report.textContent='Space: '+counts.Space+' · Enter: '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
+ report.textContent=nextName()+': '+counts.Space+' · '+selectName()+': '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
 function renderCalibration(){
  calibrationControls.replaceChildren();updateReport();
@@ -153,16 +157,65 @@ function renderCalibration(){
  button(calibrationControls,prefs.autoScan?'One switch':'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode').dataset.focusKey='mode';
  button(calibrationControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()},'Adjust automatic scan speed');
  button(calibrationControls,'Input filter: '+prefs.inputSensitivity+' ms',()=>{const values=[50,100,200,300];prefs={...prefs,inputSensitivity:values[(values.indexOf(prefs.inputSensitivity)+1)%values.length]};save()},'Ignore rapid repeat presses');
+ button(calibrationControls,'Choose switch keys',()=>{renderSwitchKeys();show(keysPanel);say(keysText.textContent,schedule)},'Button 1: '+nextName()+' · Button 2: '+selectName());
  button(calibrationControls,'Reset counters',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;updateReport();say('Counters reset.',schedule)});
  button(calibrationControls,'Back to settings',()=>{renderSettings();show(settings)});
+}
+const roles={nextKey:'button 1, Next',selectKey:'button 2, Select'};
+const keySummary=()=>'Button 1 is '+nextName()+'. Button 2 is '+selectName()+'.';
+function renderSwitchKeys(){
+ keysControls.replaceChildren();
+ keysTitle.textContent='Choose switch keys';
+ keysText.textContent=keySummary()+' Button 1 moves to the next choice, or pauses automatic scanning. Button 2 selects. Games may still say Space for button 1 and Enter for button 2.';
+ button(keysControls,'Set both buttons',()=>startCapture(['nextKey','selectKey']),'Press each switch when asked');
+ button(keysControls,'Button 1: '+nextName(),()=>startCapture(['nextKey']),'Next · Choose a different switch');
+ button(keysControls,'Button 2: '+selectName(),()=>startCapture(['selectKey']),'Select · Choose a different switch');
+ button(keysControls,'Use Space and Enter',()=>{prefs={...prefs,nextKey:defaults.nextKey,selectKey:defaults.selectKey};save();say(keySummary(),schedule)},'Return to the standard keys');
+ button(keysControls,'Back to switch test',()=>{renderCalibration();show(calibration)});
+}
+const captureSeconds=20;
+function startCapture(steps){
+ stop();capture={steps,step:0,chosen:{},timer:null,readyAt:0};askForSwitch();
+}
+function askForSwitch(problem=''){
+ const role=roles[capture.steps[capture.step]];
+ // The press that got here may bounce. Do not take it as the answer.
+ capture.readyAt=performance.now()+Math.max(300,prefs.inputSensitivity);
+ clearTimeout(capture.timer);capture.timer=setTimeout(()=>finishCapture('No switch pressed. Your switch keys have not changed.'),captureSeconds*1000);
+ keysTitle.textContent='Press the switch for '+role;
+ keysText.textContent=(problem?problem+' ':'')+'Press it now. If nothing is pressed for '+captureSeconds+' seconds, nothing changes.';
+ keysControls.replaceChildren();index=-1;
+ button(keysControls,'Cancel',()=>finishCapture('Your switch keys have not changed.'),'Click, or press Escape');
+ lastFocus=null;focusPanel();
+ const message=(problem?problem+' ':'')+keysTitle.textContent+'.';
+ announceStatus(message);say(message,()=>{});
+}
+function endCapture(){if(capture){clearTimeout(capture.timer);capture=null}}
+function finishCapture(message){
+ endCapture();
+ // The last press may still be held or bounce. Do not treat it as a choice.
+ const now=performance.now();lastInput={Space:now,Enter:now};held={Space:true,Enter:true};
+ save();focusPanel();announceStatus(message);say(message,schedule);
+}
+function captureKey(e){
+ if(e.key==='Escape'){e.preventDefault();finishCapture('Your switch keys have not changed.');return}
+ e.preventDefault();
+ if(e.repeat||e.isComposing||performance.now()<capture.readyAt)return;
+ const id=switchKeyId(e),role=capture.steps[capture.step];
+ if(!usableSwitchKey(id)||e.ctrlKey||e.altKey||e.metaKey){askForSwitch('That key cannot be used.');return}
+ if(Object.values(capture.chosen).includes(id)){askForSwitch('That is already button 1. Use a different switch.');return}
+ capture.chosen[role]=id;
+ if(++capture.step<capture.steps.length){askForSwitch(switchKeyLabel(id)+' chosen.');return}
+ prefs=capture.steps.length===1?assignSwitchKey(prefs,role,id):{...prefs,...capture.chosen};
+ finishCapture(keySummary());
 }
 function renderProfiles(){
  profileControls.replaceChildren();
  profiles.slots.forEach((slot,i)=>{const current=i===profiles.selected;const b=button(profileControls,'Player '+(i+1)+(current?' — active':slot?'':' — new'),()=>{profiles=selectProfile(profiles,i,prefs);prefs=preferences(profiles.slots[i]);persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();focusPanel()}
-function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);back.setAttribute('aria-label','Return to games from '+g.title);frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
+function show(p){endCapture();keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();focusPanel()}
+function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null;
@@ -236,6 +289,38 @@ function bindFrameKeyboardExit(){
    }
   },true);
  }catch{} // Game-origin restrictions must not prevent ordinary game play.
+}
+// Games listen for Space and Enter. Translate a player's own switch keys inside the
+// game page. Bind before the game's own listeners where possible, and again after
+// each page load; repeat binding is harmless. Standard keys never need any of this.
+let gameKeysTimer=null;
+function onGameKey(e){
+ if(!active||e.currentTarget!==frame.contentWindow||keyboardNavigation&&active.keyboardNavigation===1)return;
+ forwardSwitchKey(e,prefs);
+}
+function bindGameKeys(){
+ try{
+  const w=frame.contentWindow;
+  w.addEventListener('keydown',onGameKey,true);w.addEventListener('keyup',onGameKey,true);
+  w.addEventListener('pagehide',nextGamePage);
+ }catch{} // An error page from the browser is not readable.
+}
+// When one page leaves, look for its replacement without timer delays, so the
+// hub is listening before the game's scripts arrive.
+const pageTurn=new MessageChannel();
+let leavingPage=null,pageTurnEnds=0;
+function nextGamePage(e){leavingPage=e.target;pageTurnEnds=performance.now()+2000;watchGameKeys();pageTurn.port2.postMessage(0)}
+pageTurn.port1.onmessage=()=>{
+ if(!active)return;
+ let page=null;try{page=frame.contentDocument}catch{}
+ if(page&&page!==leavingPage)bindGameKeys();
+ else if(performance.now()<pageTurnEnds)pageTurn.port2.postMessage(0);
+};
+function watchGameKeys(){
+ clearInterval(gameKeysTimer);
+ if(!active||!customSwitchKeys(prefs))return;
+ bindGameKeys();
+ gameKeysTimer=setInterval(()=>{if(active)bindGameKeys();else clearInterval(gameKeysTimer)},20);
 }
 back.addEventListener('click',exit);
 function showGameInfo(g){
@@ -344,14 +429,14 @@ function renderTutorial(){
   add('Practise one switch',()=>{lessonMode=true;goLesson(1)});
   add('Practise two switches',()=>{lessonMode=false;goLesson(1)});
  }else if(lesson===1){
-  tutorialTitle.textContent='Find the target';tutorialText.textContent=lessonMode?'Wait for the highlight to reach Select me, then press Enter.':'Press Space to move the highlight to Select me, then press Enter.';
+  tutorialTitle.textContent='Find the target';tutorialText.textContent=lessonMode?'Wait for the highlight to reach Select me, then press '+selectName()+'.':'Press '+nextName()+' to move the highlight to Select me, then press '+selectName()+'.';
   add('Select me',()=>goLesson(2));
  }else if(lesson===2){
-  tutorialTitle.textContent='Choose the correct item';tutorialText.textContent='Find and select the target labelled Star. '+(lessonMode?'Wait for the highlight to move.':'Press Space to move the highlight.')+' If you select another item, try again.';
+  tutorialTitle.textContent='Choose the correct item';tutorialText.textContent='Find and select the target labelled Star. '+(lessonMode?'Wait for the highlight to move.':'Press '+nextName()+' to move the highlight.')+' If you select another item, try again.';
   const retry=()=>{stop();say('Try again. Select Star.',schedule)};
   add('Circle',retry);add('Star',()=>goLesson(3));add('Square',retry);
  }else if(lesson===3){
-  tutorialTitle.textContent='Return safely';tutorialText.textContent=lessonMode?'The highlight cycles through the choices, including a blank stop. Space pauses or resumes scanning in this tutorial. Select Finish practice when highlighted.':'The highlight cycles through the choices, including a blank stop. Press Space to continue past the blank stop. Select Finish practice when highlighted.';
+  tutorialTitle.textContent='Return safely';tutorialText.textContent=lessonMode?'The highlight cycles through the choices, including a blank stop. '+nextName()+' pauses or resumes scanning in this tutorial. Select Finish practice when highlighted.':'The highlight cycles through the choices, including a blank stop. Press '+nextName()+' to continue past the blank stop. Select Finish practice when highlighted.';
   add('Finish practice',()=>goLesson(4));
  }else{
   tutorialTitle.textContent='Well done!';tutorialText.textContent='You have practised finding and selecting targets. Your saved accessibility settings have not changed. You can practise again or return to the games.';
@@ -514,7 +599,7 @@ async function retryGame(g){
 window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){announceStatus('Offline — hub settings available; games require internet.');sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
 queueMicrotask(()=>void refreshCatalogue());
-function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded();if(active&&framePage()?.ready)bindFrameKeyboardExit()}}
+function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded();if(active&&framePage()?.ready){bindFrameKeyboardExit();if(customSwitchKeys(prefs)){clearInterval(gameKeysTimer);bindGameKeys()}}}}
 frame.addEventListener('load',frameLoaded);
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);
@@ -531,17 +616,20 @@ document.addEventListener('click',e=>{
  void restoreEnhanced();
 },{capture:true});
 document.addEventListener('keyup',e=>{
- const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
+ const key=switchCommand(e,prefs);
  if(key&&held[key]){held[key]=false;lastInput[key]=performance.now()}
 });
 document.addEventListener('keydown',e=>{
- if(e.code==='Space'||e.key==='Enter')void restoreEnhanced();
+ if(switchCommand(e,prefs))void restoreEnhanced();
+ if(capture){captureKey(e);return}
  if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}
  // Tab is ordinary keyboard navigation, never a switch command. Clear only
  // pointer/passive focus ownership; do not alter the scanner's timing or index.
  if(e.key==='Tab'){passiveFocus=null;return}
  if(document.hidden)return;
- const key=e.code==='Space'?'Space':e.key==='Enter'?'Enter':null;
+ const key=switchCommand(e,prefs);
+ // Browser shortcuts such as Ctrl+R are not presses of a chosen letter switch.
+ if((e.ctrlKey||e.altKey||e.metaKey)&&!switchCommand(e))return;
  if(!key)return;
  // Native buttons own both activation keys in explicit keyboard mode. Do
  // not move the switch cursor, apply switch debounce, or duplicate clicks.
@@ -554,6 +642,8 @@ document.addEventListener('keydown',e=>{
   const now=performance.now();
   if(!acceptSwitch(lastInput[key],now,prefs.inputSensitivity,false)){e.preventDefault();return}
   lastInput[key]=now;held[key]=true;
+  // Only a real Enter presses the focused button by itself.
+  if(e.key!=='Enter'){e.preventDefault();focused.click()}
   return;
  }
  e.preventDefault();
@@ -585,16 +675,16 @@ document.addEventListener('keydown',e=>{
  const choice=buttons()[index];
  if(!choice)return;
  stop();choice.click();
- if(previewBusy)return;
+ if(previewBusy||capture)return;
  if(panel!==tutorial&&autoMode()&&prefs.parking==='chosen'&&!active){
   if(narrator.busy)parkAfterNarration=true;else parkScanning();
  }else if(!prefs.waitForSpeech||!speech.busy)schedule();
 });
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){gameSpeech.reset();stop();return}
+ if(document.hidden){gameSpeech.reset();if(capture)finishCapture('Your switch keys have not changed.');stop();return}
  if(active)return;
  // Resume a full interval, not a stale callback or an accidental unpark.
- if(parked){announceStatus('Scanning parked. Enter to resume.');return}
+ if(parked){announceStatus('Scanning parked. '+selectName()+' to resume.');return}
  if(braked){announceStatus('Scanning paused');return}
  paint();schedule();
 });
