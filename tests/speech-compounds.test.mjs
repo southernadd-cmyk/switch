@@ -105,3 +105,14 @@ test('football scores, ranges, money and big numbers are spoken',()=>{
  ])assert.equal(say(text),spoken,text);
  for(const text of ['1-2','2–1–0','1–2/3','1234567890'])assert.throws(()=>say(text),text);
 });
+
+test('plurals that games build as they run are spoken from the singular',()=>{
+ const dict={grunt:'t',shooter:'n',fuse:'z',box:'s',fairy:'i',is:'k',bu:'n',la:'n',fuses:'k'},sounds={t:1,n:2,z:3,s:4,i:5,k:6,'ᵻ':7};
+ const said=word=>tokenize(word,dict,sounds).slice(1,-2);
+ assert.deepEqual(said('Grunts'),[1,4]);
+ assert.deepEqual(said('shooters'),[2,3]);
+ assert.deepEqual(said('boxes'),[4,7,3]);
+ assert.deepEqual(said('fairies'),[5,3]);
+ assert.deepEqual(said('fuses'),[6],'The dictionary wins over the rule');
+ for(const word of ['walkers','bus','las','gruntss'])assert.throws(()=>said(word),/Unknown word/);
+});

@@ -1,13 +1,15 @@
 // Experimental bounded text frontend. Unknown words are explicitly rejected.
 const small=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
 const tens=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
-// "Vey's" from "Vey", by the English rule: an extra syllable after a hissing sound, s after an
-// unvoiced one, z otherwise. Any name the voice knows can then own things, without a second entry.
-function possessive(word,lex){
- const owner=word.endsWith("'s")?word.slice(0,-2):'';
- if(!owner||!Object.hasOwn(lex,owner))return null;
- const last=lex[owner].replace(/[ˈˌː]+$/,'').at(-1);
- return lex[owner]+(/[szʃʒʧʤ]/.test(last)?'ᵻz':/[ptkfθ]/.test(last)?'s':'z');
+// "Vey's" from "Vey" and "grunts" from "grunt", by the English rule: an extra syllable after a hissing
+// sound, s after an unvoiced one, z otherwise. Games build plurals as they run, so no word list has them all.
+function withEnding(word,lex){
+ const owner=word.endsWith("'s"),known=w=>w.length>(owner?0:2)&&Object.hasOwn(lex,w);
+ const bases=owner?[word.slice(0,-2)]:/[^siu]s$/.test(word)?[word.slice(0,-1),...(/ies$/.test(word)?[word.slice(0,-3)+'y']:/(?:[sxz]|ch|sh)es$/.test(word)?[word.slice(0,-2)]:[])]:[];
+ const base=bases.find(known);
+ if(!base)return null;
+ const last=lex[base].replace(/[ˈˌː]+$/,'').at(-1);
+ return lex[base]+(/[szʃʒʧʤ]/.test(last)?'ᵻz':/[ptkfθ]/.test(last)?'s':'z');
 }
 export function numberWords(n){
  if(!Number.isInteger(n)||n<0||n>999999999)throw Error('Unsupported number; use device speech');
@@ -104,7 +106,7 @@ export function tokenize(text,lex,vocab,labels={}){
  if(!normalized||!/^[\p{Script=Latin}' ,.!?]+$/u.test(normalized))throw Error('Unsupported text; use device speech');
  const parts=normalized.match(/\p{Script=Latin}+(?:'\p{Script=Latin}+)*|[,.!?]| +/gu)||[];
  const phonemes=parts.map(p=>{
-  if(/^\p{Script=Latin}/u.test(p)){const known=Object.hasOwn(lex,p)?lex[p]:possessive(p,lex);if(!known)throw Error('Unknown word: '+p);return known}
+  if(/^\p{Script=Latin}/u.test(p)){const known=Object.hasOwn(lex,p)?lex[p]:withEnding(p,lex);if(!known)throw Error('Unknown word: '+p);return known}
   return p;
  }).join('');
  const ids=[0];
