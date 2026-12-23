@@ -73,6 +73,14 @@ const descriptions={
   'Take charge one match at a time across a league season.'
  ]
 };
+/** One or two genres per game, from one short shared list so that the same word always means the same thing. */
+export const genreNames=Object.freeze(['Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
+const genres={
+ office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
+ civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle']
+};
+export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
  const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
  return {overview,challenge,session,controls:game.keyboardNavigation===1?'One-switch or two-switch scanning; native keyboard mode supported.':'One-switch or two-switch scanning with shared speech and scan settings.'};
@@ -80,7 +88,7 @@ export function gameInformation(game){
 
 export function gameDescriptionFields(game){
  const info=gameInformation(game);
- return [['About',info.overview],['Challenge',info.challenge],['Session',info.session],['Controls',info.controls]];
+ return [['About',info.overview],['Challenge',info.challenge],['Session',info.session],...(gameGenres(game).length?[['Genre',gameGenres(game).join(' and ')]]:[]),['Controls',info.controls]];
 }
 
 export function gameDescriptionSpeech(game){

@@ -123,9 +123,14 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 #menu .comic-game .cover{grid-row:1;height:100%;aspect-ratio:auto;border:0}
 #menu .comic-game strong{grid-row:2;font:600 clamp(14px,min(1.4vw,2.5vh),23px)/1.25 var(--body);min-width:0;overflow-wrap:anywhere;padding:0 4px 2px}
 #menu .comic-game small{display:none}
+/* Genres sit on the picture's lower edge, so they take no room from the title. */
+#menu .comic-game .genre-tags{grid-row:1;grid-column:1;align-self:end;display:flex;flex-wrap:wrap;gap:4px;padding:5px;min-width:0}
+.genre-tag{white-space:nowrap;font:600 clamp(13px,min(1.05vw,1.9vh),18px)/1.25 var(--body);color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:999px;padding:1px .6em}
+#menu .comic-game .cover{grid-column:1}
 #menu .comic-game.no-preview,#menu .comic-more{grid-template-rows:auto;align-content:center;justify-items:center;text-align:center}
 #menu .comic-game.no-preview .symbol,#menu .comic-more .symbol{display:block;grid-row:auto;color:var(--signal)}
 #menu .comic-game.no-preview strong,#menu .comic-more strong{grid-row:auto}
+#menu .comic-game.no-preview .genre-tags{grid-row:auto;justify-content:center;padding:0}
 .comic-future{display:grid;place-items:center;padding:8px;text-align:center;border:2px dashed var(--line);border-radius:var(--radius-sm);font-weight:600;color:var(--muted)}
 
 /* ---------- Secondary screens (settings, profiles, tutorial, achievements, etc.) ---------- */
@@ -188,7 +193,7 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  button{padding:5px}
  /* Pictures are decorative: drop them so titles keep their full size. */
  #menu .comic-game{grid-template-rows:auto;align-content:center}
- #menu .comic-game .cover{display:none}
+ #menu .comic-game :is(.cover,.genre-tags){display:none}
  #menu .comic-game strong{grid-row:auto}
 }
 @media(max-height:720px) and (min-width:601px){
@@ -253,6 +258,7 @@ iframe{width:100%;flex:1;min-height:0;border:0}
 /* Larger text */
 :root[data-large-text=true] body{font-size:clamp(18px,min(1.9vw,3.2vh),28px)}
 :root[data-large-text=true] #menu .comic-game strong{font-size:clamp(16px,min(1.7vw,2.9vh),27px)}
+:root[data-large-text=true] .genre-tag{font-size:clamp(15px,min(1.3vw,2.3vh),21px)}
 :root[data-large-text=true] #menu .comic-navigation .game strong{font-size:clamp(15px,min(1.5vw,2.7vh),25px)}
 :root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(18px,min(1.75vw,3vh),31px)}
 @media(max-height:720px) and (min-width:601px){:root[data-large-text=true] .about-accessibility #support-text{font-size:clamp(17px,min(1.85vw,3.25vh),26px)}}
@@ -273,6 +279,7 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  :root :is(h1,.comic-heading,.eyebrow,.comic-tagline,#profile-label,#hint,#switch-mode,#status,#switch-report,#tutorial-progress,.comic-home,.comic-future,#support-title,#support-text,#save-warning){color:CanvasText;font-family:var(--body)}
  :root #switch-mode,:root #profile-label{background:Canvas;border-color:CanvasText}
  :root :is(button,button.scanned,button:focus-visible),:root[data-contrast=high] :is(button.scanned,button:focus-visible){color:ButtonText;background:ButtonFace;border-color:ButtonText;box-shadow:none}
+ :root .genre-tag{color:ButtonText;background:ButtonFace;border-color:ButtonText}
  :root button small,:root #menu .comic-navigation .symbol{color:ButtonText;background:ButtonFace;border-color:ButtonText}
  :root button.scanned{outline:4px solid Highlight;border-color:Highlight}
  :root button:focus-visible:not(.scanned){outline:4px double Highlight}

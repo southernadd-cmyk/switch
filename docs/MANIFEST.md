@@ -14,6 +14,10 @@ Optional `profileSaves: 1` opts in to the profile save contract in PROTOCOL.md. 
 
 Optional `keyboardNavigation: 1` advertises a tested native keyboard receiver. Only opted-in games receive `hubKeyboard=1` when the hub is in its session keyboard mode. This flag is independent of profile saves and does not imply WCAG conformance. Do not advertise it until the receiver and critical native keyboard journeys are implemented.
 
+## Descriptions and genres
+
+The fuller description and the genre tags on a game's card are kept in `core.js` (`descriptions` and `genres`), by game id. Give a new game one or two genres from `genreNames`. A game without an entry is listed with no tags.
+
 ## Testing a game before players see it
 
 A game in `hiddenGames` (catalogue.js) is listed only when the hub is opened with `?preview=<id>`, for that visit; for example `https://southernadd-cmyk.github.io/switch/?preview=my-game`. It may pass fixed launch parameters (`launchQuery`). Its deployed manifest is used whatever `hubs.switch` says, so keep that flag false until the game is published; without a manifest it is listed as sharing its saves. The link is not a secret: anyone who has it can open the game. To publish the game, set `hubs.switch` to true in its manifest and move its entry from `hiddenGames` to `publishedGames`. Setting the flag back to false takes the game off the hub without a hub release.
