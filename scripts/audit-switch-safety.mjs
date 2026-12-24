@@ -339,7 +339,7 @@ try{
       if(b.tabIndex<0)errors.push('unreachable '+b.textContent);
       for(const attr of ['aria-labelledby','aria-describedby']){
        const refs=b.getAttribute(attr);
-       if(refs)for(const id of refs.split(/\\s+/))if(!document.getElementById(id)?.textContent.trim())errors.push('broken '+attr+' '+id);
+       if(refs)for(const id of refs.split(/\s+/))if(!document.getElementById(id)?.textContent.trim())errors.push('broken '+attr+' '+id);
       }
      }
      return errors;
