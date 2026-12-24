@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import assert from 'node:assert/strict';
-import {games} from '../core.js';
+import {games,gameGenres} from '../core.js';
 const root=resolve('site');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
 let gameMode='ok',manifestsDown=false,build='A',nativeGameId=null;
@@ -396,7 +396,7 @@ try{
    await panel('support','');
    await activate('support','Back to games');
    for(const g of games){
-    await activate('menu',g.title);
+    await activate('menu',[g.title,...gameGenres(g)].join(' '));
     await panel('game-info',g.title);
     await activate('game-info','Back to games');
    }
