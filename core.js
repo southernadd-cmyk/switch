@@ -161,6 +161,11 @@ const descriptions={
   'Drive, floor it, creep or throw a chicken. Going fast is loud. You can see what every rival will do next, and each choice shows who the manticore would grab.',
   'Six races make a season, with choices between them that lead to eight endings. A practice lap teaches you first. Nothing is timed, and you can carry on later.'
  ],
+ bass:[
+  'You’re Robert Foster, snatched from your home and brought to a city run by a machine. Find out why it wants you, with help from your sarcastic robot friend Joey.',
+  'Pick things in the picture by name, then use them, look at them, or try something you carry. When you meet people, choose what to say. The original 1994 voices are here.',
+  'The game saves by itself. Foster can die, but you can go back to an earlier moment and try again. The first visit takes a little while to load.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
@@ -172,7 +177,7 @@ export const genreNames=Object.freeze(['Action','Adventure','Board game','Drivin
 const genres={
  office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
