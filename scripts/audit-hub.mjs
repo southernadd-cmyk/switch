@@ -245,7 +245,7 @@ try{
    assert.equal(await page.locator('#menu [data-game="office"]').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true,'Return restores catalogue focus');
    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-recent-v1'))),[[],['office'],[],[]]);
    await page.locator('#menu button').filter({hasText:'Recently played'}).click();
-   assert.match(await page.locator('#recent-controls').innerText(),/Play again: The Office/);
+   assert.match(await page.locator('#recent-controls').innerText(),/Play again: THE OFFICE - Wrestling Management/);
    await page.locator('#recent-controls button').filter({hasText:'Play again: The Office'}).click();
    assert.ok(await page.locator('#player').isVisible());
    await page.locator('#back').click();
@@ -324,7 +324,7 @@ try{
    await page.locator('#support-controls button').filter({hasText:'Player 2'}).click();
    assert.match(await page.locator('#support-title').innerText(),/Player 2/);
    await page.locator('#support-controls button').filter({hasText:'Next page'}).click();
-   assert.match(await page.locator('#support-text').innerText(),/The Office/);
+   assert.match(await page.locator('#support-text').innerText(),/THE OFFICE - Wrestling Management/);
    await page.locator('#support-controls button').filter({hasText:'Next page'}).click();
    assert.match(await page.locator('#support-text').innerText(),/milestones/i);
    if(width>600)assert.ok(await page.locator('#support-controls').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));

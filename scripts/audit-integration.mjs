@@ -90,7 +90,8 @@ async function auditGameLayout(page,child,id,mode){
 }
 try{
  for(const game of games){
-  const page=await browser.newPage({viewport:{width:1280,height:720}});
+  // After a reload the hub's service worker would serve the published hub, not this build.
+  const page=await browser.newPage({viewport:{width:1280,height:720},serviceWorkers:'block'});
   try{
    await page.route(origin+'/switch/**',async route=>{
     const u=new URL(route.request().url());

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {registry,validate,loadCatalogue} from '../catalogue.js';
 const origin='https://southernadd-cmyk.github.io',entry=registry[0],raw={schemaVersion:1,id:entry.id,title:'Office',description:'Wrestling',version:'1.0',launchPath:'./',image:'cover.png',standalone:true,hubs:{switch:true,benny:true}};
-test('valid manifest updates metadata and confines paths',()=>{const g=validate(raw,entry,origin);assert.equal(g.title,'The Office');assert.equal(g.path,entry.path);assert.equal(g.image,origin+entry.path+'cover.png')});
+test('valid manifest updates metadata and confines paths',()=>{const g=validate(raw,entry,origin);assert.equal(g.title,'THE OFFICE - Wrestling Management');assert.equal(g.path,entry.path);assert.equal(g.image,origin+entry.path+'cover.png')});
 test('opt out is respected',()=>assert.equal(validate({...raw,hubs:{switch:false,benny:true}},entry,origin),null));
 test('reject invalid identity and external or sibling launch',()=>{for(const patch of [{id:'other'},{launchPath:'https://other.com/'},{launchPath:'/taxi/'},{image:'../cover.png'},{hubs:{switch:'yes',benny:true}}])assert.throws(()=>validate({...raw,...patch},entry,origin))});
 test('missing manifests retain legacy entries',async()=>assert.equal((await loadCatalogue(origin,async()=>({status:404}))).filter(g=>g.legacy).length,5));
@@ -19,7 +19,7 @@ test('discovery accepts only new owner-root paths and stable IDs',()=>{const ent
 test('new missing or opted-out games are omitted',async()=>{const entries=extendRegistry([{id:'new-game',path:'/new-game/'}]);assert.equal((await loadCatalogue(origin,async()=>({status:404}),entries)).length,5)});
 test('growing catalogues paginate without exceeding six scan stops',()=>{const list=Array.from({length:20},(_,i)=>({id:String(i)}));assert.equal(cataloguePage(list,0).entries.length,5);assert.equal(cataloguePage(list,0).pages,4);assert.equal(cataloguePage(list,3).entries.length,5);assert.equal(cataloguePage(list,99).index,3);assert.equal(cataloguePage(list.slice(0,7),1).entries.length,2);assert.equal(cataloguePage(list.slice(0,6),0).entries.length,6);assert.equal(cataloguePage(list.slice(0,6),0).pages,1);assert.equal(cataloguePage(list.slice(0,5),0).entries.length,5)});
 
-test('public launcher names override only explicitly named built-in games',()=>{const merlin=registry.find(g=>g.id==='merlin');assert.equal(validate({...raw,title:'The Office Switch Edition'},entry,origin).title,'The Office');assert.equal(validate({...raw,id:'merlin',title:'Merlin'},merlin,origin).title,'MERLIN - The Battle of Camlann');const taxi=registry.find(g=>g.id==='taxi');assert.equal(validate({...raw,id:'taxi',title:'Updated taxi title'},taxi,origin).title,'Updated taxi title')});
+test('public launcher names override only explicitly named built-in games',()=>{const merlin=registry.find(g=>g.id==='merlin');assert.equal(validate({...raw,title:'The Office Switch Edition'},entry,origin).title,'THE OFFICE - Wrestling Management');assert.equal(validate({...raw,id:'merlin',title:'Merlin'},merlin,origin).title,'MERLIN - The Battle of Camlann');const taxi=registry.find(g=>g.id==='taxi');assert.equal(validate({...raw,id:'taxi',title:'Updated taxi title'},taxi,origin).title,'Updated taxi title')});
 
 test('profile saves are explicit versioned opt-in',()=>{assert.equal(validate({...raw,profileSaves:1},entry,origin).profileSaves,1);assert.equal(validate(raw,entry,origin).profileSaves,undefined);assert.throws(()=>validate({...raw,profileSaves:2},entry,origin))});
 
@@ -29,6 +29,6 @@ test('games are listed alphabetically whatever order they were added in',async()
  const entries=extendRegistry(Object.keys(titles).map((path,i)=>({id:'added-'+i,path})));
  const load=list=>loadCatalogue(origin,async url=>{const path=url.pathname.replace('hub.config.json','');return titles[path]?{ok:true,status:200,json:async()=>({...raw,id:list.find(e=>e.path===path).id,title:titles[path],launchPath:'./',image:undefined})}:{status:404}},list);
  const names=(await load(entries)).map(g=>g.title);
- assert.deepEqual(names,['civilization II','Dead Signal','Hell Descent','Ink & Ember','MERLIN - The Battle of Camlann','The Office','Oh No, Pipes!','SCP: Unremembered','Switch Cab']);
+ assert.deepEqual(names,['civilization II','Dead Signal','Hell Descent','Ink & Ember','MERLIN - The Battle of Camlann','THE OFFICE - Wrestling Management','Oh No, Pipes!','SCP: Unremembered','Switch Cab']);
  assert.deepEqual((await load([...entries].reverse())).map(g=>g.title),names);
 });

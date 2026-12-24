@@ -41,7 +41,7 @@ test('support summaries preserve player visibility and do not mix slots',()=>{
  const a=achievementState([{played:['office'],visible:false},{played:['taxi']}]);
  const h=[['office'],['taxi'],[],[]],awards=[['office:first-bell'],['taxi:first-fare'],[],[]];
  const first=supportSummary(0,profiles,h,a,awards,games),second=supportSummary(1,profiles,h,a,awards,games);
- assert.equal(first.gameAwards,null);assert.equal(first.milestones,null);assert.deepEqual(first.recent,['The Office']);
+ assert.equal(first.gameAwards,null);assert.equal(first.milestones,null);assert.deepEqual(first.recent,['THE OFFICE - Wrestling Management']);
  assert.equal(second.gameAwards,1);assert.deepEqual(second.recent,['Switch Cab']);assert.equal(supportSummary(2,profiles,h,a,awards,games),null);
  assert.equal(supportGuides.length,4);assert.ok(supportGuides.every(g=>g.pages.length===3));
 });

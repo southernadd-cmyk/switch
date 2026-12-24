@@ -1,4 +1,4 @@
-export const games=[{id:'office',title:'The Office',displayTitle:'The Office',description:'Wrestling management',symbol:'🏆',path:'/wrestler/switch/'},{id:'taxi',title:'Switch Cab',description:'Taxi driving',symbol:'🚕',path:'/taxi/'},{id:'deadsignal',title:'Dead Signal',description:'Space adventure',symbol:'🚀',path:'/deadsignal/'},{id:'pipes',title:'Oh No, Pipes!',description:'Pipe puzzle',symbol:'🔧',path:'/pipes/'},{id:'merlin',title:'MERLIN - The Battle of Camlann',displayTitle:'MERLIN - The Battle of Camlann',description:'Wizard strategy',symbol:'✨',path:'/merlin/'}];
+export const games=[{id:'office',title:'THE OFFICE - Wrestling Management',displayTitle:'THE OFFICE - Wrestling Management',description:'Wrestling management',symbol:'🏆',path:'/wrestler/switch/'},{id:'taxi',title:'Switch Cab',description:'Taxi driving',symbol:'🚕',path:'/taxi/'},{id:'deadsignal',title:'Dead Signal',description:'Space adventure',symbol:'🚀',path:'/deadsignal/'},{id:'pipes',title:'Oh No, Pipes!',description:'Pipe puzzle',symbol:'🔧',path:'/pipes/'},{id:'merlin',title:'MERLIN - The Battle of Camlann',displayTitle:'MERLIN - The Battle of Camlann',description:'Wizard strategy',symbol:'✨',path:'/merlin/'}];
 export const enhancedVoiceNames=Object.freeze(['eleanor','edith','otis','frank']);
 export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:true,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,enhancedSpeech:false,enhancedVoice:'eleanor',rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow',nextKey:'Space',selectKey:'Enter'};
 export function nextStop(index,count){return index>=count-1?-1:index+1}
@@ -395,7 +395,7 @@ export function spokenScanLabel(label){
   .replace(/\s+—\s+/g,'. ');
 }
 export function gameScanLabel(game,{action='',unavailable=false}={}){
- const title=String(game?.id==='merlin'?'Merlin':game?.title??'').trim();
+ const title=String({merlin:'Merlin',office:'The Office'}[game?.id]??game?.title??'').trim();
  return [action,title,unavailable?'unavailable':''].filter(Boolean).join(' ');
 }
 
