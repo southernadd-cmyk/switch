@@ -29,7 +29,7 @@ New players start with automatic scanning, a two-second scan interval, speech an
 
 | Game | Style | Play / source |
 | --- | --- | --- |
-| The Office — Switch Edition | Wrestling management, recruitment and match decisions | [Play](https://southernadd-cmyk.github.io/wrestler/switch/) · [Source](https://github.com/southernadd-cmyk/wrestler) |
+| THE OFFICE - Wrestling Management | Wrestling management, recruitment and match decisions | [Play](https://southernadd-cmyk.github.io/wrestler/switch/) · [Source](https://github.com/southernadd-cmyk/wrestler) |
 | Switch Cab | Taxi journeys and discrete route decisions, including relaxed play | [Play](https://southernadd-cmyk.github.io/taxi/) · [Source](https://github.com/southernadd-cmyk/taxi) |
 | Dead Signal | Turn-based space exploration, story and tactical encounters | [Play](https://southernadd-cmyk.github.io/deadsignal/) · [Source](https://github.com/southernadd-cmyk/deadsignal) |
 | Oh No, Pipes! | Spatial puzzles with row/column selection | [Play](https://southernadd-cmyk.github.io/pipes/) · [Source](https://github.com/southernadd-cmyk/pipes) |

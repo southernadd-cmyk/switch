@@ -7,8 +7,8 @@ test('scan settings read units and page numbers naturally',()=>{
 test('meaningful states, names and destructive action labels remain intact',()=>{
  for(const [input,expected] of [['Player 2 — active','Player 2. active'],['Player 3 — new','Player 3. new'],['Explorer — Not yet earned','Explorer. Not yet earned'],['Confirm clear Player 4','Confirm clear Player 4'],['Voice: Microsoft Sonia Online (Natural)','Voice: Microsoft Sonia Online (Natural)']])assert.equal(spokenScanLabel(input),expected);
 });
-test('game speech uses short familiar name only for Merlin and retains action and availability',()=>{
+test('game speech uses short familiar name only for Merlin and The Office and retains action and availability',()=>{
  assert.equal(gameScanLabel({id:'merlin',title:'MERLIN - The Battle of Camlann'},{action:'Play'}),'Play Merlin');
- assert.equal(gameScanLabel({id:'office',title:'The Office'},{unavailable:true}),'The Office unavailable');
+ assert.equal(gameScanLabel({id:'office',title:'THE OFFICE - Wrestling Management'},{unavailable:true}),'The Office unavailable');
  assert.equal(gameScanLabel({id:'new',title:'A very long new game name'},{action:'Play again'}),'Play again A very long new game name');
 });
