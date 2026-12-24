@@ -170,7 +170,7 @@ const descriptions={
 /** One or two genres per game, from one short shared list so that the same word always means the same thing. */
 export const genreNames=Object.freeze(['Action','Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
 const genres={
- office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
+ office:['Management','Sports'],taxi:['Driving','Strategy'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
  unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy']
 };
