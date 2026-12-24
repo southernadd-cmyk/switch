@@ -567,8 +567,8 @@ function renderCatalogue(list){
    const img=document.createElement('img');img.src=new URL('previews/'+g.id+'.webp',document.baseURI).href;img.alt='';img.className='cover';
    img.addEventListener('error',()=>{if(g.image&&!img.dataset.fallback){img.dataset.fallback='1';img.src=g.image}else{img.remove();b.classList.add('no-preview')}});
    b.querySelector('.symbol')?.remove();b.prepend(img);
-   // The genres are visible text, so they belong in the card's name (WCAG 2.5.3), after the title.
-   if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.getAttribute('aria-labelledby');tags.append(...gameGenres(g).map((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return tag}));b.setAttribute('aria-labelledby',[titleId,...[...tags.children].map(tag=>tag.id)].join(' '));b.append(tags)}
+   // The genres are visible text, so they belong in the card's name (WCAG 2.5.3), after the title. The spaces keep the words apart for checkers and do not show.
+   if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.getAttribute('aria-labelledby');tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[titleId,...[...tags.children].map(tag=>tag.id)].join(' '));b.append(tags)}
   }
  }
  if(page.pages>1)button(cards,'More games ('+(page.index+1)+'/'+page.pages+')',()=>{catalogueIndex=(page.index+1)%page.pages;renderCatalogue(list);reset()},'Next page of games','→').classList.add('comic-game','comic-more');

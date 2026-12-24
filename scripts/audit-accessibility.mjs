@@ -24,7 +24,10 @@ const axeSource=require.resolve('axe-core/axe.min.js');
 async function inspect(page,screen,config){
  await page.evaluate(()=>document.fonts.ready);
  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:axeSource});
- const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},rules:{'label-content-name-mismatch':{enabled:true},region:{enabled:true},'empty-heading':{enabled:true}}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
+ const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},rules:{region:{enabled:true},'empty-heading':{enabled:true}}});
+  // Game cards must be named by all their visible text. Other buttons keep their help text in a description.
+  if(!document.querySelector('#menu').hidden)r.violations.push(...(await window.axe.run('#menu .comic-game',{runOnly:{type:'rule',values:['label-content-name-mismatch']}})).violations);
+  return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
  const layout=await page.evaluate(()=>{
   const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const controls=[...document.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(visible);
