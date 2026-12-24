@@ -135,10 +135,15 @@ function restoreFocus(){
 let controlLabelSerial=0;
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=spokenScanLabel(label);b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;title.id='hub-control-label-'+(++controlLabelSerial);b.setAttribute('aria-labelledby',title.id);b.append(title);if(description){const d=document.createElement('small');d.textContent=description;d.id=title.id+'-description';b.setAttribute('aria-describedby',d.id);b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
+// The Christmas look ends by itself after 31 December 2026, on the player's own clock.
+function christmas(now=new Date()){return now>=new Date(2026,11,24)&&now<new Date(2027,0,1)}
 function persist(){
  prefs=preferences(prefs);
  if(active)gameSpeech.reset();
  const root=document.documentElement;root.dataset.contrast=prefs.highContrast?'high':'normal';root.dataset.largeText=String(prefs.largeText);root.dataset.motion=prefs.reducedMotion?'reduced':'normal';root.dataset.highlight=prefs.highlight;
+ // High contrast keeps its plain black and white, so it gets no seasonal look.
+ const festive=christmas()&&!prefs.highContrast;if(festive)root.dataset.season='christmas';else delete root.dataset.season;
+ document.querySelector('.eyebrow').textContent=festive?'Merry Christmas':'Accessible arcade';
  profiles=profileState(profiles,prefs);saveIds=saveIdentities(saveIds,profiles,newSaveId);saveIdsStored=false;profileLabel.textContent='Player '+(profiles.selected+1);updateSwitchMode();
  saveIdsStored=store('switch-hub-save-identities-v1',saveIds);
  store('switch-hub-profiles-v1',profiles);store('switch-hub-v1',prefs);store('narbe-scan-settings',scanState(prefs));store('narbe-voice-settings',voiceState(prefs));
