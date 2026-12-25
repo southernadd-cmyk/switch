@@ -6,7 +6,7 @@ const load=async name=>JSON.parse(await readFile('pico-frontend/'+name+'.json','
 const [lex,vocab,labels]=await Promise.all(['lexicon','vocab','labels'].map(load));
 const audit=JSON.parse(await readFile('hub-audit/accessibility-report.json','utf8'));
 const texts=new Set(audit.results.flatMap(r=>r.layout?.speechLabels||[]));
-for(const text of ['Recently played','Test and calibrate switches','Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.'])texts.add(text);
+for(const text of ['Recently played','Test and calibrate switches','Switch practice. With one switch, wait for the highlight and press your switch to choose. With two switches, Next moves and Select chooses.'])texts.add(text);
 const descriptions=descriptionUtterances();
 assert.ok(descriptions.length>=10,'Incomplete description coverage');
 for(const text of descriptions)texts.add(text);
@@ -19,5 +19,5 @@ console.log(JSON.stringify({total:results.length,passed:results.filter(r=>r.pass
 assert.ok(texts.size>=40,'Incomplete label collection');
 // Every rendered label in the audited configuration must be supported.
 assert.deepEqual(results.filter(r=>!r.pass),[],'Enhanced speech coverage regression');
-const required=['Select profile','Achievements','Accessibility settings','About','Play Switch Cab','The Office','Switch Cab','Dead Signal','Oh No, Pipes!','Merlin','Recently played','Test and calibrate switches','Switch practice. Space scans, Enter selects. In one switch mode, Enter selects and Space brakes when enabled.'];
+const required=['Select profile','Achievements','Accessibility settings','About','Play Switch Cab','The Office','Switch Cab','Dead Signal','Oh No, Pipes!','Merlin','Recently played','Test and calibrate switches','Switch practice. With one switch, wait for the highlight and press your switch to choose. With two switches, Next moves and Select chooses.'];
 for(const t of required)assert.ok(tokenize(t,lex,vocab,labels).length>2,t);

@@ -25,7 +25,7 @@ If the switch interface sends other keys, use Accessibility settings → Test an
 
 A chosen click counts anywhere in the hub or game, wherever the pointer is, and never also clicks what is under it. Hold Shift for a normal click. Because left click stops the mouse pointing and clicking, it is tried first and saved only if button 2 is pressed within 20 seconds; otherwise the old switches return. The pointer must be over the browser page, so full screen helps. Touch and side mouse buttons cannot be chosen, and touch keeps working normally.
 
-Games keep listening for Space and Enter: the hub translates the chosen keys inside the game frame, so games need no changes and should not add their own remapping. Text fields still accept typing. A game's own instructions may still say Space and Enter. Translated presses are script-made, so games must not require `event.isTrusted`. Native keyboard mode in games that support it is not translated.
+Games keep listening for Space and Enter: the hub translates the chosen keys inside the game frame, so games need no changes and should not add their own remapping. Text fields still accept typing. Game instructions must use switch roles rather than key names. Translated presses are script-made, so games must not require `event.isTrusted`. Native keyboard mode in games that support it is not translated.
 
 The default hub scanner intercepts Space/Enter. Tab focus and scan highlight are distinct; some native Enter activation is supported. For ordinary keyboard or screen-reader navigation, open Accessibility settings → Advanced accessibility → Scanning options → Keyboard navigation: On. This session-only hub mode pauses the scan cursor and uses Tab/Shift+Tab and native Enter/Space button activation. It does not change shared game preferences or the switch tutorial/calibration contract, and a page reload restores scanning. Games that advertise keyboardNavigation: 1 receive the session mode at launch; other games keep their original switch controls. Turn it off in Scanning options to immediately return to scanning. Individual games still require their own native keyboard/AT verification.
 
@@ -36,11 +36,19 @@ The default hub scanner intercepts Space/Enter. Tab focus and scan highlight are
 - After the final choice, scanning passes through a neutral stop before the first choice. Manual mode advances only on Space; automatic mode uses the configured interval.
 - A visible outline and text status communicate the current choice. Short spoken labels are optional. Decorative icons are hidden from assistive semantics.
 - Keydown auto-repeat is ignored. Each key has its own minimum accepted-press interval. Holding a switch is not a required action.
-- Space Brake pauses/resumes automatic scanning without selecting an item. Selection is still possible when a choice is highlighted.
+- The optional Pause switch (internally Space Brake) pauses/resumes automatic scanning without selecting an item. Selection is still possible when a choice is highlighted.
 - Off parking scans continuously; Chosen parking parks after a selection in the hub; Auto parking parks after the selected number of completed loops. Enter resumes parked scanning rather than selecting an action.
 - Wait for speech delays the next automatic scan step until the utterance finishes, reports an error or reaches a bounded recovery timeout. A full scan interval follows completion. Detailed narration holds scanning independently; an accepted switch press dismisses narration without selecting an action. Chosen parking waits until narration completes or is dismissed. Returning to a visible tab preserves brake and parking states. Without it the interval continues independently. Browser speech availability and event delivery vary.
 - Changing panels resets the scan to neutral and moves keyboard focus to the new panel, so Tab starts at its first button. Changing a setting keeps focus on that setting. Returning from a game focuses the choice that launched it and restarts the scanner. The hub stops scanning while a game is active and when its document is hidden; visibility restoration resets the hub scanner.
 - The tutorial deliberately allows practice of braking and bypasses normal parking rules.
+
+### Player-facing control wording (all games, including development builds)
+
+- One-switch mode: “Wait for the highlight, then press your switch to choose.” Routine screens must not mention a second switch. If scanning is parked, say “Press your switch to resume.” Mention the optional pause switch only in configuration or when the player has paused scanning.
+- Two-switch mode: “Next switch moves the highlight; Select switch chooses.” Only mention holding Next to go backwards if the game supports it. Do not require holds or timed presses.
+- Do not show or speak Space, Enter, Tab, arrow-key names, custom mapped keys, or mouse-button mappings as normal switch-mode control tips. Use the roles on title screens, help, tutorials, status messages, settings feedback, and visible/accessible labels.
+- Exception: actual key names belong in dedicated setup/calibration key-mapping screens or the explicitly selected native keyboard mode. The physical mappings, key events, and compatibility protocol remain unchanged. A game may offer separate optional keyboard instructions without using them in switch gameplay.
+- Apply this standard to every published, preview and in-development game. Test both control modes, including parked/paused states, custom mappings and spoken labels. A screen that only hides the words visually but still speaks them is not compliant.
 
 ### Integrated game requirements
 
@@ -56,7 +64,7 @@ Use predictable neutral stops, visible and spoken focus, supported scan interval
 | Scan interval | 2 seconds | 1, 2, 3, 4, 5 seconds |
 | Speech | On | On/off |
 | Switch keys | Button 1 Space, button 2 Enter | Any two different keys, or left, middle or right click, except Escape, Tab, modifiers, locks, F5, F11 and F12 |
-| Space Brake | On | On/off in automatic mode |
+| Pause switch (Space Brake internally) | On | On/off in automatic mode |
 | Input filter | 50 ms | 50, 100, 200, 300 ms; measured from the last accepted press and its release, and kept across screen changes |
 | Wait for speech | Off | On/off |
 | Scan parking | Off | Off, chosen, auto |

@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
+import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -108,9 +108,9 @@ function updateSwitchMode(){switchMode.textContent=keyboardMode()?'Keyboard mode
 const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
-function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':nextName()+' to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=autoMode()?'Auto Scan · '+selectName()+': select'+(prefs.spaceBrake||panel===tutorial?' · '+nextName()+': pause':''):'Button 1: Next · Button 2: Select';if(usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
+function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Press Next switch to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked)}
 function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
-function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();const message='Scanning parked. '+selectName()+' to resume.';announceStatus(message);sayLabel(message,()=>{})}
+function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();const message='Scanning parked. Press your switch to resume.';announceStatus(message);sayLabel(message,()=>{})}
 // One page holds every screen, so its title names the one on show.
 const homeTitle=document.title;
 function updateTitle(){
@@ -160,7 +160,7 @@ window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>upda
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
 function save(){persist();if(panel===calibration)renderCalibration();else if(panel===keysPanel)renderSwitchKeys();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'On: automatic scanning. Off: '+nextName()+' to scan.');button(settingsControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Space Brake: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. '+nextName()+' scans, '+selectName()+' selects. In one switch mode, '+selectName()+' selects and '+nextName()+' brakes when enabled.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settingsControls,'Back to games',()=>show(menu))}
+function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'On: wait for the highlight. Off: Next switch moves the highlight.');button(settingsControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Pause switch: '+(prefs.spaceBrake?'On':'Off'),()=>{prefs={...prefs,spaceBrake:!prefs.spaceBrake};save()});button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. With two switches, Next moves and Select chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settingsControls,'Back to games',()=>show(menu))}
 function updateReport(){
  report.textContent=nextName()+': '+counts.Space+' · '+selectName()+': '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -179,7 +179,7 @@ const keySummary=()=>'Button 1 is '+nextName()+'. Button 2 is '+selectName()+'.'
 function renderSwitchKeys(){
  keysControls.replaceChildren();
  keysTitle.textContent='Choose switch keys';
- keysText.textContent=keySummary()+' Button 1 moves to the next choice, or pauses automatic scanning. Button 2 selects. Games may still say Space for button 1 and Enter for button 2.'+(usesSwitch('MouseLeft')?' Hold Shift for a normal click.':'');
+ keysText.textContent=keySummary()+' Button 1 moves to the next choice, or pauses automatic scanning. Button 2 selects. Player-facing game instructions use switch roles, not key names.'+(usesSwitch('MouseLeft')?' Hold Shift for a normal click.':'');
  button(keysControls,'Set both buttons',()=>startCapture(['nextKey','selectKey']),'Press each switch when asked');
  button(keysControls,'Button 1: '+nextName(),()=>startCapture(['nextKey']),'Next · Choose a different switch');
  button(keysControls,'Button 2: '+selectName(),()=>startCapture(['selectKey']),'Select · Choose a different switch');
@@ -248,7 +248,7 @@ function renderProfiles(){
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){endCapture();keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
-function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
+function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null;
@@ -469,14 +469,14 @@ function renderTutorial(){
   add('Practise one switch',()=>{lessonMode=true;goLesson(1)});
   add('Practise two switches',()=>{lessonMode=false;goLesson(1)});
  }else if(lesson===1){
-  tutorialTitle.textContent='Find the target';tutorialText.textContent=lessonMode?'Wait for the highlight to reach Select me, then press '+selectName()+'.':'Press '+nextName()+' to move the highlight to Select me, then press '+selectName()+'.';
+  tutorialTitle.textContent='Find the target';tutorialText.textContent=lessonMode?'Wait for the highlight to reach Select me, then press your switch.':'Press Next switch to move the highlight to Select me, then press Select switch.';
   add('Select me',()=>goLesson(2));
  }else if(lesson===2){
-  tutorialTitle.textContent='Choose the correct item';tutorialText.textContent='Find and select the target labelled Star. '+(lessonMode?'Wait for the highlight to move.':'Press '+nextName()+' to move the highlight.')+' If you select another item, try again.';
+  tutorialTitle.textContent='Choose the correct item';tutorialText.textContent='Find and select the target labelled Star. '+(lessonMode?'Wait for the highlight to move.':'Press Next switch to move the highlight.')+' If you select another item, try again.';
   const retry=()=>{stop();say('Try again. Select Star.',schedule)};
   add('Circle',retry);add('Star',()=>goLesson(3));add('Square',retry);
  }else if(lesson===3){
-  tutorialTitle.textContent='Return safely';tutorialText.textContent=lessonMode?'The highlight cycles through the choices, including a blank stop. '+nextName()+' pauses or resumes scanning in this tutorial. Select Finish practice when highlighted.':'The highlight cycles through the choices, including a blank stop. Press '+nextName()+' to continue past the blank stop. Select Finish practice when highlighted.';
+  tutorialTitle.textContent='Return safely';tutorialText.textContent=lessonMode?'The highlight cycles through the choices, including a blank stop. Wait for Finish practice to light up, then press your switch.':'The highlight cycles through the choices, including a blank stop. Press Next switch to move past the blank stop, then Select switch on Finish practice.';
   add('Finish practice',()=>goLesson(4));
  }else{
   tutorialTitle.textContent='Well done!';tutorialText.textContent='You have practised finding and selecting targets. Your saved accessibility settings have not changed. You can practise again or return to the games.';
@@ -586,7 +586,7 @@ function redrawMenu(){
  renderCatalogue(catalogue);restoreFocus();
  index=key?buttons().findIndex(b=>focusKey(b)===key):-1;
  paint();
- if(parked)announceStatus('Scanning parked. Enter to resume.');
+ if(parked)announceStatus('Scanning parked. Press your switch to resume.');
  else if(braked)announceStatus('Scanning paused');
 }
 async function refreshCatalogue(){
@@ -707,7 +707,7 @@ function switchDown(e){
   if(!autoMode()){advance();return}
   if(parked)return; // only Enter resumes a parked scan
   if(prefs.spaceBrake||panel===tutorial){
-   braked=!braked;stop();
+   braked=!braked;stop();paint();
    announceStatus(braked?'Scanning paused':'Scanning resumed');
    if(braked)sayLabel('Scanning paused',()=>{});
    else {speech.cancel();schedule()}
@@ -740,7 +740,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){gameSpeech.reset();if(capture)finishCapture('Your switch keys have not changed.');stop();return}
  if(active)return;
  // Resume a full interval, not a stale callback or an accidental unpark.
- if(parked){announceStatus('Scanning parked. '+selectName()+' to resume.');return}
+ if(parked){announceStatus('Scanning parked. Press your switch to resume.');return}
  if(braked){announceStatus('Scanning paused');return}
  paint();schedule();
 });
@@ -774,7 +774,7 @@ function openAbout(){
 }
 const statementPages=[
  'The Switch Game Hub is designed to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. This includes WCAG 2.1 level AA, the standard set for public bodies in the United States under the Americans with Disabilities Act. This statement covers the hub screens. Each game also has its own controls and settings.',
- 'You can use the hub with one switch, two switches, a keyboard, touch, a mouse or a screen reader. Tab moves between buttons and Enter selects. You can pause scanning, change its speed, choose your own switches, and turn speech off. Larger text, high contrast, highlight colour and reduced motion are in Accessibility settings.',
+ 'You can use the hub with one switch, two switches, a keyboard, touch, a mouse or a screen reader. In one-switch mode, wait for the highlight and press your switch. In two-switch mode, use Next and Select switches. You can pause scanning, change its speed, choose your own switches, and turn speech off. Larger text, high contrast, highlight colour and reduced motion are in Accessibility settings.',
  'If something is hard to use, please tell us. Email southernadd@googlemail.com, or use Email feedback on the About page. Please say which screen or game it was, and what you use to play. You do not need to send any personal information.'
 ];
 function openStatement(page){
