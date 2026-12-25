@@ -750,8 +750,8 @@ function supportView(title,text){
  supportPanel.classList.remove('about-accessibility');
 }
 function openAbout(){
- const intro="All games are in development. We welcome bug reports and ideas for improvements. Please include the game title.";
- const points=["One or two switches: automatic scanning or manual stepping, with clear selection feedback.","Adjustable scan speed, input filtering, speech and options to pause or repeat information.","Large, readable controls and clear focus indicators; important information is not intended to rely on colour alone.","Choice-based play reduces demands for precise aiming, rapid presses and complex button combinations.","Practice, relaxed play or turn-based decisions where appropriate; optional achievements without competitive pressure."];
+ const intro="All games are in development. Please send bugs or ideas with the game title.";
+ const points=["One or two switches: automatic or manual scanning with clear feedback.","Adjust scan speed, filtering, speech, pause and repeat.","Large, readable controls, visible focus and information beyond colour.","Choice-based play reduces aiming, rapid presses and complex combinations.","Practice, relaxed or turn-based play where available; optional achievements."];
  supportView('About Switch Game Hub','');
  supportPanel.classList.add('about-accessibility');
  const paragraph=document.createElement('p');paragraph.textContent=intro;
