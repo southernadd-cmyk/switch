@@ -73,38 +73,7 @@ try {
   }
   async function selectPlayer(n){
    await page.getByRole('button',{name:/^Select profile/}).click();
-   await page.locator('#profile-controls').getByRole('button',{name:new RegExp('^Player '+n+'(?: — (?:new|active))?
-   await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
-  }
-  const a=await launch();
-  assert.equal(await a.selected.count(),0,'initial neutral stop');
-  await a.key('Enter');
-  assert.equal(await a.selected.count(),0,'neutral must not choose');
-  await a.pick('Open the tavern');await a.pick('Hire Midge');
-  const src=await page.locator('#game').getAttribute('src');
-  const profile=new URL(src,origin).searchParams.get('hubProfile');
-  const saveKey='switch-hub-save-v1:'+profile+':'+id+':season';
-  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).shards,saveKey),70);
-  await a.pick('Stew, ale and chickens');await a.pick("Hero's breakfast");await a.pick("Serve Hero's breakfast");
-  await page.waitForFunction(id=>JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')||'[]')[0]?.includes(id+':first-favourite'),id);
-  await leave(a);
-  await selectPlayer(2);
-  const b=await launch();
-  assert.equal(await b.choices.filter({hasText:'Resume the season'}).count(),0);
-  assert.notEqual(new URL(await page.locator('#game').getAttribute('src'),origin).searchParams.get('hubProfile'),profile);
-  await leave(b);
-  await selectPlayer(1);
-  const resumed=await launch();
-  await resumed.pick('Resume the season');
-  assert.match(await resumed.frame.locator('#storybody').innerText(),/saved morning/);
-  assert.match(await resumed.frame.locator('#storybody').innerText(),/supplier/i);
-  await leave(resumed);
-  assert.equal(await page.evaluate(()=>localStorage.getItem('goblins-rest-save')),null);
-  await page.close();
-  console.log('PASS real Hub preview '+size.width+'x'+size.height+': preference inheritance, switch scan, save, genuine award, two profiles, resume, cancel and return focus');
- }
-}finally{await browser.close();}
-)}).click();
+   await page.locator('#profile-controls').getByRole('button',{name:new RegExp('^Player '+n+'(?: — (?:new|active))?$')}).click();
    await page.locator('#profile-controls button').filter({hasText:'Back to games'}).click();
   }
   const a=await launch();
