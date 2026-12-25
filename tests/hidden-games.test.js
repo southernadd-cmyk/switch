@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {registry,extendRegistry,publishedGames,previewGames,loadCatalogue} from '../catalogue.js';
+import {registry,extendRegistry,hiddenGames,publishedGames,previewGames,loadCatalogue} from '../catalogue.js';
 import {games,gameInformation,gameDescriptionSpeech,profileLaunchUrl,profileSavePrefix,deleteProfileDatabases} from '../core.js';
 const origin='https://southernadd-cmyk.github.io',id='a'.repeat(32);
 const manifest={schemaVersion:1,id:'civ2',title:'Civilization II',description:'Build an empire.',version:'1.0',launchPath:'./',image:'hd/title.webp',standalone:true,profileSaves:1,hubs:{switch:false,benny:false}};
@@ -43,4 +43,21 @@ test('Civilization II is listed only while its own manifest opts in',async()=>{
  assert.equal(profileLaunchUrl(g,origin,id),origin+'/civ2/?switch=1&hubProfile='+id);
  assert.deepEqual(await listed(200,manifest),[]);assert.deepEqual(await listed(404),[]);
  for(const list of [games,registry,extendRegistry([])])assert.equal(list.some(x=>x.id===civ2.id||x.path===civ2.path),false);
+});
+
+test('Goblin’s Rest is preview-only with profile saves and all six awards',async()=>{
+ const id='the-goblins-rest',entry=hiddenGames.find(g=>g.id===id);
+ assert.ok(entry);
+ assert.equal(entry.path,'/goblins-rest/');
+ assert.ok(![...registry,...publishedGames].some(g=>g.id===id||g.path===entry.path));
+ assert.deepEqual(previewGames('').filter(g=>g.id===id),[]);
+ const [preview]=previewGames('?preview='+id);
+ const achievements=['first-day','first-favourite','first-improvement','legendary-find','season-complete','royal-tribute'].map(id=>({id,title:id,description:id}));
+ const raw={...manifest,id,title:entry.title,launchPath:'index.html',image:undefined,achievements};
+ const fetcher=async()=>({ok:true,status:200,json:async()=>raw});
+ assert.deepEqual(await loadCatalogue(origin,fetcher,[{...entry,manifest:preview.manifest}]),[]);
+ const [loaded]=await loadCatalogue(origin,fetcher,[preview]);
+ assert.equal(loaded.profileSaves,1);
+ assert.equal(loaded.achievements.length,6);
+ assert.match(profileLaunchUrl(loaded,origin,'a'.repeat(32)),/\/goblins-rest\/index.html\?hubProfile=a{32}$/);
 });

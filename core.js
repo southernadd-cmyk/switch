@@ -101,6 +101,12 @@ export function selectProfile(state,index,current){
 }
 
 const descriptions={
+ 'the-goblins-rest':[
+  'You run a goblin tavern in a fantasy town. The King expects tribute at his feast in twelve days, and your regulars belong to rival factions.',
+  'Buy supplies, serve meals, make friends, bargain for strange treasures and improve the tavern. Save 300 shards and find a legendary prize for the King.',
+  'Play one day at a time. Nothing is timed, and progress is saved each morning and after the day is counted.'
+ ],
+
  civ2:[
   'Lead a people from their first settlers to the space age. Found cities, explore the map and choose what your scholars discover next.',
   'Grow your cities and deal with rival leaders. Will you build a wonder, raise an army or make peace? Win by conquest or by reaching Alpha Centauri first.',
@@ -175,6 +181,7 @@ const descriptions={
 /** One or two genres per game, from one short shared list so that the same word always means the same thing. */
 export const genreNames=Object.freeze(['Action','Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
 const genres={
+ 'the-goblins-rest':['Management','Strategy'],
  office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
  unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle']
