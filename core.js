@@ -108,6 +108,11 @@ export function selectProfile(state,index,current){
 }
 
 const descriptions={
+'clockwork-nightingale':[
+'A music box sits by a garden window at dusk. Choose two or three notes, wind the key, and a bird may land on the sill and answer with its real song.',
+'Each clue hints at a call. Find any two window birds and six more wait in the hedge. Can you collect all eighteen in your field journal?',
+'Play one call at a time. Nothing is timed, wrong calls cost nothing, and your journal is saved for this player.'
+],
  'the-goblins-rest':[
   'You run a goblin tavern in a fantasy town. The King expects tribute at his feast in twelve days, and your regulars belong to rival factions.',
   'Buy supplies, serve meals, make friends, bargain for strange treasures and improve the tavern. Save 300 shards and find a legendary prize for the King.',
@@ -189,6 +194,7 @@ const descriptions={
 export const genreNames=Object.freeze(['Action','Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
 const genres={
  'the-goblins-rest':['Management','Strategy'],
+'clockwork-nightingale':['Puzzle'],
  office:['Management','Sports'],taxi:['Driving'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
  unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle']
