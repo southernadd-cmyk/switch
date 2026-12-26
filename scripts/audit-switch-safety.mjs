@@ -194,8 +194,8 @@ try{
   assert.equal(await focus(),'settings');
   await page.keyboard.press('Tab');
   assert.equal(await focus(),'Automatic scanning: Off','Tab starts at the top of the new panel');
-  await tabTo('Space Brake');
-  for(const expected of ['Space Brake: Off','Space Brake: On']){await enter();assert.equal(await focus(),expected)}
+  await tabTo('Pause switch');
+  for(const expected of ['Pause switch: Off','Pause switch: On']){await enter();assert.equal(await focus(),expected)}
   await tabTo('Test and calibrate');await enter();await tabTo('Two switches');await enter();
   assert.equal(await focus(),'One switch','A renamed toggle keeps focus');
   await enter();
@@ -239,7 +239,7 @@ try{
  await check('a mouse-changed setting does not override later scanning',async()=>{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
-  await page.locator('#settings button').filter({hasText:'Space Brake: On'}).click();
+  await page.locator('#settings button').filter({hasText:'Pause switch: On'}).click();
   await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
   assert.match(await scanned(page),/^Scan interval/);
   await page.keyboard.press('Enter');
