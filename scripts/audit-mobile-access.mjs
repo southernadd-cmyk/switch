@@ -17,6 +17,78 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 await mkdir('hub-audit',{recursive:true});
+const hub='http://127.0.0.1:'+server.address().port+'/switch/';
+
+async function auditCataloguePaging(browser,device){
+ const page=await browser.newPage({...device,viewport:{width:390,height:700},serviceWorkers:'block'});
+ try{
+  // Six or fewer games fit on one page; two deterministic fixtures make seven.
+  await page.route('**/catalogue-index.json',r=>r.fulfill({json:[{id:'fixture-alpha',path:'/fixture-alpha/'},{id:'fixture-zulu',path:'/fixture-zulu/'}]}));
+  await page.route('**/fixture-*/hub.config.json',r=>{
+   const id=new URL(r.request().url()).pathname.split('/')[1];
+   return r.fulfill({json:{schemaVersion:1,id,hubs:{switch:true,benny:false},standalone:true,title:id,description:'Paging test fixture',version:'1',launchPath:'./'}});
+  });
+  await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:true,scanInterval:1000,ttsEnabled:false})));
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+1000));
+  await page.goto(hub);
+  const more=page.locator('#menu .comic-more'),previous=page.locator('#menu .comic-prev');
+  await more.waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  const scanned=page.locator('#menu .scanned'),cards=page.locator('#menu .comic-game');
+  const game=()=>scanned.getAttribute('data-game');
+  const status=page.locator('#status');
+  const tick=()=>page.clock.runFor(1000);
+  const seek=async selector=>{
+   for(let step=0;step<20;step++){
+    if(await scanned.and(selector).count())return;
+    await tick();
+   }
+   assert.fail('The scan did not reach '+selector);
+  };
+  const outlineVisible=()=>scanned.evaluate(b=>{
+   const r=b.getBoundingClientRect(),s=getComputedStyle(b),p=parseFloat(s.outlineWidth)+parseFloat(s.outlineOffset);
+   return s.outlineStyle==='solid'&&r.left-p>=0&&r.top-p>=0&&r.right+p<=innerWidth&&r.bottom+p<=innerHeight;
+  });
+  const pageOneFirst=await cards.first().getAttribute('data-game');
+  await seek(more);
+  assert.ok(await outlineVisible(),'More games and its full outline are visible on a narrow screen');
+  await page.keyboard.press('Enter');
+  assert.equal(await status.innerText(),'Page 2 of 2');
+  assert.equal(await scanned.count(),0,'Remain neutral during the page announcement');
+  const pageTwoFirst=await cards.first().getAttribute('data-game');
+  assert.notEqual(pageTwoFirst,pageOneFirst);
+  await tick();
+  assert.equal(await game(),pageTwoFirst,'More games starts auto-scan on the first new card');
+  assert.ok(await outlineVisible(),'The first new card and its full outline are visible');
+  await tick();
+  assert.equal(await game(),await cards.nth(1).getAttribute('data-game'),'The next tick continues to the next card');
+  await seek(more);await tick();
+  assert.equal(await scanned.count(),0,'The full scan still wraps through neutral');
+  await tick();
+  assert.equal(await scanned.getAttribute('data-speech'),'Select profile','The next full scan still includes Hub navigation');
+  await seek(previous);
+  await page.keyboard.press('Enter');
+  await tick();
+  assert.equal(await game(),pageOneFirst,'Previous games also starts at the first card');
+  await seek(more);
+  await page.keyboard.press('Enter');await tick();
+  await seek(more);
+  await page.keyboard.press('Enter');await tick();
+  assert.equal(await game(),pageOneFirst,'More games wrapping to page one starts on its first card');
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#game-info').isVisible(),'Select opens the highlighted card');
+
+  await page.getByRole('button',{name:'Back to games',exact:true}).click();
+  await page.evaluate(()=>window.NarbeScanManager.setAutoScan(false));
+  await more.click();
+  await tick();
+  assert.equal(await scanned.count(),0,'Manual scanning does not start by itself after paging');
+  await page.keyboard.press('Space');
+  assert.equal(await scanned.getAttribute('data-speech'),'Select profile','Manual scan still starts at the normal first control');
+ }finally{await page.close()}
+}
+
 const results=[];
 try{
  for(const [name,engine,device] of [['Android Chromium',chromium,devices['Pixel 7']],['iOS WebKit',webkit,devices['iPhone 13']]]){
@@ -24,7 +96,7 @@ try{
   try{
    const page=await browser.newPage({...device});
    await page.addInitScript(()=>{if(window===top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false}))});
-   await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+   await page.goto(hub);
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
    // Native focus may come from a keyboard or platform access service;
    // this test simulates the DOM consequences, not the OS scanner itself.
@@ -46,6 +118,7 @@ try{
    await page.locator('#menu').waitFor({state:'visible'});
    assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true);
    await page.screenshot({path:'hub-audit/mobile-'+(engine===webkit?'webkit':'chromium')+'.png',fullPage:true});
+   await auditCataloguePaging(browser,device);
    results.push({name,passed:true});
   }catch(e){results.push({name,passed:false,error:String(e)});}
   finally{await browser.close()}
