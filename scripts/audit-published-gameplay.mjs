@@ -189,47 +189,17 @@ try{
       }else{
        const wanted=d.choices.find(c=>pattern.test(c.label));
        assert.ok(wanted,'Unhandled civilization setup dialog '+JSON.stringify(d));
-       // Accessible names normalize doubled whitespace in native labels (e.g. Small  (40x50 squares...)).
-       const exact=new RegExp('^'+wanted.label.trim().replace(/\s+/g,' ').replace(/[.*+?^${}()|[\]\\]/g,'\\       const exact=new RegExp('^'+wanted.label.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'$');')+'
-       for(let n=0;n<20;n++){
-        if(await button(exact).count()){await choose(exact);chosen=true;break;}
-        await choose(/^Next (?:choices|page)/i);
-       }
-       assert.ok(chosen,'Civilization setup choice was not found: '+wanted.label);
-      }
-      // Native dialogs can reuse an id across consecutive setup questions.
-      // Require the actual question or its choices to change, or a genuine first unit turn.
-      await frame.waitForFunction(({title,labels})=>{
-       const next=window.civ2SwitchDialog;
-       return next?(next.title!==title||JSON.stringify(next.choices.map(c=>c.label))!==labels):window.civ2SwitchState?.phase==='unit-input';
-      },{title:d.title,labels:JSON.stringify(d.choices.map(c=>c.label))},{timeout:120000});
-     }
-     await onTurn();
-     await capture('first-turn',/^Unit orders$/i);
-     await choose(/^Unit orders$/i);
-     await capture('unit-orders',/^Found city$/i);
-     break;
-    }
-   }
-   await visual.finish();
-   console.log('PASS '+id+' representative gameplay visual journeys (review candidates retained)');
-  }catch(error){
-   failures.push(id+': '+error.message);console.error(failures.at(-1));
-   const gameFrame=page.frames().find(f=>f.url().startsWith(origin+publishedGameplayGames[id]));
-   if(gameFrame)console.error('Last visible game controls: '+JSON.stringify(await gameFrame.getByRole('button').filter({visible:true}).allTextContents().catch(()=>[])));
-   await page.screenshot({path:'hub-audit/coverage-failure-'+id+'.png'}).catch(()=>{});
-  }finally{await page.unrouteAll({behavior:'wait'});await context.close()}
- }
-}finally{await browser.close()}
-assert.deepEqual(failures,[]);
-);
+       // Accessible names normalize doubled whitespace in native labels.
+       const normalized=wanted.label.trim().replace(/\s+/g,' ');
+       const target=frame.getByRole('button',{name:normalized,exact:true}).filter({visible:true}).first();
        const labels=d.choices.map(c=>c.label);
        await frame.waitForFunction(labels=>[...document.querySelectorAll('#switch-choices button')].some(b=>labels.includes(b.textContent)),labels,{timeout:30000});
        let chosen=false;
        for(let n=0;n<20;n++){
-        if(await button(exact).count()){await choose(exact);break;}
+        if(await target.count()){await target.click();chosen=true;break;}
         await choose(/^Next (?:choices|page)/i);
        }
+       assert.ok(chosen,'Civilization setup choice was not found: '+wanted.label);
       }
       // Native dialogs can reuse an id across consecutive setup questions.
       // Require the actual question or its choices to change, or a genuine first unit turn.
