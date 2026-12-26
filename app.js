@@ -593,6 +593,7 @@ function renderCatalogue(list){
  const el=(tag,cls,text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
  const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');const home=el('p','comic-home'),houseIcon=el('span','','⌂ ');houseIcon.setAttribute('aria-hidden','true');home.append(houseIcon,'Home');
  nav.append(el('h2','comic-heading','Navigation'),home);menu.append(nav);
+ button(nav,'Start here',openTutorial,'Practise with one or two switches','▷');
  button(nav,'Select profile',()=>{renderProfiles();show(profilePanel)},'Choose your player and saved preferences','♙');
  if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻').dataset.returnRecent='true';
  button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
