@@ -1,3 +1,4 @@
+import { showGamePage } from './catalogue-page.mjs';
 import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
@@ -54,6 +55,7 @@ try{
 
   await hubGo(hubButton('#advanced-controls','Back to settings'));
   await hubGo(hubButton('#settings','Back to games'),'Space');
+  await showGamePage(page,'pipes',more=>hubGo(more));
   await hubGo(card);
   assert.match(await page.locator('#info-content').innerText(),/native keyboard mode supported/i);
   await hubGo(hubButton('#info-controls','Play Oh No, Pipes!'));
@@ -164,7 +166,7 @@ try{
   // Reload starts a normal switch session. The same published capability
   // must not force keyboard mode or overwrite this player's preferences.
   await page.reload();
-  await card.waitFor({timeout:20000});
+  await showGamePage(page,'pipes');
   await card.click();
   await hubButton('#info-controls','Play Oh No, Pipes!').click();
   frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
