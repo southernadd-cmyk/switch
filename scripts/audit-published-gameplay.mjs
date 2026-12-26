@@ -92,7 +92,8 @@ try{
      await choose(/^New game$/i);
      await choose(/^Division 1$/i);
      await capture('club-selection',/^Back to divisions$/i);
-     await frame.locator('#s2-grid button').filter({visible:true}).first().click();
+     // Arsenal's opening squad is over the registration limit. Villa has 24 and can pick a team immediately.
+     await choose(/^Aston Villa$/i);
      await capture('club-office',/^Pick team for /i);
      await choose(/^Pick team for /i);
      await capture('squad-selection',/^Back/i);
@@ -124,7 +125,8 @@ try{
      // enabled button). A disabled puzzle list is not gameplay evidence.
      await button(/^1\. Corner to corner/i).first().click({timeout:180000});
      await capture('puzzle-turn',/^Hint$/i,180000);
-     await choose(/^Row A\b/i);
+     // The row's visual abbreviation is rendered by CSS pseudo-content, which also influences its accessible name.
+     await frame.locator('#choices button[data-big="A"]').click({timeout:30000});
      await capture('puzzle-row',/^Back to rows$/i);
      await choose(/^Back to rows$/i);
      await choose(/^Menu$/i);
@@ -141,7 +143,7 @@ try{
     case 'swamp-gate':
      await choose(/^New game$/i);
      await choose(/^Gentle$/i);
-     await advance(/^Open the gate$/i,/^(?:Skip the story|Next(?:$|:)|I will decide at the gate|On to night 1)$/i);
+     await advance(/^Open the gate$/i,/^(?:Skip the story|Next(?::.*)?|I will decide at the gate|On to night 1)$/i);
      await capture('night-rules',/^Open the gate$/i);
      await choose(/^Open the gate$/i);
      await capture('toad-decision',/^Look closely$/i);
@@ -172,6 +174,7 @@ try{
       await frame.waitForFunction(()=>window.civ2SwitchDialog||window.civ2SwitchState?.phase==='unit-input',null,{timeout:120000});
       if(await frame.evaluate(()=>!window.civ2SwitchDialog&&window.civ2SwitchState?.phase==='unit-input'))break;
       const d=await frame.evaluate(()=>window.civ2SwitchDialog);
+      console.log('Civilization setup: '+d.title+' '+JSON.stringify(d.choices.map(c=>c.label)));
       const pattern=rules.find(([title])=>title.test(d.title))?.[1]??/^(Continue|OK|Accept default values|Accept: .+)$/i;
       // Default name is an actual visible acceptance choice, not a typed or
       // seeded state. Other dialogs are not advanced blindly.
@@ -189,7 +192,12 @@ try{
         await choose(/^Next (?:choices|page)/i);
        }
       }
-      await frame.waitForFunction(id=>window.civ2SwitchDialog?.id!==id,d.id,{timeout:120000});
+      // Native dialogs can reuse an id across consecutive setup questions.
+      // Require the actual question or its choices to change, or a genuine first unit turn.
+      await frame.waitForFunction(({title,labels})=>{
+       const next=window.civ2SwitchDialog;
+       return next?(next.title!==title||JSON.stringify(next.choices.map(c=>c.label))!==labels):window.civ2SwitchState?.phase==='unit-input';
+      },{title:d.title,labels:JSON.stringify(d.choices.map(c=>c.label))},{timeout:120000});
      }
      await onTurn();
      await capture('first-turn',/^Unit orders$/i);
@@ -202,6 +210,8 @@ try{
    console.log('PASS '+id+' representative gameplay visual journeys (review candidates retained)');
   }catch(error){
    failures.push(id+': '+error.message);console.error(failures.at(-1));
+   const gameFrame=page.frames().find(f=>f.url().startsWith(origin+publishedGameplayGames[id]));
+   if(gameFrame)console.error('Last visible game controls: '+JSON.stringify(await gameFrame.getByRole('button').filter({visible:true}).allTextContents().catch(()=>[])));
    await page.screenshot({path:'hub-audit/coverage-failure-'+id+'.png'}).catch(()=>{});
   }finally{await page.unrouteAll({behavior:'wait'});await context.close()}
  }
