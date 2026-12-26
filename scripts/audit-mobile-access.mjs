@@ -66,7 +66,7 @@ async function auditCataloguePaging(browser,device){
   await seek(more);await tick();
   assert.equal(await scanned.count(),0,'The full scan still wraps through neutral');
   await tick();
-  assert.equal(await scanned.getAttribute('data-speech'),'Select profile','The next full scan still includes Hub navigation');
+  assert.equal(await scanned.getAttribute('data-speech'),'Start here','The next full scan still includes Hub navigation');
   await seek(previous);
   await page.keyboard.press('Enter');
   await tick();
@@ -85,7 +85,7 @@ async function auditCataloguePaging(browser,device){
   await tick();
   assert.equal(await scanned.count(),0,'Manual scanning does not start by itself after paging');
   await page.keyboard.press('Space');
-  assert.equal(await scanned.getAttribute('data-speech'),'Select profile','Manual scan still starts at the normal first control');
+  assert.equal(await scanned.getAttribute('data-speech'),'Start here','Manual scan still starts at the normal first control');
  }finally{await page.close()}
 }
 
@@ -107,10 +107,10 @@ try{
    await page.evaluate(()=>document.activeElement?.blur());
    await page.waitForTimeout(150);
    await page.keyboard.press('Space');
-   assert.equal(await page.locator('#menu .scanned').getAttribute('data-speech'),'Select profile');
+   assert.equal(await page.locator('#menu .scanned').getAttribute('data-speech'),'Start here');
    await page.keyboard.press('Enter');
-   assert.ok(await page.locator('#profiles').isVisible(),'HID scan contract remains intact');
-   await page.locator('#profile-controls button').filter({hasText:'Back to games'}).tap();
+   assert.ok(await page.locator('#tutorial').isVisible(),'HID scan opens the same tutorial from Home');
+   await page.locator('#tutorial-controls button').filter({hasText:'Back to games'}).tap();
    await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').tap();
    await page.locator('#info-controls button').first().tap();
    assert.ok(await page.locator('#player').isVisible());
