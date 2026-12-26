@@ -14,10 +14,10 @@ test('optional achievement declarations are validated',()=>{
  for(const achievements of [[a,a],[{...a,id:'bad id'}],[{...a,title:''}],{}])assert.throws(()=>validate({...raw,achievements},entry,origin));
 });
 
-import {extendRegistry,cataloguePage} from '../catalogue.js';
+import {extendRegistry,cataloguePage,catalogueGenres,filterCatalogue} from '../catalogue.js';
 test('discovery accepts only new owner-root paths and stable IDs',()=>{const entries=extendRegistry([{id:'new-game',path:'/new-game/'},{id:'office',path:'/fake/'},{id:'x',path:'/switch/'},{id:'y',path:'//evil.example/'},{id:'z',path:'/other/child/'}]);assert.equal(entries.length,6);assert.equal(entries[5].manifest,'/new-game/hub.config.json');assert.equal(entries[5].discovered,true)});
 test('new missing or opted-out games are omitted',async()=>{const entries=extendRegistry([{id:'new-game',path:'/new-game/'}]);assert.equal((await loadCatalogue(origin,async()=>({status:404}),entries)).length,5)});
-test('growing catalogues paginate without exceeding six scan stops',()=>{const list=Array.from({length:20},(_,i)=>({id:String(i)}));assert.equal(cataloguePage(list,0).entries.length,5);assert.equal(cataloguePage(list,0).pages,4);assert.equal(cataloguePage(list,3).entries.length,5);assert.equal(cataloguePage(list,99).index,3);assert.equal(cataloguePage(list.slice(0,7),1).entries.length,2);assert.equal(cataloguePage(list.slice(0,6),0).entries.length,6);assert.equal(cataloguePage(list.slice(0,6),0).pages,1);assert.equal(cataloguePage(list.slice(0,5),0).entries.length,5)});
+test('growing catalogues preserve five game tiles and one paging tile',()=>{const list=Array.from({length:20},(_,i)=>({id:String(i)}));assert.equal(cataloguePage(list,0).entries.length,5);assert.equal(cataloguePage(list,0).pages,4);assert.equal(cataloguePage(list,3).entries.length,5);assert.equal(cataloguePage(list,99).index,3);assert.equal(cataloguePage(list.slice(0,7),1).entries.length,2);assert.equal(cataloguePage(list.slice(0,6),0).entries.length,6);assert.equal(cataloguePage(list.slice(0,6),0).pages,1);assert.equal(cataloguePage(list.slice(0,5),0).entries.length,5)});
 
 test('public launcher names override only explicitly named built-in games',()=>{const merlin=registry.find(g=>g.id==='merlin');assert.equal(validate({...raw,title:'The Office Switch Edition'},entry,origin).title,'THE OFFICE - Wrestling Management');assert.equal(validate({...raw,id:'merlin',title:'Merlin'},merlin,origin).title,'MERLIN - The Battle of Camlann');const taxi=registry.find(g=>g.id==='taxi');assert.equal(validate({...raw,id:'taxi',title:'Updated taxi title'},taxi,origin).title,'Updated taxi title')});
 
@@ -31,4 +31,13 @@ test('games are listed alphabetically whatever order they were added in',async()
  const names=(await load(entries)).map(g=>g.title);
  assert.deepEqual(names,['civilization II','Dead Signal','Hell Descent','Ink & Ember','MERLIN - The Battle of Camlann','THE OFFICE - Wrestling Management','Oh No, Pipes!','SCP: Unremembered','Switch Cab']);
  assert.deepEqual((await load([...entries].reverse())).map(g=>g.title),names);
+});
+
+test('genre browsing keeps multi-genre games in each relevant list',()=>{
+ const list=[{id:'headswap'},{id:'broom'},{id:'office'},{id:'new-game'}];
+ assert.deepEqual(catalogueGenres(list),['Action','Management','Puzzle','Sports','Strategy']);
+ assert.deepEqual(filterCatalogue(list,'Management').map(g=>g.id),['office']);
+ assert.deepEqual(filterCatalogue(list,'Strategy').map(g=>g.id),['headswap']);
+ assert.deepEqual(filterCatalogue(list,'Puzzle').map(g=>g.id),['broom']);
+ assert.deepEqual(filterCatalogue(list,null),list);
 });

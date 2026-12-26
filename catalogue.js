@@ -1,4 +1,4 @@
-import {games,validAchievementId} from './core.js';
+import {games,validAchievementId,gameGenres,genreNames} from './core.js';
 export const registry=games.map(game=>({...game,manifest:game.path+'hub.config.json'}));
 const clean=(value,max)=>typeof value==='string'&&value.trim().length>0&&value.length<=max;
 export function validate(raw,entry,origin){
@@ -64,7 +64,10 @@ export function previewGames(search,hidden=hiddenGames){
  const ids=new URLSearchParams(search).getAll('preview');
  return hidden.filter(g=>ids.includes(g.id)).map(g=>({...g,manifest:g.path+'hub.config.json',hidden:true}));
 }
-// Six gallery stops at most: up to six games fit on one page; larger catalogues show five games and More games.
+export function catalogueGenres(list){return genreNames.filter(name=>list.some(game=>gameGenres(game).includes(name)))}
+export function filterCatalogue(list,genre){return genre?list.filter(game=>gameGenres(game).includes(genre)):list}
+// Six tile positions: up to six games fit on one page; larger catalogues
+// use five game tiles plus a combined previous/next paging tile.
 export function cataloguePage(list,page){
  const size=list.length<=6?Math.max(1,list.length):5;
  const pages=Math.max(1,Math.ceil(list.length/size)),index=Math.min(Math.max(0,page),pages-1);

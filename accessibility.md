@@ -32,7 +32,7 @@ The default hub scanner intercepts Space/Enter. Tab focus and scan highlight are
 ### Scan behaviour implemented in the hub
 
 - Each screen starts at a neutral position, with no choice highlighted. Enter at a neutral stop does not activate a game action.
-- Scan order follows the buttons in the current panel's DOM. Home order is Select profile, Recently played (when available), Achievements, Accessibility settings, About, then gallery items/pagination. The gallery shows up to six games on one page; larger catalogues show five games and More games. There is no separate featured game; each game card opens its information screen, which has the Play choice.
+- Scan order follows the buttons in the current panel's DOM. Home order is Select profile, Recently played (when available), Achievements, Accessibility settings, About, Browse by genre (for larger catalogues), then gallery items/pagination. The gallery shows up to six games on one page; larger catalogues show five games and a paging tile with Previous games (after page one) and More games. Browse by genre offers optional filtered galleries, with All games restoring the full catalogue. Returning from a game restores its card and filtered page. There is no separate featured game; each game card opens its information screen, which has the Play choice.
 - After the final choice, scanning passes through a neutral stop before the first choice. Manual mode advances only on Space; automatic mode uses the configured interval.
 - A visible outline and text status communicate the current choice. Short spoken labels are optional. Decorative icons are hidden from assistive semantics.
 - Keydown auto-repeat is ignored. Each key has its own minimum accepted-press interval. Holding a switch is not a required action.
@@ -66,7 +66,7 @@ Use predictable neutral stops, visible and spoken focus, supported scan interval
 | Switch keys | Button 1 Space, button 2 Enter | Any two different keys, or left, middle or right click, except Escape, Tab, modifiers, locks, F5, F11 and F12 |
 | Pause switch (Space Brake internally) | On | On/off in automatic mode |
 | Input filter | 50 ms | 50, 100, 200, 300 ms; measured from the last accepted press and its release, and kept across screen changes |
-| Wait for speech | Off | On/off |
+| Wait for speech | On | On/off |
 | Scan parking | Off | Off, chosen, auto |
 | Loops before parking | 2 | 1, 2, 3 |
 | Voice | System default | Browser-provided voices (up to first 100 in UI) |
@@ -124,7 +124,7 @@ See [profile and preference protocol](docs/PROTOCOL.md) for the authoritative wi
 
 ## 8. Optional achievements
 
-Personal milestones recognise exploration and practice, including distinct game launches and tutorial completion. Game achievements are manifest-defined; the hub tracks direct unlocks and distinct occurrence IDs for cumulative events per profile and game. Earned/not-yet-earned labels are visible and can be spoken. Hide milestones removes the achievement display from that profile's view, not the underlying data. No competitive pressure, required goals, scores or assessment claims. Developers must emit events only at real completed gameplay milestones; never unlock from another player's shared save.
+Personal milestones recognise exploration and practice, including distinct successfully loaded game pages and tutorial completion. Failed, stalled or abandoned initial loads do not count as launches or appear in Recently played. A successful page load does not itself prove every game asset or mechanic is ready. Game achievements are manifest-defined; the hub tracks direct unlocks and distinct occurrence IDs for cumulative events per profile and game. Earned/not-yet-earned labels are visible and can be spoken. Hide milestones removes the achievement display from that profile's view, not the underlying data. No competitive pressure, required goals, scores or assessment claims. Developers must emit events only at real completed gameplay milestones; never unlock from another player's shared save.
 
 ## 9. Game-specific acceptance requirements
 
