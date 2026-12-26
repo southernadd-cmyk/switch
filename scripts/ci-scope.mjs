@@ -3,6 +3,7 @@
 import {execFileSync} from 'node:child_process';
 import {appendFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
+import {publishedGameplayGames} from './gameplay-visual-probe.mjs';
 
 // Unit tests, which always run, are enough for these.
 const LIGHT=/^(favicon\.svg|social-preview\.svg|README\.md|accessibility\.md|LICENSE|docs\/.*|scripts\/build-branding\.sh|tests\/.*|[^/]+\.test\.m?js)$/;
@@ -11,7 +12,7 @@ const LIGHT=/^(favicon\.svg|social-preview\.svg|README\.md|accessibility\.md|LIC
 // take switch presses and return. The nightly run plays every built-in game.
 const SCREENS=/^(style\.css|app\.js|index\.html|offline-worker\.js|scripts\/(audit-(accessibility|hub|mobile-access|offline|switch-safety|switch-keys)|catalogue-page)\.mjs)$/;
 // What games rely on, and the live checks themselves: every built-in game.
-const GAMES=/^((core|catalogue|protocol)\.js|scripts\/(audit-(integration|gameplay-text-fixture|(taxi|pipes|office|merlin|deadsignal)-keyboard)|gameplay-visual-probe|verify-gameplay-visual-reports)\.mjs)$/;
+const GAMES=/^((core|catalogue|protocol)\.js|scripts\/(audit-(integration|published-gameplay|gameplay-text-fixture|(taxi|pipes|office|merlin|deadsignal)-keyboard)|gameplay-visual-probe|verify-gameplay-visual-reports)\.mjs)$/;
 
 // Switch Cab drives in real time, so its two checks run on separate machines.
 const LIVE=[
@@ -21,7 +22,7 @@ const LIVE=[
  {name:'Dead Signal',integration:'deadsignal',keyboard:'deadsignal'},
  {name:'Pipes',integration:'pipes',keyboard:'pipes'},
  {name:'Merlin',integration:'merlin',keyboard:'merlin'}
-];
+].map(job=>({...job,gameplay:''})).concat(Object.keys(publishedGameplayGames).map(id=>({name:id+' gameplay',integration:'',keyboard:'',gameplay:id})));
 
 /** files: changed paths, or null to run everything. */
 export function scope(files){

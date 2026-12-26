@@ -2,6 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {readdirSync} from 'node:fs';
 import {blocked,scope} from '../scripts/ci-scope.mjs';
 import {games} from '../core.js';
+import {publishedGameplayGames} from '../scripts/gameplay-visual-probe.mjs';
 const pick=files=>{const {heavy,games,voice}=scope(files);return [heavy,games,voice]};
 test('small changes run only the checks they can affect',()=>{
  assert.deepEqual(pick(['docs/MANIFEST.md','tests/core.test.js','speech.test.js']),[false,'none','none']);
@@ -21,6 +22,8 @@ test('a full run plays every built-in game with both live checks',()=>{
  const live=scope(null).live,ids=games.map(g=>g.id).sort();
  assert.deepEqual(live.map(l=>l.integration).filter(Boolean).sort(),ids);
  assert.deepEqual(live.map(l=>l.keyboard).filter(Boolean).sort(),ids);
+ assert.deepEqual(live.map(l=>l.gameplay).filter(Boolean).sort(),Object.keys(publishedGameplayGames).sort());
+ assert.equal(scope(['scripts/audit-published-gameplay.mjs']).games,'all');
  const scripts=readdirSync(new URL('../scripts/',import.meta.url));
  for(const id of ids)assert.ok(scripts.includes('audit-'+id+'-keyboard.mjs'),id);
  assert.deepEqual(scope(['style.css']).live.map(l=>l.name),['Pipes']);
