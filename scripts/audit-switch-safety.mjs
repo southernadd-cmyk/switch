@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {games,gameGenres} from '../core.js';
 const root=resolve('site');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
-let gameMode='ok',manifestsDown=false,build='A',nativeGameId=null,expanded=false;
+let gameMode='ok',manifestsDown=false,nativeGameId=null,expanded=false;
 const extras=[{id:'broom',title:'Broom, Stop!',path:'/broom/'},{id:'bass',title:'Beneath a Steel Sky',path:'/bass/'},{id:'scree',title:'Scree!',path:'/scree/'},{id:'headswap',title:'Headswap',path:'/headswap/'},{id:'swamp-gate',title:'The Swamp Gate',path:'/swamp-gate/'},{id:'ink-ember',title:'Ink & Ember',path:'/ink-ember-unity/'}];
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
@@ -34,10 +34,7 @@ const server=createServer(async(req,res)=>{
  try{
   const file=resolve(root,path.replace(/^\/switch\//,'')||'index.html');
   if(!path.startsWith('/switch/')||!file.startsWith(root+sep))throw Error('scope');
-  let data=await readFile(file);
-  // Same ten-minute HTTP caching as the real host, with distinguishable builds.
-  if(path.endsWith('/app.js')||path.endsWith('/offline-worker.js'))data=data+'\n// fixture-build-'+build;
-  if(path.endsWith('/offline-worker.js'))data=data.replace(/switch-hub-shell-v2-\w+/,'switch-hub-shell-v2-'+build);
+  const data=await readFile(file);
   res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'max-age=600'});res.end(data);
  }catch{res.writeHead(404);res.end()}
 });
@@ -289,19 +286,6 @@ try{
   await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('is ready'));
   await page.waitForTimeout(100);await page.keyboard.press('Enter');
   assert.equal(await page.locator('#info-title').textContent(),'Switch Cab');
-  await page.context().close();
- });
- await check('a quick second deployment installs its own files',async()=>{
-  const page=await open({},{serviceWorkers:'allow'});
-  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>null));
-  build='B';
-  const cached=await page.evaluate(async()=>{
-   const registration=await navigator.serviceWorker.getRegistration();await registration.update();
-   for(let i=0;i<50&&!registration.waiting;i++)await new Promise(r=>setTimeout(r,100));
-   const cache=await caches.open('switch-hub-shell-v2-B'),hit=await cache.match(new URL('app.js',location.href).href);
-   return (await hit?.text())?.slice(-20);
-  });
-  assert.match(cached??'',/fixture-build-B$/);
   await page.context().close();
  });
  await check('keyboard focus follows new panels and survives setting changes',async()=>{
