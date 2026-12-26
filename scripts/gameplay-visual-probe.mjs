@@ -1,14 +1,29 @@
 import assert from 'node:assert/strict';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-// First baseline, not a zero-findings gate. The existing native keyboard tests
+// Expanded baseline, not a zero-findings gate. The existing native keyboard tests
 // remain mandatory; this adds explicit, comparable evidence at real game states.
+export const publishedGameplayGames=Object.freeze({
+ bass:'/bass/',broom:'/broom/','football-manager':'/footballManager/',headswap:'/headswap/',
+ 'hell-descent':'/doom/','ink-ember':'/ink-ember-unity/',scree:'/scree/','swamp-gate':'/swamp-gate/',
+ unremembered:'/scp/',civ2:'/civ2/'
+});
 export const checkpoints = Object.freeze({
  taxi:['driving-settings','junction-start','driving-pause','junction-arrival'],
  pipes:['tutorial','board-rows','placement-cell','board-detail','round-result'],
  office:['settings','career-desk','free-agents','sign-confirmation','post-signing'],
  merlin:['tutorial-confirmation','spell-selection','square-information','rival-pause','movement'],
- deadsignal:['display-settings','bridge','navigation','jump-confirmation','encounter','pause']
+ deadsignal:['display-settings','bridge','navigation','jump-confirmation','encounter','pause'],
+ bass:['room-actions','walk-or-point','choose-map-row'],
+ broom:['first-room','word-picker','room-solved'],
+ 'football-manager':['club-selection','club-office','squad-selection'],
+ headswap:['fighter-selection','first-fight-lesson','battle','battle-pause'],
+ 'hell-descent':['opening-briefing','exploration','pause'],
+ 'ink-ember':['puzzle-turn','puzzle-row','puzzle-pause'],
+ scree:['practice-intro','practice-race','race-options'],
+ 'swamp-gate':['night-rules','toad-decision','toad-comparison'],
+ unremembered:['opening-orders','commander-view','commander-actions'],
+ civ2:['engine-menu','first-turn','unit-orders']
 });
 export const conditions = Object.freeze(['desktop','compact-853x480','reflow-320','text-spacing','text-200-proxy','forced-colours']);
 
@@ -191,7 +206,7 @@ export function validateReport(report,game){
 
 export function createGameplayVisualAudit(game){
  assert.ok(checkpoints[game],'unknown game '+game);
- const report={schemaVersion:1,game,scope:'Real native-keyboard Hub journey, representative gameplay states; geometry observations and CSS stress probes, not full WCAG verdicts.',
+ const report={schemaVersion:1,game,scope:(publishedGameplayGames[game]?'Real published switch-mode Hub journey via genuine visible player controls.':'Real native-keyboard Hub journey.')+' Representative gameplay states; geometry observations and CSS stress probes, not full WCAG verdicts.',
   checkpoints:checkpoints[game],conditions,samples:[]};
  const dir='hub-audit/gameplay-visual';
  const write=async()=>{await mkdir(dir,{recursive:true});await writeFile(dir+'/'+game+'.json',JSON.stringify(report,null,2))};
