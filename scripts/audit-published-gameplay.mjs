@@ -3,13 +3,14 @@ import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
 import { chromium } from 'playwright';
 import { showGamePage } from './catalogue-page.mjs';
+import { publishedGames } from '../catalogue.js';
 import { publishedGameplayGames,createGameplayVisualAudit } from './gameplay-visual-probe.mjs';
 
 // Genuine published games in the actual built hub. The nine discovered
 // games aren't in core.js: serve the audited discovery index so the CI build
 // (which intentionally has an empty generated index) can launch them.
 const origin='https://southernadd-cmyk.github.io',root=resolve('site');
-const index=Object.entries(publishedGameplayGames).filter(([id])=>id!=='civ2').map(([id,path])=>({id,path}));
+const index=Object.entries(publishedGameplayGames).filter(([id])=>!publishedGames.some(entry=>entry.id===id)).map(([id,path])=>({id,path}));
 const selected=process.env.HUB_GAMEPLAY_GAMES?.split(',')??Object.keys(publishedGameplayGames);
 assert.ok(selected.length>0&&selected.every(id=>publishedGameplayGames[id]),'Unknown gameplay game');
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
@@ -63,6 +64,20 @@ try{
    // player controls. Never seed a save, call game internals, or substitute a
    // fixture for the game. Pointer activation is not physical switch testing.
    switch(id){
+    case 'the-goblins-rest':{
+     // In switch mode these genuine buttons expose the option role for scan focus.
+     const choice=label=>frame.locator('#choices button').filter({hasText:label}).filter({visible:true}).first();
+     const visit=async(checkpoint,label)=>{await choice(label).waitFor({state:'visible'});await visual.capture(page,frame,checkpoint);};
+     await choice("Open the tavern").click();
+     await visit('hire-helper',"Hire Midge");
+     await choice("Hire Midge").click();
+     await visit('buy-stock',"Stew, ale and chickens");
+     await choice("Stew, ale and chickens").click();
+     await visit('daily-special',"Hero's breakfast");
+     await choice("Hero's breakfast").click();
+     await visit('first-service',"Serve Hero's breakfast");
+     break;
+    }
     case 'bass':
      await choose(/^New game$/i);
      // The original intro is skippable. Wait for a playable room, rather

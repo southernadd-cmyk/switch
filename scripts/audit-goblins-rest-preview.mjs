@@ -29,12 +29,14 @@ try {
   const manifest=await page.request.get(origin+'/goblins-rest/hub.config.json');
   assert.equal(manifest.status(),200);
   const data=await manifest.json();
-  assert.equal(data.hubs.switch,false,'public opt-in must remain off for preview');
+  assert.deepEqual(data.hubs,{switch:true,benny:false},'only Switch is opted in');
+  assert.equal(data.image,'hub-cover.webp');
   assert.equal(data.profileSaves,1);assert.equal(data.achievements.length,6);
-  await page.goto(origin+'/switch/?preview='+id,{waitUntil:'domcontentloaded',timeout:90000});
+  await page.goto(origin+'/switch/',{waitUntil:'domcontentloaded',timeout:90000});
   const card=page.locator('#menu [data-game="'+id+'"]');
   async function launch(){
    await showGamePage(page,id);
+   await card.locator('img[src$="hub-cover.webp"]').evaluate(image=>image.decode());
    await card.click();
    const info=page.locator('#info-content');
    assert.match(await info.innerText(),/300 shards/);
@@ -104,6 +106,6 @@ try {
   await leave(resumed);
   assert.equal(await page.evaluate(()=>localStorage.getItem('goblins-rest-save')),null);
   await page.close();
-  console.log('PASS real Hub preview '+size.width+'x'+size.height+': preference inheritance, switch scan, save, genuine award, two profiles, resume, cancel and return focus');
+  console.log('PASS public Hub launch '+size.width+'x'+size.height+': preference inheritance, switch scan, save, genuine award, two profiles, resume, cancel and return focus');
  }
 }finally{await browser.close();}

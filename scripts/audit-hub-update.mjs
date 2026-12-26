@@ -9,6 +9,9 @@ import {chromium} from 'playwright';
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json'};
 const paths=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/Lexend.woff2','fonts/Mooli-Regular.woff2','offline-worker.js'];
 const candidate=Object.fromEntries(await Promise.all(paths.map(async p=>[p,await readFile('site/'+p)])));
+const hiddenId='hub-update-preview-fixture',hiddenPath='/hub-update-preview-fixture/';
+const fixture="{id:'"+hiddenId+"',title:'Hidden fixture',path:'"+hiddenPath+"'},";
+candidate['catalogue.js']=Buffer.from(candidate['catalogue.js'].toString().replace('export const hiddenGames=[','export const hiddenGames=['+fixture));
 const id=candidate['offline-worker.js'].toString().match(/VERSIONED\+'([a-f0-9]{16})'/)?.[1];
 assert.ok(id,'Build the Hub with version-offline before running this test');
 const prefix='switch-hub-shell-v3-',later=id==='bbbbbbbbbbbbbbbb'?'cccccccccccccccc':'bbbbbbbbbbbbbbbb';
@@ -37,7 +40,7 @@ const server=createServer((req,res)=>{
   const name=p.slice(8)||'index.html';
   if(Object.hasOwn(assets,name))return send(mime[extname(name)],assets[name]);
  }
- for(const [path,game,title,listed] of [['/taxi/','taxi','Switch Cab',true],['/goblins-rest/','the-goblins-rest',"The Goblin's Rest",false]]){
+ for(const [path,game,title,listed] of [['/taxi/','taxi','Switch Cab',true],[hiddenPath,hiddenId,'Hidden fixture',false]]){
   if(p===path+'hub.config.json')return send(mime['.json'],JSON.stringify({schemaVersion:1,id:game,title,description:'Update fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:listed,benny:listed}}));
   if(p===path)return send(mime['.html'],'<!doctype html><html lang="en"><title>Fixture game</title><h1>Game in progress</h1></html>');
  }
@@ -47,7 +50,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{});
 try{
  const context=await browser.newContext({viewport:{width:1000,height:760}});
- const root='http://127.0.0.1:'+server.address().port+'/switch/',preview=root+'?preview=the-goblins-rest';
+ const root='http://127.0.0.1:'+server.address().port+'/switch/',preview=root+'?preview='+hiddenId;
  const player=await context.newPage(),returning=await context.newPage();
  returning.on('pageerror',error=>console.error('Returning page:',error));
  const card=(p,id)=>p.locator('#menu [data-game='+id+']');
@@ -77,7 +80,7 @@ try{
  await game.locator('body').evaluate(b=>b.dataset.turn='3');
  await returning.goto(preview);
  await settled(returning,legacyName);
- assert.equal(await card(returning,'the-goblins-rest').count(),0);
+ assert.equal(await card(returning,hiddenId).count(),0);
  // Emulate a mixed deployment: everything returns 200, but the edge still
  // serves the preceding app module. The old worker must remain in control.
  assets={...candidate,'app.js':old['app.js']};
@@ -102,7 +105,7 @@ try{
  await settled(returning,prefix+id);
  assert.equal(await game.locator('body').getAttribute('data-turn'),'3');
  await returning.reload();
- await card(returning,'the-goblins-rest').waitFor();
+ await card(returning,hiddenId).waitFor();
  assert.equal(await returning.locator('html').getAttribute('data-large-text'),'true');
  assert.deepEqual(await storage(),before);
  assert.equal(await game.locator('body').getAttribute('data-turn'),'3');
@@ -130,6 +133,6 @@ try{
  await context.setOffline(false);
  await returning.goto(root);
  await card(returning,'taxi').waitFor();
- assert.equal(await card(returning,'the-goblins-rest').count(),0);
+ assert.equal(await card(returning,hiddenId).count(),0);
  console.log('PASS failed install stays on old shell; updated shell works offline; ordinary catalogue remains unlisted');
 }finally{await browser.close();server.close()}
