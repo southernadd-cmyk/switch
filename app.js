@@ -1,6 +1,6 @@
 import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
-import {loadCatalogue,extendRegistry,cataloguePage,previewGames,hiddenGames,publishedGames} from './catalogue.js';
+import {loadCatalogue,extendRegistry,cataloguePage,catalogueGenres,filterCatalogue,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 // Every save goes through here so a full or blocked browser store is visible
@@ -24,7 +24,8 @@ const profilePanel=document.querySelector('#profiles'),profileControls=document.
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
 const supportPanel=document.querySelector('#support'),supportTitle=document.querySelector('#support-title'),supportText=document.querySelector('#support-text'),supportControls=document.querySelector('#support-controls');
-let history=recentState(null),catalogue=[],catalogueIndex=0,returnChoice=null;
+let history=recentState(null),catalogue=[],catalogueIndex=0,catalogueGenre=null,genrePage=0,returnChoice=null;
+const genrePanel=document.querySelector("#genres"),genreControls=document.querySelector("#genre-controls");
 try{history=recentState(JSON.parse(localStorage.getItem('switch-hub-recent-v1')),null)}catch{}
 const advanced=document.querySelector('#advanced'),advancedControls=document.querySelector('#advanced-controls'),advancedTitle=document.querySelector('#advanced-title');
 let advancedPage='display',enhancedPreview=null,previewBusy=false,previewEpoch=0;
@@ -117,7 +118,7 @@ function updateTitle(){
  const title=active?active.title+' | Switch Game Hub':panel===menu?homeTitle:panel.querySelector('h2').textContent+' | Switch Game Hub';
  if(document.title!==title)document.title=title;
 }
-function reset(){updateTitle();stop();index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
+function reset(){updateTitle();stop();statusAnnouncement.textContent='';scanAnnouncement.textContent='';document.querySelectorAll('.scanned').forEach(b=>b.classList.remove('scanned'));index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
 // Redrawing a panel removes the focused button. Keyboard and screen-reader users
 // continue from its replacement, or from the panel when there is no equivalent.
 let lastFocus=null;
@@ -247,11 +248,11 @@ function renderProfiles(){
  profiles.slots.forEach((slot,i)=>{const current=i===profiles.selected;const b=button(profileControls,'Player '+(i+1)+(current?' — active':slot?'':' — new'),()=>{profiles=selectProfile(profiles,i,prefs);prefs=preferences(profiles.slots[i]);persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
  button(profileControls,'Back to games',()=>show(menu));
 }
-function show(p){endCapture();keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
-function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex};award('launch',g.id);infoPanel.hidden=true;recentPanel.hidden=true;stop();history=recordLaunch(history,profiles.selected,g.id,catalogue);store('switch-hub-recent-v1',history);active=g;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{const page=framePage();if(active&&(!page||!page.ready))failLaunch()},30000)}
+function show(p){endCapture();genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
+function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex,genre:catalogueGenre};infoPanel.hidden=true;recentPanel.hidden=true;stop();active=g;const attempt={game:g,profile:profiles.selected,recorded:false};launchAttempt=attempt;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(launchAttempt!==attempt||attempt.recorded)return;const page=framePage();if(!page||!page.ready)failLaunch();else checkLoaded()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
-let loadTimer=null;
+let loadTimer=null,launchAttempt=null;
 // A fresh frame per game: its first page adds no browser history, so Back cannot
 // restart a closed game behind the menu. Removal still fires pagehide for saves.
 function replaceFrame(){
@@ -273,31 +274,50 @@ function failLaunch(){
  say(status.textContent,schedule);
 }
 function checkLoaded(){
- const page=framePage(),game=active;
- if(page?.href==='about:blank')return;
- clearTimeout(loadTimer);
+ const attempt=launchAttempt,page=framePage();
+ if(!attempt||attempt.recorded||page?.href==='about:blank')return;
  if(!page||page.status>=400){failLaunch();return}
- if(page.status){announceLoaded(game);return}
- // Browsers without responseStatus need a separate check.
- fetch(page.href,{method:'HEAD'}).then(r=>{if(active!==game)return;if(r.status>=400)failLaunch();else announceLoaded(game)}).catch(()=>announceLoaded(game));
+ if(!page.ready)return;
+ if(page.status){announceLoaded(attempt);return}
+ // Guard the fallback request by both the unique launch and its document.
+ // Exiting and immediately relaunching the same game must not credit a stale response.
+ const doc=frame.contentDocument;
+ if(attempt.checkingDoc===doc)return;attempt.checkingDoc=doc;
+ const current=()=>launchAttempt===attempt&&frame.contentDocument===doc&&!attempt.recorded;
+ fetch(page.href,{method:'HEAD',signal:AbortSignal.timeout(15000)}).then(r=>{
+  if(!current())return;
+  if(!r.ok)failLaunch();else announceLoaded(attempt);
+ }).catch(()=>{if(current())failLaunch()});
 }
-// The status stays in the accessibility tree during play, so it must not go on
-// saying Loading. Later page loads inside the same game are not announced again.
-function announceLoaded(game){if(active===game&&status.textContent.startsWith('Loading '+game.title))announceStatus('Playing '+game.title)}
+// Only count a verified initial game document, once, for the launching profile.
+// This is a successful page load, not a claim that every game asset is ready.
+function announceLoaded(attempt){
+ if(launchAttempt!==attempt||attempt.recorded)return;
+ clearTimeout(loadTimer);attempt.recorded=true;
+ const {game,profile}=attempt;
+ achievements=achievementEvent(achievements,profile,'launch',game.id,catalogue);
+ store('switch-hub-achievements-v1',achievements);
+ history=recordLaunch(history,profile,game.id,catalogue);
+ store('switch-hub-recent-v1',history);
+ announceStatus('Playing '+game.title);
+}
 function exit(){
  if(!active)return;
  clearTimeout(loadTimer);
  // The press that left the game may still be held or bounce into the hub.
  const now=performance.now();lastInput={Space:now,Enter:now};held={Space:true,Enter:true};
  const target=returnChoice;returnChoice=null;
- gameSpeech.reset();active=null;replaceFrame();player.hidden=true;
- if(target)catalogueIndex=target.page;
+ gameSpeech.reset();active=null;launchAttempt=null;replaceFrame();player.hidden=true;
+ if(target){catalogueIndex=target.page;catalogueGenre=target.genre}
  // Keep the catalogue page and restore by stable identity, not old numeric index:
  // a first launch inserts the Recently played button and shifts scan positions.
  show(menu);
  const all=buttons();
  let choice=target?.source==='recent'?all.find(b=>b.dataset.returnRecent==='true'):all.find(b=>b.dataset.game===target?.id);
- if(!choice&&target){const position=catalogue.findIndex(g=>g.id===target.id);if(position>=0){catalogueIndex=catalogue.length<=6?0:Math.floor(position/5);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}}
+ if(!choice&&target){let list=filterCatalogue(catalogue,catalogueGenre);let position=list.findIndex(g=>g.id===target.id);
+  if(position<0){catalogueGenre=null;list=catalogue;position=list.findIndex(g=>g.id===target.id)}
+  if(position>=0){catalogueIndex=list.length<=6?0:Math.floor(position/5);renderCatalogue(catalogue);choice=buttons().find(b=>b.dataset.game===target.id)}
+ }
  if(!choice)choice=buttons().find(b=>b.dataset.returnRecent==='true')||buttons()[0];
  if(!choice)return;
  stop();index=keyboardMode()?-1:buttons().indexOf(choice);paint();choice.focus({preventScroll:true});markPassive(choice);
@@ -542,10 +562,25 @@ function renderRecent(){
  entries.forEach((g,i)=>{button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g,'recent'),i===0?'Most recently launched':'Launch game again').dataset.speech=gameScanLabel(g,{action:'Play again'});});
  button(recentControls,'Back to games',()=>show(menu));
 }
+function renderGenres(){
+ genreControls.replaceChildren();
+ const genres=catalogueGenres(catalogue);
+ const pages=Math.max(1,Math.ceil(genres.length/4));genrePage=Math.min(genrePage,pages-1);
+ const choose=genre=>{catalogueGenre=genre;catalogueIndex=0;show(menu);const message=genre?'Showing '+genre+' games.':'Showing all games.';announceStatus(message);say(message,schedule)};
+ button(genreControls,'All games',()=>choose(null),'Show every game');
+ for(const genre of genres.slice(genrePage*4,genrePage*4+4)){
+  const n=filterCatalogue(catalogue,genre).length;
+  button(genreControls,genre,()=>choose(genre),n+' '+(n===1?'game':'games')).setAttribute('aria-pressed',String(catalogueGenre===genre));
+ }
+ if(genrePage>0)button(genreControls,'Previous genres',()=>{genrePage--;renderGenres();reset()}).dataset.focusKey='genre-prev';
+ if(genrePage+1<pages)button(genreControls,'More genres',()=>{genrePage++;renderGenres();reset()}).dataset.focusKey='genre-next';
+ button(genreControls,'Back to games',()=>show(menu));
+}
 function renderCatalogue(list){
  menu.replaceChildren();
  const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
- const page=cataloguePage(list,catalogueIndex);catalogueIndex=page.index;
+ const filtered=filterCatalogue(list,catalogueGenre);
+ const page=cataloguePage(filtered,catalogueIndex);catalogueIndex=page.index;
  const el=(tag,cls,text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
  const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');const home=el('p','comic-home'),houseIcon=el('span','','⌂ ');houseIcon.setAttribute('aria-hidden','true');home.append(houseIcon,'Home');
  nav.append(el('h2','comic-heading','Navigation'),home);menu.append(nav);
@@ -554,8 +589,9 @@ function renderCatalogue(list){
  button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
  button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
  button(nav,'About',openAbout,'Accessibility and feedback','ⓘ');
+ if(list.length>6||catalogueGenre)button(nav,'Browse by genre',()=>{genrePage=0;renderGenres();show(genrePanel)},'Find games by type; choose All games to clear a filter','▤');
  const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
- const heading=el('h2','comic-heading','Browse games');gallery.append(heading);
+ const heading=el('h2','comic-heading',catalogueGenre?catalogueGenre+' games':'Browse games');gallery.append(heading);
  const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
  for(const g of page.entries){
   const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
@@ -571,8 +607,13 @@ function renderCatalogue(list){
    if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.getAttribute('aria-labelledby');tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[titleId,...[...tags.children].map(tag=>tag.id)].join(' '));b.append(tags)}
   }
  }
- if(page.pages>1)button(cards,'More games ('+(page.index+1)+'/'+page.pages+')',()=>{catalogueIndex=(page.index+1)%page.pages;renderCatalogue(list);reset()},'Next page of games','→').classList.add('comic-game','comic-more');
- else if(page.entries.length===5){cards.append(el('p','comic-future','More games coming soon!'))}
+ if(page.pages>1){
+  const paging=el('div','comic-paging');cards.append(paging);
+  const go=offset=>{catalogueIndex=(page.index+offset+page.pages)%page.pages;renderCatalogue(list);reset();const message='Page '+(catalogueIndex+1)+' of '+page.pages;announceStatus(message);say(message,schedule)};
+  if(page.index>0)button(paging,'Previous games',()=>go(-1),'Previous page of games','←').classList.add('comic-prev');
+  button(paging,'More games ('+(page.index+1)+'/'+page.pages+')',()=>go(1),'Next page of games','→').classList.add('comic-more');
+ }else if(!page.entries.length){cards.append(el('p','comic-future','No games in this genre. Choose Browse by genre to return to all games.'))}
+ else if(!catalogueGenre&&page.entries.length===5){cards.append(el('p','comic-future','More games coming soon!'))}
 
 }
 
@@ -641,7 +682,7 @@ async function retryGame(g){
 window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){announceStatus('Offline — hub settings available; games require internet.');sayLabel(status.textContent,schedule)}});
 window.addEventListener('online',()=>{void refreshCatalogue()});
 queueMicrotask(()=>void refreshCatalogue());
-function frameLoaded(){gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded();if(active&&framePage()?.ready){bindFrameKeyboardExit();if(customSwitchKeys(prefs)){clearInterval(gameKeysTimer);bindGameKeys()}}}}
+function frameLoaded(event){if(event.currentTarget!==frame)return;gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded();if(active&&framePage()?.ready){bindFrameKeyboardExit();if(customSwitchKeys(prefs)){clearInterval(gameKeysTimer);bindGameKeys()}}}}
 frame.addEventListener('load',frameLoaded);
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){
  gameProgress=recordGameProgress(gameProgress,profiles.selected,active,result.progress.eventId,result.progress.occurrenceId);

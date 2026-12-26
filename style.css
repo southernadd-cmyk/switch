@@ -138,10 +138,17 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 #menu .comic-game.no-preview strong,#menu .comic-more strong{grid-row:auto}
 #menu .comic-game.no-preview .genre-tags{grid-row:auto;order:-1;justify-content:center;padding:0}
 .game-unavailable{font-size:.78em;line-height:1.25;color:var(--muted)}
+.comic-paging{display:flex;flex-direction:column;gap:var(--gap);min-width:0;min-height:0}
+#menu .comic-paging button{flex:1 1 auto;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px;overflow-wrap:anywhere}
+#menu .comic-paging button strong{font:600 clamp(14px,min(1.35vw,2.4vh),22px)/1.25 var(--body);padding:2px}
+#menu .comic-paging button small{display:none}
+#menu .comic-paging button .symbol{font-size:1em}
+#genre-controls{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);gap:var(--gap)}
+@media(max-width:600px){#genre-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .comic-future{display:grid;place-items:center;padding:8px;text-align:center;border:2px dashed var(--line);border-radius:var(--radius-sm);font-weight:600;color:var(--muted)}
 
 /* ---------- Secondary screens (settings, profiles, tutorial, achievements, etc.) ---------- */
-:is(#settings,#calibration,#switch-keys,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1 0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
+:is(#genres,#settings,#calibration,#switch-keys,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1 0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
 .calibration-heading{flex:none}
 .calibration-heading h2,#info-title{font:700 clamp(20px,min(2.4vw,4vh),36px)/1.2 var(--body);color:var(--signal);margin:0 0 4px}
 .calibration-heading p{font-size:.88em;line-height:1.3;color:var(--muted)}

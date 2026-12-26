@@ -46,7 +46,9 @@ try {
    await frame.locator('#hint').filter({hasText:'Two-switch scanning'}).waitFor();
    await frame.locator('html[data-highlight="cyan"][data-contrast="high"][data-large-text="true"][data-motion="reduced"]').waitFor();
    assert.match(await page.locator('#game').getAttribute('src'),/hubProfile=[a-f0-9]{32}/);
-   await choices.first().focus();
+   // Focus the story rather than a decision: Goblin's Rest now deliberately
+   // gives actual keyboard focus precedence over switch scanning.
+   await frame.locator('#story').focus();
    const key=async k=>{await page.keyboard.press(k);await page.waitForTimeout(100)};
    const pick=async label=>{
     for(let p=0;p<8;p++){
@@ -80,6 +82,7 @@ try {
   assert.equal(await a.selected.count(),0,'initial neutral stop');
   await a.key('Enter');
   assert.equal(await a.selected.count(),0,'neutral must not choose');
+  assert.equal(await a.choices.filter({hasText:'Open the tavern'}).count(),1,'neutral Select must leave the title screen unchanged');
   await a.pick('Open the tavern');await a.pick('Hire Midge');
   const src=await page.locator('#game').getAttribute('src');
   const profile=new URL(src,origin).searchParams.get('hubProfile');
