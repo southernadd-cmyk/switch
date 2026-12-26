@@ -1,0 +1,209 @@
+import assert from 'node:assert/strict';
+import { readFile,mkdir } from 'node:fs/promises';
+import { resolve,extname } from 'node:path';
+import { chromium } from 'playwright';
+import { showGamePage } from './catalogue-page.mjs';
+import { publishedGameplayGames,createGameplayVisualAudit } from './gameplay-visual-probe.mjs';
+
+// Genuine published games in the actual built hub. The nine discovered
+// games aren't in core.js: serve the audited discovery index so the CI build
+// (which intentionally has an empty generated index) can launch them.
+const origin='https://southernadd-cmyk.github.io',root=resolve('site');
+const index=Object.entries(publishedGameplayGames).filter(([id])=>id!=='civ2').map(([id,path])=>({id,path}));
+const selected=process.env.HUB_GAMEPLAY_GAMES?.split(',')??Object.keys(publishedGameplayGames);
+assert.ok(selected.length>0&&selected.every(id=>publishedGameplayGames[id]),'Unknown gameplay game');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png','.json':'application/json'};
+await mkdir('hub-audit',{recursive:true});
+const browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],...(process.env.HUB_AUDIT_CHROMIUM?{executablePath:process.env.HUB_AUDIT_CHROMIUM}:{})});
+const failures=[];
+try{
+ for(const id of selected){
+  const context=await browser.newContext({viewport:{width:1280,height:720},reducedMotion:'reduce',serviceWorkers:'block'});
+  const page=await context.newPage();
+  const visual=createGameplayVisualAudit(id);
+  try{
+   await page.route(origin+'/switch/**',async route=>{
+    const u=new URL(route.request().url());
+    if(u.pathname==='/switch/catalogue-index.json')return route.fulfill({status:200,json:index});
+    const file=resolve(root,'.'+(u.pathname==='/switch/'?'/index.html':u.pathname.slice('/switch'.length)));
+    try{
+     if(!file.startsWith(root+'/'))throw Error('invalid path');
+     await route.fulfill({status:200,contentType:types[extname(file)]||'application/octet-stream',body:await readFile(file)});
+    }catch{await route.fulfill({status:404,body:''})}
+   });
+   await context.addInitScript(()=>{
+    if(window===top&&!localStorage.getItem('switch-hub-v1'))
+      localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,enhancedSpeech:false,reducedMotion:true,parking:'off'}));
+   });
+   const manifest=await page.request.get(origin+publishedGameplayGames[id]+'hub.config.json',{maxRedirects:0,timeout:30000});
+   assert.equal(manifest.status(),200,id+' published manifest');
+   const entry=await manifest.json();
+   assert.equal(entry.id,id);
+   assert.equal(entry.hubs.switch,true,id+' not a published Hub game');
+   await page.goto(origin+'/switch/');
+   await showGamePage(page,id);
+   await page.locator('#menu [data-game="'+id+'"]').filter({visible:true}).click();
+   await page.locator('#info-controls button').filter({hasText:/^Play /,visible:true}).click();
+   const frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
+   assert.ok(frame,id+' missing frame');
+   await frame.waitForURL(u=>u.origin===origin&&u.pathname.startsWith(publishedGameplayGames[id]),{timeout:60000});
+   const button=name=>frame.getByRole('button',{name}).filter({visible:true});
+   const expect=async(name,timeout=30000)=>{const el=button(name).first();await el.waitFor({state:'visible',timeout});return el;};
+   const choose=async(name,timeout=30000)=>{const el=await expect(name,timeout);await el.click({timeout});};
+   const capture=async(checkpoint,marker,timeout)=>{await expect(marker,timeout);await visual.capture(page,frame,checkpoint);};
+   const advance=async(goal,allowed,limit=24)=>{
+    for(let n=0;n<limit;n++){
+     if(await button(goal).count())return;
+     await choose(allowed);
+    }
+    throw Error('Did not reach '+goal);
+   };
+   const onTurn=async()=>{await expect(/^Unit orders$/i,120000)};
+   // Each journey reaches specific, asserted game states by actual visible
+   // player controls. Never seed a save, call game internals, or substitute a
+   // fixture for the game. Pointer activation is not physical switch testing.
+   switch(id){
+    case 'bass':
+     await choose(/^New game$/i);
+     // The original intro is skippable. Wait for a playable room, rather
+     // than recording a loading screen as a successful gameplay sample.
+     for(let n=0;n<8&&!await button(/^Walk or point$/i).count();n++){
+      const skip=button(/^Skip this scene$/i).first();
+      await skip.or(button(/^Walk or point$/i).first()).first().waitFor({timeout:180000});
+      if(await skip.count()){await skip.click();await page.waitForTimeout(1800);}
+     }
+     await capture('room-actions',/^Walk or point$/i,180000);
+     await choose(/^Walk or point$/i);
+     await capture('walk-or-point',/^Point anywhere$/i);
+     await choose(/^Point anywhere$/i);
+     await capture('choose-map-row',/^Row 1$/i);
+     break;
+    case 'broom':
+     await choose(/^Play$/i);
+     await capture('first-room',/^Run$/i);
+     await frame.locator('#strip button.card').filter({visible:true}).first().click();
+     await capture('word-picker',/^Fetch$/i);
+     await choose(/^Fetch$/i);
+     await choose(/^Stop$/i);
+     await choose(/^Run$/i);
+     await capture('room-solved',/^Next room$/i);
+     break;
+    case 'football-manager':
+     await choose(/^New game$/i);
+     await choose(/^Division 1$/i);
+     await capture('club-selection',/^Back to divisions$/i);
+     await frame.locator('#s2-grid button').filter({visible:true}).first().click();
+     await capture('club-office',/^Pick team for /i);
+     await choose(/^Pick team for /i);
+     await capture('squad-selection',/^Back/i);
+     break;
+    case 'headswap':
+     await choose(/^Play$/i);
+     await choose(/^Easy\b/i);
+     await capture('fighter-selection',/^Blit\b/i);
+     await choose(/^Blit\b/i);
+     await capture('first-fight-lesson',/^Got it$/i);
+     await advance(/^Menu$/i,/^Got it$/i,8);
+     await capture('battle',/^Menu$/i);
+     await frame.locator('#pause').click();
+     await capture('battle-pause',/^Keep playing$/i);
+     break;
+    case 'hell-descent':
+     await choose(/^New game$/i);
+     await choose(/^Standard$/i);
+     await capture('opening-briefing',/^Continue$/i);
+     await choose(/^Continue$/i);
+     await capture('exploration',/^Forward$/i);
+     await choose(/^Menu$/i);
+     await capture('pause',/^Progress$/i);
+     break;
+    case 'ink-ember':
+     await choose(/^Puzzles: learn to play$/i,180000);
+     await expect(/^1\. Corner to corner/i,180000);
+     // The Unity board needs to have really initialized (choose awaits an
+     // enabled button). A disabled puzzle list is not gameplay evidence.
+     await button(/^1\. Corner to corner/i).first().click({timeout:180000});
+     await capture('puzzle-turn',/^Hint$/i,180000);
+     await choose(/^Row A\b/i);
+     await capture('puzzle-row',/^Back to rows$/i);
+     await choose(/^Back to rows$/i);
+     await choose(/^Menu$/i);
+     await capture('puzzle-pause',/^Resume$/i);
+     break;
+    case 'scree':
+     await choose(/^How to play\b/i);
+     await capture('practice-intro',/^The kart$/i);
+     await choose(/^The kart$/i);
+     await capture('practice-race',/^More\b/i);
+     await choose(/^More\b/i);
+     await capture('race-options',/^Back to the race$/i);
+     break;
+    case 'swamp-gate':
+     await choose(/^New game$/i);
+     await choose(/^Gentle$/i);
+     await advance(/^Open the gate$/i,/^(?:Skip the story|Next(?:$|:)|I will decide at the gate|On to night 1)$/i);
+     await capture('night-rules',/^Open the gate$/i);
+     await choose(/^Open the gate$/i);
+     await capture('toad-decision',/^Look closely$/i);
+     await choose(/^Compare types$/i);
+     await capture('toad-comparison',/^Back$/i);
+     break;
+    case 'unremembered':
+     await choose(/^New game$/i);
+     await choose(/^Story campaign$/i);
+     await choose(/^Straight to the story$/i);
+     await choose(/^Skip the story$/i);
+     await capture('opening-orders',/^Begin$/i);
+     await choose(/^Begin$/i);
+     if(await button(/^Got it$/i).count())await choose(/^Got it$/i);
+     await capture('commander-view',/^Move ahead$/i);
+     await choose(/^Actions$/i);
+     await capture('commander-actions',/^Map$/i);
+     break;
+    case 'civ2':{
+     await choose(/^Enter game\b/i,120000);
+     await expect(/^Start a New Game$/i,180000);
+     // Native engine setup: use the documented small-world route from the
+     // existing Civ2 real-browser suite, read its actual dialogs, and choose
+     // only explicitly identified player-facing choices.
+     const rules=[[/OpenCiv2/i,/Start a New Game/i],[/Choose Size of World/i,/^Small/i],[/Difficulty/i,/Chieftain/i],[/Number of Rivals/i,/3 Civilizations/i],[/Barbarians/i,/Villages Only/i],[/Game Rules/i,/Standard Rules/i],[/Gender/i,/^Male$/i],[/Your Tribe/i,/Romans?/i],[/Choose Your City Style/i,/Classical Forum/i]];
+     await capture('engine-menu',/^Start a New Game$/i);
+     for(let step=0;step<30;step++){
+      await frame.waitForFunction(()=>window.civ2SwitchDialog||window.civ2SwitchState?.phase==='unit-input',null,{timeout:120000});
+      if(await frame.evaluate(()=>!window.civ2SwitchDialog&&window.civ2SwitchState?.phase==='unit-input'))break;
+      const d=await frame.evaluate(()=>window.civ2SwitchDialog);
+      const pattern=rules.find(([title])=>title.test(d.title))?.[1]??/^(Continue|OK|Accept default values|Accept: .+)$/i;
+      // Default name is an actual visible acceptance choice, not a typed or
+      // seeded state. Other dialogs are not advanced blindly.
+      if(/Type In Your Name/i.test(d.title)){
+       for(let n=0;n<12;n++){
+        if(await button(/^Accept:/i).count()){await choose(/^Accept:/i);break;}
+        await choose(/^Next page/);
+       }
+      }else{
+       const wanted=d.choices.find(c=>pattern.test(c.label));
+       assert.ok(wanted,'Unhandled civilization setup dialog '+JSON.stringify(d));
+       const exact=new RegExp('^'+wanted.label.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&')+'$');
+       for(let n=0;n<20;n++){
+        if(await button(exact).count()){await choose(exact);break;}
+        await choose(/^Next (?:choices|page)/i);
+       }
+      }
+      await frame.waitForFunction(id=>window.civ2SwitchDialog?.id!==id,d.id,{timeout:120000});
+     }
+     await onTurn();
+     await capture('first-turn',/^Unit orders$/i);
+     await choose(/^Unit orders$/i);
+     await capture('unit-orders',/^Found city$/i);
+     break;
+    }
+   }
+   await visual.finish();
+   console.log('PASS '+id+' representative gameplay visual journeys (review candidates retained)');
+  }catch(error){
+   failures.push(id+': '+error.message);console.error(failures.at(-1));
+   await page.screenshot({path:'hub-audit/coverage-failure-'+id+'.png'}).catch(()=>{});
+  }finally{await page.unrouteAll({behavior:'wait'});await context.close()}
+ }
+}finally{await browser.close()}
+assert.deepEqual(failures,[]);
