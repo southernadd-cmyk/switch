@@ -75,7 +75,7 @@ async function auditCataloguePaging(browser,device){
   await page.keyboard.press('Enter');await tick();
   await seek(more);
   await page.keyboard.press('Enter');await tick();
-  assert.equal(await game(),pageOneFirst,'More games wrapping to page one starts on its first card');
+  assert.equal(await game(),pageOneFirst,'Back to first page returning to page one starts on its first card');
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#game-info').isVisible(),'Select opens the highlighted card');
 
