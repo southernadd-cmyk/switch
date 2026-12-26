@@ -6,8 +6,8 @@ import { games } from '../core.js';
 test('every current public game has explicit gameplay checkpoints',()=>{
  const expected=[...games.map(g=>g.id),...Object.keys(publishedGameplayGames)].sort();
  assert.deepEqual(Object.keys(checkpoints).sort(),expected);
- assert.equal(expected.length,15);
- assert.equal(Object.values(checkpoints).flat().length*conditions.length,336);
+ assert.equal(expected.length,16);
+ assert.equal(Object.values(checkpoints).flat().length*conditions.length,360);
  for(const list of Object.values(checkpoints))assert.ok(list.length>=3&&new Set(list).size===list.length);
 });
 const control=(overrides={})=>({rect:[10,10,28,28],outside:false,fullyOutside:false,hitSamples:5,testedSamples:5,clippedLabel:false,...overrides});

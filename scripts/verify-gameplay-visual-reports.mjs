@@ -30,7 +30,7 @@ const total=Object.values(checkpoints).reduce((n,list)=>n+list.length,0)*conditi
 assert.equal(rows.length,total);
 await writeFile(dir+'/summary.json',JSON.stringify({
  scope:'WCAG-02a expanded all-public-game gameplay visual evidence. Counts are review candidates, not WCAG failures; scrolling, essential board surfaces, target-size exceptions and focus styling need human evaluation.',
- notes:['320 CSS px host viewport is a reflow approximation, not 400% browser zoom. Actual iframe size is recorded.','Text-200 is a CSS stress proxy on visible text nodes, not 200% browser or OS zoom.','Forced colours is Chromium emulation; no contrast-ratio or screen reader verdicts.','JSON retains control geometry and screenshot paths. No baseline findings are suppressed.','Original five journeys use native keyboard mode; the additional ten use genuine visible switch-mode controls. Canvas-only targets, physical switches and audible speech need separate tests.'],
+ notes:['320 CSS px host viewport is a reflow approximation, not 400% browser zoom. Actual iframe size is recorded.','Text-200 is a CSS stress proxy on visible text nodes, not 200% browser or OS zoom.','Forced colours is Chromium emulation; no contrast-ratio or screen reader verdicts.','JSON retains control geometry and screenshot paths. No baseline findings are suppressed.','Original five journeys use native keyboard mode; the additional journeys use genuine visible switch-mode controls. Canvas-only targets, physical switches and audible speech need separate tests.'],
  totalSamples:rows.length,byGame,reviewCandidates:findings
 },null,2));
 console.log('WCAG-02a coverage verified:',total,'gameplay samples;',findings.length,'with review candidates',JSON.stringify(byGame));

@@ -52,14 +52,16 @@ export function extendRegistry(raw){
  * Public games that discovery cannot find or that need launch parameters. Each is listed
  * only while its own deployed manifest opts in (hubs.switch), like a discovered game.
  */
-export const publishedGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',manifest:'/civ2/hub.config.json',launchQuery:{switch:'1'},discovered:true}];
+export const publishedGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',manifest:'/civ2/hub.config.json',launchQuery:{switch:'1'},discovered:true},
+ {id:'the-goblins-rest',title:"The Goblin's Rest",description:'Fantasy tavern management',symbol:'🍺',path:'/goblins-rest/',manifest:'/goblins-rest/hub.config.json',discovered:true}
+];
 /**
  * Games being tested in the hub before players see them. Listed only when the hub is
  * opened with ?preview=<id>, for that visit; never in the normal catalogue. A game's own
  * manifest is used once it has one, whatever its hubs.switch flag says. To publish a game,
  * set that flag in its manifest and move its entry to publishedGames.
  */
-export const hiddenGames=[{id:'the-goblins-rest',title:"The Goblin's Rest",description:'Fantasy tavern management',symbol:'🍺',path:'/goblins-rest/'},{id:'clockwork-nightingale',title:'The Clockwork Nightingale',description:'Birdsong music box',symbol:'🐦',path:'/clockwork-nightingale-playtest/'}];
+export const hiddenGames=[{id:'clockwork-nightingale',title:'The Clockwork Nightingale',description:'Birdsong music box',symbol:'🐦',path:'/clockwork-nightingale-playtest/'}];
 export function previewGames(search,hidden=hiddenGames){
  const ids=new URLSearchParams(search).getAll('preview');
  return hidden.filter(g=>ids.includes(g.id)).map(g=>({...g,manifest:g.path+'hub.config.json',hidden:true}));

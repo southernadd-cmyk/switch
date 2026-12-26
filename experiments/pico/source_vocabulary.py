@@ -50,8 +50,8 @@ def clone(name, root, revision):
             raise RuntimeError('Unexpected source revision: ' + name)
     return sha
 
-def inventory_script(rel, source_text):
-    data = json.loads(subprocess.check_output(['node', 'scripts/inventory-game-speech.mjs'], input=json.dumps({'path': rel, 'text': source_text}), encoding='utf-8', timeout=60))
+def inventory_script(game, rel, source_text):
+    data = json.loads(subprocess.check_output(['node', 'scripts/inventory-game-speech.mjs'], input=json.dumps({'game': game, 'path': rel, 'text': source_text}), encoding='utf-8', timeout=60))
     return {'path': rel, **data}
 
 def collect():
@@ -108,7 +108,7 @@ def collect():
                         identity_words.update(w.lower().replace('’', "'") for w in WORDS.findall(block.group(1)))
                 if audit:
                     if p.suffix.lower() in SCRIPT:
-                        records.append(pool.submit(inventory_script, rel, source_text))
+                        records.append(pool.submit(inventory_script, name, rel, source_text))
                     elif p.suffix.lower() in {'.cs', '.cpp'}:
                         records.append({'path': rel, 'entries': [{'kind': 'authored-candidate', 'text': m.group(1)} for m in CS_STRING.finditer(source_text)], 'parseErrors': []})
                     elif text_file:
