@@ -20,10 +20,10 @@ const server=createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'application/json'});
    res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true},...(game.id===nativeGameId?{keyboardNavigation:1}:{})}));return;
   }
-  if(gameMode==='stall')return;
+  if(gameMode==='stall'||gameMode==='stallAsset'&&path.endsWith('/stall.png'))return;
   if(gameMode==='drop'){req.socket.destroy();return}
   res.writeHead(gameMode==='missing'?404:200,{'Content-Type':'text/html'});
-  res.end('<!doctype html><html lang="en"><title>Fixture</title><h1>Fixture</h1></html>');return;
+  res.end('<!doctype html><html lang="en"><title>Fixture</title><h1>Fixture</h1>'+(gameMode==='stallAsset'?'<img src="stall.png" alt="">':'')+'</html>');return;
  }
  // Voice worker under test with stand-in assets; one is missing.
  if(path.startsWith('/switch/pico/')){
@@ -149,6 +149,18 @@ try{
    await page.clock.runFor(31000);
    assert.deepEqual(await credited(page,'taxi'),{recent:false,milestone:false});
    gameMode='ok';await playAndExit(page,'taxi');
+   assert.deepEqual(await credited(page,'taxi'),{recent:true,milestone:true});
+  }finally{await page.context().close()}
+ });
+ await check('a ready game with a slow image is not closed by the timeout',async()=>{
+  gameMode='stallAsset';const page=await open({},{clock:true});
+  try{
+   await launchFromCard(page);await page.frameLocator('#game').locator('h1').waitFor();
+   await page.waitForFunction(()=>document.querySelector('#game').contentDocument.readyState==='interactive');
+   assert.deepEqual(await credited(page,'taxi'),{recent:false,milestone:false});
+   await page.clock.runFor(31000);
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Playing '));
+   assert.ok(await page.locator('#player').isVisible());
    assert.deepEqual(await credited(page,'taxi'),{recent:true,milestone:true});
   }finally{await page.context().close()}
  });
