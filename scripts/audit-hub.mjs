@@ -33,6 +33,37 @@ try{
   assert.match(await fresh.locator('#status').innerText(),/Scanning paused/);
  }finally{await fresh.close()}
 
+ // Start here is available without entering Settings, using only switch inputs.
+ for(const autoScan of [true,false]){
+  const page=await browser.newPage({viewport:{width:320,height:568}});
+  try{
+   await page.clock.install();
+   await page.addInitScript(autoScan=>localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan,ttsEnabled:false,scanInterval:1000})),autoScan);
+   await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+   const before=await page.evaluate(()=>localStorage.getItem('switch-hub-v1'));
+   const choose=async label=>{
+    const scanned=page.locator('.scanned');
+    for(let attempt=0;attempt<6;attempt++){
+     if(await scanned.count()&&await scanned.getAttribute('data-speech')===label){await page.keyboard.press('Enter');return}
+     if(autoScan)await page.clock.runFor(1000);
+     else {await page.clock.runFor(100);await page.keyboard.press('Space')}
+    }
+    assert.fail('The scan did not reach '+label);
+   };
+   await choose('Start here');
+   assert.equal(await page.locator('#tutorial-title').textContent(),'Learn your switches');
+   await choose(autoScan?'Practise one switch':'Practise two switches');
+   await choose('Select me');
+   await choose('Star');
+   await choose('Finish practice');
+   assert.equal(await page.locator('#tutorial-title').textContent(),'Well done!');
+   await choose('Back to games');
+   assert.ok(await page.locator('#menu').isVisible());
+   assert.equal(await page.evaluate(()=>localStorage.getItem('switch-hub-v1')),before);
+  }finally{await page.close()}
+ }
+
  // Deterministic speech engine: verify scan timing and input without relying on
  // installed OS voices. This checks event wiring, not actual acoustic output.
  const timing=await browser.newPage();
@@ -51,10 +82,12 @@ try{
   });
   await timing.goto('http://127.0.0.1:'+server.address().port+'/switch/');
   await timing.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
-  await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Select profile');
+  await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
   await timing.waitForTimeout(1150);
   assert.equal(await timing.locator('#menu .scanned').count(),1);
-  assert.equal(await timing.locator('#menu .scanned').getAttribute('data-speech'),'Select profile');
+  assert.equal(await timing.locator('#menu .scanned').getAttribute('data-speech'),'Start here');
+  await timing.evaluate(()=>window.__finishSpeech());
+  await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Select profile');
   await timing.evaluate(()=>window.__finishSpeech());
   await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Achievements');
   await timing.keyboard.press('Space');
@@ -115,11 +148,13 @@ try{
   await enhancedTiming.waitForFunction(()=>window.__enhancedRestored===true);
   await enhancedTiming.evaluate(()=>window.NarbeScanManager.updateSettings({autoScan:false}));
   await enhancedTiming.evaluate(()=>window.NarbeScanManager.updateSettings({autoScan:true}));
-  await enhancedTiming.waitForFunction(()=>window.__enhancedLog?.at(-1)?.text==='Select profile');
+  await enhancedTiming.waitForFunction(()=>window.__enhancedLog?.at(-1)?.text==='Start here');
   assert.equal(await enhancedTiming.evaluate(()=>window.NarbeScanManager.getSettings().waitForSpeech),true);
   assert.equal(await enhancedTiming.evaluate(()=>window.__enhancedLog.at(-1).voice),'edith');
   await enhancedTiming.waitForTimeout(1250);
-  assert.equal(await enhancedTiming.locator('#menu .scanned').getAttribute('data-speech'),'Select profile');
+  assert.equal(await enhancedTiming.locator('#menu .scanned').getAttribute('data-speech'),'Start here');
+  await enhancedTiming.evaluate(()=>window.__finishEnhanced());
+  await enhancedTiming.waitForFunction(()=>window.__enhancedLog?.at(-1)?.text==='Select profile');
   await enhancedTiming.evaluate(()=>window.__finishEnhanced());
   await enhancedTiming.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Achievements'&&window.__enhancedLog?.at(-1)?.text==='Achievements');
   await enhancedTiming.waitForTimeout(1250);
@@ -139,7 +174,7 @@ try{
   try{
    await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false,autoScan:false})));
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===10);
    await page.evaluate(()=>document.fonts.ready);
    const logo=page.locator('header img.brand-icon');
    const logoUrl=new URL(await logo.evaluate(img=>img.src));
@@ -161,14 +196,14 @@ try{
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);if(width>600)assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
-   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),['nav','nav','nav','nav','gallery','gallery','gallery','gallery','gallery']);
+   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),['nav','nav','nav','nav','nav','gallery','gallery','gallery','gallery','gallery']);
    await page.keyboard.press('Tab');
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
    assert.equal(await page.locator('#switch-mode').innerText(),'Two switch mode');
    assert.equal(await page.locator('#hint').innerText(),'Next switch: move · Select switch: choose');
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
-   assert.match(await page.locator('#status').innerText(),/^Select profile — Choose your player/);
+   assert.match(await page.locator('#status').innerText(),/^Start here — Practise with one or two switches/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').click();
@@ -210,6 +245,8 @@ try{
    await page.locator('#settings button').filter({hasText:'Back to games'}).click();
    assert.ok(await page.locator('#menu').isVisible());
    // The filter (now 100 ms) deliberately carries over from the previous screen.
+   await page.waitForTimeout(150);
+   await page.keyboard.press('Space');
    await page.waitForTimeout(150);
    await page.keyboard.press('Space');
    await page.keyboard.press('Enter');

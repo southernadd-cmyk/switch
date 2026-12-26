@@ -216,7 +216,7 @@ try{
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#menu').isVisible());
   await page.waitForTimeout(100);
-  await page.locator('#menu button').first().evaluate(b=>b.focus());await page.keyboard.press('Tab');
+  await page.getByRole('button',{name:'Select profile',exact:true}).focus();await page.keyboard.press('Tab');
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#achievements').isVisible(),'Tab-focused button keeps native activation');
   await page.context().close();
@@ -254,7 +254,7 @@ try{
   await page.context().close();
  });
  await check('input filter survives a screen change and measures from release',async()=>{
-  const page=await open({autoScan:true,scanInterval:5000,parking:'chosen',inputSensitivity:300});
+  const page=await open({autoScan:true,scanInterval:2000,parking:'chosen',inputSensitivity:300});
   await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Select profile');
   await page.keyboard.down('Enter');
   assert.match(await statusText(page),/parked/);
@@ -540,18 +540,18 @@ try{
  });
  await check('catalogue changes keep a paused scan paused on the same choice',async()=>{
   manifestsDown=true;const page=await open({autoScan:true,scanInterval:1000});
-  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Select profile');
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Start here');
   await page.keyboard.press('Space');
   assert.match(await statusText(page),/paused/);
   manifestsDown=false;
   await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').waitFor();
-  const held=async when=>{await page.waitForTimeout(1500);assert.equal(await scanned(page),'Select profile',when);assert.match(await statusText(page),/paused|Offline/,when)};
+  const held=async when=>{await page.waitForTimeout(1500);assert.equal(await scanned(page),'Start here',when);assert.match(await statusText(page),/paused|Offline/,when)};
   await held('after automatic retry');
   await page.context().setOffline(true);await held('after going offline');
   await page.context().setOffline(false);await held('after reconnecting');
   assert.ok(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').isVisible());
   await page.keyboard.press('Space');
-  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Achievements');
+  await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Select profile');
   await page.context().close();
  });
  await check('failed saves are shown until saving works again',async()=>{
