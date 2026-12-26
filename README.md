@@ -44,8 +44,9 @@ New players start with automatic scanning, a two-second scan interval, speech an
 | Broom, Stop! | Spell puzzles: one spell, two brooms, and every tub exactly full | [Play](https://southernadd-cmyk.github.io/broom/) · [Source](https://github.com/southernadd-cmyk/broom) |
 | Scree! | Goblin kart racing: go fast, but never be the loudest | [Play](https://southernadd-cmyk.github.io/scree/) · [Source](https://github.com/southernadd-cmyk/scree) |
 | Beneath a Steel Sky | Point-and-click adventure from 1994, with its original voices | [Play](https://southernadd-cmyk.github.io/bass/) · [Source](https://github.com/southernadd-cmyk/bass) |
+| The Goblin's Rest | Fantasy tavern management: twelve days to save 300 shards and find a legendary prize for the King | [Play](https://southernadd-cmyk.github.io/goblins-rest/) · [Source](https://github.com/southernadd-cmyk/goblins-rest) |
 
-**Hardware testing:** the project maintainer has tested the most recent version of every game in this table with physical switches, using both one and two switches (reported 23 December 2026). The switches were a [Pretorian SimplyWorks Switch Set](https://www.pretorianuk.com/simplyworks-switch-set/): two wireless buttons and a USB receiver. Testing was in Google Chrome on Windows 11, across all settings. See [the testing details](accessibility.md#evidence-available).
+**Hardware testing:** the project maintainer has tested the most recent version of every game then in this table with physical switches, using both one and two switches (reported 23 December 2026). The switches were a [Pretorian SimplyWorks Switch Set](https://www.pretorianuk.com/simplyworks-switch-set/): two wireless buttons and a USB receiver. Testing was in Google Chrome on Windows 11, across all settings. See [the testing details](accessibility.md#evidence-available).
 
 The first five are the original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
 

@@ -627,7 +627,8 @@ function renderCatalogue(list){
    const message='Page '+(catalogueIndex+1)+' of '+page.pages;announceStatus(message);say(message,schedule);
   };
   if(page.index>0)button(paging,'Previous games',()=>go(-1),'Previous page of games','←').classList.add('comic-prev');
-  button(paging,'More games ('+(page.index+1)+'/'+page.pages+')',()=>go(1),'Next page of games','→').classList.add('comic-more');
+  const lastPage=page.index===page.pages-1;
+  button(paging,(lastPage?'Back to first page':'More games')+' ('+(page.index+1)+'/'+page.pages+')',()=>go(1),lastPage?'Back to the first page of games':'Next page of games','→').classList.add('comic-more');
  }else if(!page.entries.length){cards.append(el('p','comic-future','No games in this genre. Choose Browse by genre to return to all games.'))}
  else if(!catalogueGenre&&page.entries.length===5){cards.append(el('p','comic-future','More games coming soon!'))}
 

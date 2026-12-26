@@ -184,6 +184,11 @@ const descriptions={
   'Pick things in the picture by name, then use them, look at them, or try something you carry. When you meet people, choose what to say. The original 1994 voices are here.',
   'The game saves by itself. Foster can die, but you can go back to an earlier moment and try again. The first visit takes a little while to load.'
  ],
+ 'ink-ember':[
+  'You drop stones into a tower to make lines of four, playing against a rival. It is four in a row in three dimensions.',
+  'A line of four scores, and the first to two lines wins. Will you complete your line, or block your rival first?',
+  'Play one match at a time, or try one of the nine puzzles. Your game is saved after every move, so you can stop and continue later.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
@@ -229,7 +234,7 @@ export const milestones=[
  {id:'three-games',title:'Explorer',description:'Launch three different games.'},
  {id:'five-games',title:'Arcade explorer',description:'Launch five different games.'},
  {id:'ten-games',title:'Seasoned explorer',description:'Launch ten different games.'},
- {id:'twenty-games',title:'Arcade adventurer',description:'Launch twenty different games.'},
+ {id:'fifteen-games',title:'Arcade adventurer',description:'Launch fifteen different games.'},
  {id:'practice',title:'Switch practice',description:'Select a target in switch calibration.'},
  {id:'tutorial-one',title:'One-switch learner',description:'Complete the one-switch tutorial.'},
  {id:'tutorial-two',title:'Two-switch learner',description:'Complete the two-switch tutorial.'}
@@ -253,7 +258,7 @@ export function achievementEvent(raw,player,event,id,entries=games){
  return state;
 }
 export function earnedMilestones(p){
- return milestones.filter(m=>({'first-game':p.played.length>=1,'three-games':p.played.length>=3,'five-games':p.played.length>=5,'ten-games':p.played.length>=10,'twenty-games':p.played.length>=20,practice:p.practice,'tutorial-one':p.one,'tutorial-two':p.two})[m.id]);
+ return milestones.filter(m=>({'first-game':p.played.length>=1,'three-games':p.played.length>=3,'five-games':p.played.length>=5,'ten-games':p.played.length>=10,'fifteen-games':p.played.length>=15,practice:p.practice,'tutorial-one':p.one,'tutorial-two':p.two})[m.id]);
 }
 
 export const validAchievementId=id=>typeof id==='string'&&/^[a-z0-9][a-z0-9_-]{0,79}$/.test(id);
@@ -417,6 +422,7 @@ export function spokenScanLabel(label){
   .replace(/^(Speech speed: [\d.]+)×$/,'$1 times')
   .replace(/^(Speech volume: \d+)%$/,'$1 percent')
   .replace(/^More games \((\d+)\/(\d+)\)$/,'More games. Page $1 of $2')
+  .replace(/^Back to first page \((\d+)\/(\d+)\)$/,'Back to first page. Page $1 of $2')
   .replace(/\s+—\s+/g,'. ');
 }
 export function gameScanLabel(game,{action='',unavailable=false}={}){
