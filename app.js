@@ -66,7 +66,7 @@ let gameProgress=progressState(null);try{gameProgress=progressState(JSON.parse(l
 let gameAwards=gameAwardsState(null);try{gameAwards=gameAwardsState(JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')))}catch{}
 let achievements=achievementState(null,history);
 try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
-let panel=menu,index=-1,timer=null,active=null,braked=false,parkAfterNarration=false;
+let panel=menu,index=-1,timer=null,active=null,braked=false,parkAfterNarration=false,startAtGallery=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 const keysPanel=document.querySelector('#switch-keys'),keysControls=document.querySelector('#switch-keys-controls'),keysTitle=document.querySelector('#switch-keys-title'),keysText=document.querySelector('#switch-keys-text');
 // Set while waiting for the player to press the switch they want to use.
@@ -110,7 +110,16 @@ const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
 function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Press Next switch to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked);if((panel===keysPanel||panel===calibration)&&usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
-function advance(){stop();index=nextStop(index,buttons().length);paint();if(index>=0){const text=buttons()[index].dataset.speech||buttons()[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}}
+function advance(){
+ stop();
+ const choices=buttons();
+ const firstCard=startAtGallery?choices.findIndex(b=>b.classList.contains('comic-game')):-1;
+ startAtGallery=false;
+ index=firstCard>=0?firstCard:nextStop(index,choices.length);
+ paint();
+ if(index>=0){const text=choices[index].dataset.speech||choices[index].textContent;sayLabel(text,prefs.waitForSpeech?schedule:()=>{});if(!prefs.waitForSpeech)schedule()}
+ else{scanLoops++;if(panel!==tutorial&&autoMode()&&prefs.parking==='auto'&&scanLoops>=prefs.loopsBeforeParking){parkScanning()}else schedule()}
+}
 function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;paint();const message='Scanning parked. Press your switch to resume.';announceStatus(message);sayLabel(message,()=>{})}
 // One page holds every screen, so its title names the one on show.
 const homeTitle=document.title;
@@ -118,7 +127,7 @@ function updateTitle(){
  const title=active?active.title+' | Switch Game Hub':panel===menu?homeTitle:panel.querySelector('h2').textContent+' | Switch Game Hub';
  if(document.title!==title)document.title=title;
 }
-function reset(){updateTitle();stop();statusAnnouncement.textContent='';scanAnnouncement.textContent='';document.querySelectorAll('.scanned').forEach(b=>b.classList.remove('scanned'));index=-1;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
+function reset(){updateTitle();stop();statusAnnouncement.textContent='';scanAnnouncement.textContent='';document.querySelectorAll('.scanned').forEach(b=>b.classList.remove('scanned'));index=-1;startAtGallery=false;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
 // Redrawing a panel removes the focused button. Keyboard and screen-reader users
 // continue from its replacement, or from the panel when there is no equivalent.
 let lastFocus=null;
@@ -609,7 +618,14 @@ function renderCatalogue(list){
  }
  if(page.pages>1){
   const paging=el('div','comic-paging');cards.append(paging);
-  const go=offset=>{catalogueIndex=(page.index+offset+page.pages)%page.pages;renderCatalogue(list);reset();const message='Page '+(catalogueIndex+1)+' of '+page.pages;announceStatus(message);say(message,schedule)};
+  const go=offset=>{
+   catalogueIndex=(page.index+offset+page.pages)%page.pages;
+   renderCatalogue(list);reset();
+   // Start once at the new page's first card, after narration or on unpark.
+   // Later scan cycles still follow the full menu order.
+   startAtGallery=autoMode()&&!keyboardMode();
+   const message='Page '+(catalogueIndex+1)+' of '+page.pages;announceStatus(message);say(message,schedule);
+  };
   if(page.index>0)button(paging,'Previous games',()=>go(-1),'Previous page of games','←').classList.add('comic-prev');
   button(paging,'More games ('+(page.index+1)+'/'+page.pages+')',()=>go(1),'Next page of games','→').classList.add('comic-more');
  }else if(!page.entries.length){cards.append(el('p','comic-future','No games in this genre. Choose Browse by genre to return to all games.'))}
