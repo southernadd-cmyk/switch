@@ -2,6 +2,8 @@
 
 The launcher shell is cached after a successful online visit and service-worker installation. It includes the core interface and fonts; preview images are cached when requested under worker control. Local profiles remain available subject to browser storage retention. No first-visit offline support is promised.
 
+The Hub activates a complete new shell without needing every Hub tab to close. It never reloads an open tab itself, so a game already running can continue. The next navigation or ordinary reload after activation uses the new shell. During the first update from the old worker, the visit that starts the download can still show the old catalogue until that next navigation. Profile settings and saves are not changed by the worker.
+
 Games are not downloaded automatically. Offline catalogue entries are unavailable and launch attempts while the browser reports offline are blocked. Reconnect and reload to refresh the live catalogue. Browser connectivity flags cannot detect every server/network failure.
 
 The worker is scoped to the hub and does not cache game paths or optional neural voice assets. Existing voice download storage is unchanged; full offline enhanced narration from the launcher is not verified. Browser storage eviction, private browsing and managed-device policies may prevent offline operation.
@@ -16,4 +18,4 @@ The build checks a 2 MiB uncompressed shell budget and 512 KiB maximum per previ
 
 All five games need independent versioned asset inventories, dependency and network audits, opt-in download sizes, storage quota handling, offline launch and representative full-session tests before advertising offline play. Office and Dead Signal require particular care for large graphics/audio; Merlin, Pipes and Cab still require verification of every gameplay asset and dependency. Do not infer readiness from an existing browser cache.
 
-CI tests offline reload, settings, saved preferences, unavailable game entries and reconnect using a local Chromium fixture. Actual deployed offline behaviour and physical devices remain separate acceptance work.
+CI tests offline reload, settings, saved preferences, unavailable game entries, and reconnect. It also replays the older worker updating while another tab has a game open, and checks that an incomplete deployment cannot replace the current shell. Actual deployed offline behaviour and physical devices remain separate acceptance work.
