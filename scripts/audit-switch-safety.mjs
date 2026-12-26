@@ -5,23 +5,25 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import assert from 'node:assert/strict';
-import {games} from '../core.js';
+import {games,gameGenres} from '../core.js';
 const root=resolve('site');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
-let gameMode='ok',manifestsDown=false,build='A',nativeGameId=null;
+let gameMode='ok',manifestsDown=false,nativeGameId=null,expanded=false;
+const extras=[{id:'broom',title:'Broom, Stop!',path:'/broom/'},{id:'bass',title:'Beneath a Steel Sky',path:'/bass/'},{id:'scree',title:'Scree!',path:'/scree/'},{id:'headswap',title:'Headswap',path:'/headswap/'},{id:'swamp-gate',title:'The Swamp Gate',path:'/swamp-gate/'},{id:'ink-ember',title:'Ink & Ember',path:'/ink-ember-unity/'}];
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
- const game=games.find(g=>path.startsWith(g.path));
+ if(path==='/switch/catalogue-index.json'&&expanded){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(extras));return}
+ const game=[...games,...(expanded?extras:[])].find(g=>path.startsWith(g.path));
  if(game){
   if(path.endsWith('hub.config.json')){
    if(manifestsDown){res.writeHead(503);res.end();return}
    res.writeHead(200,{'Content-Type':'application/json'});
    res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true},...(game.id===nativeGameId?{keyboardNavigation:1}:{})}));return;
   }
-  if(gameMode==='stall')return;
+  if(gameMode==='stall'||gameMode==='stallAsset'&&path.endsWith('/stall.png'))return;
   if(gameMode==='drop'){req.socket.destroy();return}
   res.writeHead(gameMode==='missing'?404:200,{'Content-Type':'text/html'});
-  res.end('<!doctype html><html lang="en"><title>Fixture</title><h1>Fixture</h1></html>');return;
+  res.end('<!doctype html><html lang="en"><title>Fixture</title><h1>Fixture</h1>'+(gameMode==='stallAsset'?'<img src="stall.png" alt="">':'')+'</html>');return;
  }
  // Voice worker under test with stand-in assets; one is missing.
  if(path.startsWith('/switch/pico/')){
@@ -32,10 +34,7 @@ const server=createServer(async(req,res)=>{
  try{
   const file=resolve(root,path.replace(/^\/switch\//,'')||'index.html');
   if(!path.startsWith('/switch/')||!file.startsWith(root+sep))throw Error('scope');
-  let data=await readFile(file);
-  // Same ten-minute HTTP caching as the real host, with distinguishable builds.
-  if(path.endsWith('/app.js')||path.endsWith('/offline-worker.js'))data=data+'\n// fixture-build-'+build;
-  if(path.endsWith('/offline-worker.js'))data=data.replace(/switch-hub-shell-v2-\w+/,'switch-hub-shell-v2-'+build);
+  const data=await readFile(file);
   res.writeHead(200,{'Content-Type':mime[extname(file)]||'application/octet-stream','Cache-Control':'max-age=600'});res.end(data);
  }catch{res.writeHead(404);res.end()}
 });
@@ -63,6 +62,7 @@ async function scanTo(page,selector){
 async function playAndExit(page,id){
  await launchFromCard(page,id);
  await page.frameLocator('#game').locator('h1').waitFor();
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Playing '));
  await page.frames()[1].evaluate(()=>parent.postMessage({action:'closeApp'},location.origin));
  await page.locator('#menu').waitFor();
 }
@@ -70,10 +70,123 @@ let failures=0;
 // Games launch from their information screen: open the card, then its Play button.
 async function launchFromCard(page,id='taxi'){await page.locator('#menu .comic-game[data-game='+id+']:not([data-unavailable])').evaluate(b=>b.click());await page.locator('#info-controls button').first().evaluate(b=>b.click())}
 async function check(name,run){
- gameMode='ok';manifestsDown=false;nativeGameId=null;
+ gameMode='ok';manifestsDown=false;nativeGameId=null;expanded=false;
  try{await run();console.log('PASS '+name)}catch(error){failures++;console.error('FAIL '+name+': '+error.message)}
 }
+async function credited(page,id){
+ return page.evaluate(id=>{
+  const history=JSON.parse(localStorage.getItem('switch-hub-recent-v1')||'null');
+  const achievements=JSON.parse(localStorage.getItem('switch-hub-achievements-v1')||'null');
+  return {recent:history?.[0]?.includes(id)??false,milestone:achievements?.[0]?.played?.includes(id)??false};
+ },id);
+}
 try{
+ await check('obsolete announcements clear on keyboard and profile changes',async()=>{
+  const page=await open();
+  try{
+   // Simulate a desktop without a speech engine, creating a real failed-speech announcement.
+   await page.evaluate(()=>Object.defineProperty(window.speechSynthesis,'speak',{configurable:true,value(){throw Error('Device speech unavailable')}}));
+   const click=(id,name)=>page.locator('#'+id).getByRole('button',{name,exact:true}).click();
+   await click('menu','Accessibility settings');await click('settings','Speech: Off');
+   await click('settings','Advanced accessibility');await click('advanced','Scanning options');
+   await click('advanced','Keyboard navigation: Off');
+   await click('advanced','Back to settings');await click('settings','Back to games');
+   await page.locator('#menu [data-game=taxi]').click();
+   // The title read creates the speech error; return while still in keyboard mode.
+   await page.waitForFunction(()=>document.querySelector('#status-announcement').textContent.includes('Speech unavailable'));
+   await click('game-info','Back to games');
+   assert.equal(await page.locator('#status-announcement').textContent(),'');
+   await click('menu','Accessibility settings');await click('settings','Advanced accessibility');await click('advanced','Scanning options');await click('advanced','Keyboard navigation: On');
+   assert.equal(await page.locator('#status-announcement').textContent(),'');
+   await click('advanced','Back to settings');await click('settings','Speech: On');await click('settings','Back to games');
+   await click('menu','Select profile');
+   await page.locator('#profiles button').filter({hasText:'Player 2'}).click();
+   assert.ok(!(await page.locator('#status-announcement').textContent()).includes('Speech unavailable'));
+   assert.doesNotMatch(await statusText(page),/Keyboard navigation —/);
+  }finally{await page.context().close()}
+ });
+ await check('catalogue back/forward, genre filtering, and return identity on expanded gallery',async()=>{
+  expanded=true;const page=await open();
+  try{
+   await page.locator('#menu .comic-more').waitFor();
+   const ids=()=>page.locator('#menu button[data-game]').evaluateAll(list=>list.map(b=>b.dataset.game));
+   const first=await ids();
+   await scanTo(page,'#menu .comic-more');await page.keyboard.press('Enter');
+   assert.notDeepEqual(await ids(),first);
+   // Desktop and compact landscape must keep all controls visible. Narrow
+   // reflow may scroll vertically, but every scan choice remains reachable.
+   for(const [width,height] of [[1280,720],[853,480],[320,568]]){
+    await page.setViewportSize({width,height});
+    const layout=await page.locator('#menu').evaluate(menu=>({
+     horizontal:document.documentElement.scrollWidth>innerWidth+1,
+     visible:[...menu.querySelectorAll('button')].every(b=>{const r=b.getBoundingClientRect();return r.width>=24&&r.height>=24&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1})
+    }));
+    assert.equal(layout.horizontal,false);if(width>=853)assert.ok(layout.visible,'All gallery controls visible at '+width);
+   }
+   await page.setViewportSize({width:1280,height:720});
+   await page.waitForTimeout(100);await scanTo(page,'#menu .comic-prev');await page.keyboard.press('Enter');
+   assert.deepEqual(await ids(),first);
+   await page.locator('#menu').getByRole('button',{name:'Browse by genre',exact:true}).click();
+   await page.locator('#genre-controls').getByRole('button',{name:'More genres',exact:true}).click();
+   await page.locator('#genre-controls').getByRole('button',{name:'Puzzle',exact:true}).click();
+   assert.deepEqual((await ids()).sort(),['bass','broom','pipes','swamp-gate']);
+   await playAndExit(page,'broom');
+   assert.deepEqual((await ids()).sort(),['bass','broom','pipes','swamp-gate']);
+   assert.equal(await page.locator('#menu .scanned').getAttribute('data-game'),'broom');
+   await page.locator('#menu').getByRole('button',{name:'Browse by genre',exact:true}).click();
+   await page.locator('#genre-controls').getByRole('button',{name:'All games',exact:true}).click();
+   assert.deepEqual(await ids(),first);
+  }finally{await page.context().close()}
+ });
+ await check('leaving a stalled launch does not earn history or milestones',async()=>{
+  gameMode='stall';const page=await open({},{clock:true});
+  try{
+   await launchFromCard(page);assert.deepEqual(await credited(page,'taxi'),{recent:false,milestone:false});
+   await page.locator('#back').click();await page.locator('#menu').waitFor();
+   await page.clock.runFor(31000);
+   assert.deepEqual(await credited(page,'taxi'),{recent:false,milestone:false});
+   gameMode='ok';await playAndExit(page,'taxi');
+   assert.deepEqual(await credited(page,'taxi'),{recent:true,milestone:true});
+  }finally{await page.context().close()}
+ });
+ await check('a ready game with a slow image is not closed by the timeout',async()=>{
+  gameMode='stallAsset';const page=await open({},{clock:true});
+  try{
+   await launchFromCard(page);await page.frameLocator('#game').locator('h1').waitFor();
+   await page.waitForFunction(()=>document.querySelector('#game').contentDocument.readyState==='interactive');
+   assert.deepEqual(await credited(page,'taxi'),{recent:false,milestone:false});
+   await page.clock.runFor(31000);
+   await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Playing '));
+   assert.ok(await page.locator('#player').isVisible());
+   assert.deepEqual(await credited(page,'taxi'),{recent:true,milestone:true});
+  }finally{await page.context().close()}
+ });
+ await check('late launch verification cannot close or credit a new launch of the same game',async()=>{
+  const page=await open();
+  let release,heads=0;const gate=new Promise(r=>release=r);
+  try{
+   // Exercise browsers without the navigation responseStatus entry.
+   await page.addInitScript(()=>{if(window!==top){
+    const original=performance.getEntriesByType.bind(performance);
+    performance.getEntriesByType=type=>type==='navigation'?[]:original(type);
+   }});
+   await page.route('**/taxi/**',async route=>{
+    if(route.request().method()!=='HEAD'){await route.continue();return}
+    if(++heads===1){await gate;await route.fulfill({status:404,body:''})}
+    else await route.fulfill({status:200,body:''});
+   });
+   await launchFromCard(page);await page.frameLocator('#game').locator('h1').waitFor();
+   for(let i=0;!heads&&i<100;i++)await page.waitForTimeout(20);assert.equal(heads,1);
+   assert.deepEqual(await credited(page,'taxi'),{recent:false,milestone:false});
+   await page.locator('#back').click();await page.locator('#menu').waitFor();
+   await launchFromCard(page);await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Playing '));
+   release();await page.waitForTimeout(150);
+   assert.ok(await page.locator('#player').isVisible());
+   assert.deepEqual(await credited(page,'taxi'),{recent:true,milestone:true});
+   const records=await page.evaluate(()=>[JSON.parse(localStorage.getItem('switch-hub-recent-v1'))[0],JSON.parse(localStorage.getItem('switch-hub-achievements-v1'))[0].played]);
+   assert.deepEqual(records,[['taxi'],['taxi']]);
+  }finally{release();await page.context().close()}
+ });
  await check('manual: Enter selects the highlight, not focus restored after a game',async()=>{
   // Dead Signal returns focus to its own card; the next stop alphabetically is Merlin.
   const page=await open();await playAndExit(page,'deadsignal');
@@ -115,6 +228,7 @@ try{
   if(clock){await page.clock.runFor(28000);assert.ok(await page.locator('#player').isVisible());await page.clock.runFor(3000)}
   await page.locator('#menu').waitFor();
   assert.match(await statusText(page),/could not load/);
+  assert.deepEqual(await credited(page,'taxi'),{recent:false,milestone:false});
   gameMode='ok';
   if(clock)await page.clock.runFor(100);else await page.waitForTimeout(100);
   // The failed game's card is highlighted: Enter opens its information, then Play is the first stop.
@@ -126,6 +240,7 @@ try{
   await page.keyboard.press('Enter');
   await page.frameLocator('#game').locator('h1').waitFor();
   assert.ok(await page.locator('#player').isVisible(),'Retry by switch works');
+  await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Playing '));assert.deepEqual(await credited(page,'taxi'),{recent:true,milestone:true});
   await page.context().close();
  });
  await check('a working game is not closed by the load timer',async()=>{
@@ -173,19 +288,6 @@ try{
   assert.equal(await page.locator('#info-title').textContent(),'Switch Cab');
   await page.context().close();
  });
- await check('a quick second deployment installs its own files',async()=>{
-  const page=await open({},{serviceWorkers:'allow'});
-  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>null));
-  build='B';
-  const cached=await page.evaluate(async()=>{
-   const registration=await navigator.serviceWorker.getRegistration();await registration.update();
-   for(let i=0;i<50&&!registration.waiting;i++)await new Promise(r=>setTimeout(r,100));
-   const cache=await caches.open('switch-hub-shell-v2-B'),hit=await cache.match(new URL('app.js',location.href).href);
-   return (await hit?.text())?.slice(-20);
-  });
-  assert.match(cached??'',/fixture-build-B$/);
-  await page.context().close();
- });
  await check('keyboard focus follows new panels and survives setting changes',async()=>{
   const page=await open(),focus=()=>page.evaluate(()=>document.activeElement.dataset.speech??document.activeElement.id);
   const tabTo=async name=>{for(let i=0;i<14;i++){if((await focus()).startsWith(name))return;await page.keyboard.press('Tab')}throw Error('Tab never reached '+name+' from '+await focus())};
@@ -194,8 +296,8 @@ try{
   assert.equal(await focus(),'settings');
   await page.keyboard.press('Tab');
   assert.equal(await focus(),'Automatic scanning: Off','Tab starts at the top of the new panel');
-  await tabTo('Space Brake');
-  for(const expected of ['Space Brake: Off','Space Brake: On']){await enter();assert.equal(await focus(),expected)}
+  await tabTo('Pause switch');
+  for(const expected of ['Pause switch: Off','Pause switch: On']){await enter();assert.equal(await focus(),expected)}
   await tabTo('Test and calibrate');await enter();await tabTo('Two switches');await enter();
   assert.equal(await focus(),'One switch','A renamed toggle keeps focus');
   await enter();
@@ -239,7 +341,7 @@ try{
  await check('a mouse-changed setting does not override later scanning',async()=>{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
-  await page.locator('#settings button').filter({hasText:'Space Brake: On'}).click();
+  await page.locator('#settings button').filter({hasText:'Pause switch: On'}).click();
   await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
   assert.match(await scanned(page),/^Scan interval/);
   await page.keyboard.press('Enter');
@@ -339,7 +441,7 @@ try{
       if(b.tabIndex<0)errors.push('unreachable '+b.textContent);
       for(const attr of ['aria-labelledby','aria-describedby']){
        const refs=b.getAttribute(attr);
-       if(refs)for(const id of refs.split(/\\s+/))if(!document.getElementById(id)?.textContent.trim())errors.push('broken '+attr+' '+id);
+       if(refs)for(const id of refs.split(/\s+/))if(!document.getElementById(id)?.textContent.trim())errors.push('broken '+attr+' '+id);
       }
      }
      return errors;
@@ -396,7 +498,7 @@ try{
    await panel('support','');
    await activate('support','Back to games');
    for(const g of games){
-    await activate('menu',g.title);
+    await activate('menu',[g.title,...gameGenres(g)].join(' '));
     await panel('game-info',g.title);
     await activate('game-info','Back to games');
    }

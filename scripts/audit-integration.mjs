@@ -498,7 +498,8 @@ try{
    assert.equal(await page.locator('#player').getAttribute('aria-label'),'Playing '+entry.title);
    assert.equal(await page.getByRole('button',{name:'Return to games from '+entry.title,exact:true}).count(),1);
    const help=await page.locator('#game-exit-help').textContent();
-   assert.match(help,/Shift plus Escape/);
+   assert.match(help,/Return to Hub or Exit/);
+   assert.doesNotMatch(help,/\b(?:Space|Enter|Tab|Escape)\b/);
    // Capture real keyboard delivery at the window before game handlers.
    // No synthetic key events or fake game controls are inserted.
    await child.evaluate(()=>{

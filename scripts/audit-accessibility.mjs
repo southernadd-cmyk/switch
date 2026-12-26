@@ -24,7 +24,10 @@ const axeSource=require.resolve('axe-core/axe.min.js');
 async function inspect(page,screen,config){
  await page.evaluate(()=>document.fonts.ready);
  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:axeSource});
- const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
+ const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},rules:{region:{enabled:true},'empty-heading':{enabled:true}}});
+  // Game cards must be named by all their visible text. Other buttons keep their help text in a description.
+  if(!document.querySelector('#menu').hidden)r.violations.push(...(await window.axe.run('#menu .comic-game',{runOnly:{type:'rule',values:['label-content-name-mismatch']}})).violations);
+  return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
  const layout=await page.evaluate(()=>{
   const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const controls=[...document.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(visible);
@@ -53,7 +56,9 @@ async function inspect(page,screen,config){
    const ids=(b.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean);
    const name=ids.map(id=>document.getElementById(id)?.textContent||'').join(' ').trim();
    const label=b.querySelector('strong')?.textContent.trim();
-   if(!name||name!==label)issues.push('control-name:'+label);
+   // The name is the title, then any genre tags shown on the card.
+   const shown=[label,...[...b.querySelectorAll('.genre-tag')].map(tag=>tag.textContent.trim())].join(' ');
+   if(!name||name!==shown)issues.push('control-name:'+label);
    for(const id of (b.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean))if(!document.getElementById(id)?.textContent.trim())issues.push('missing-description:'+id);
    if(b.dataset.game&&!b.getAttribute('aria-description'))issues.push('missing-game-description:'+b.dataset.game);
    return {name,description:b.getAttribute('aria-description')||b.getAttribute('aria-describedby')};
@@ -62,6 +67,8 @@ async function inspect(page,screen,config){
    const id=region.getAttribute('aria-labelledby');
    if(!(id?document.getElementById(id)?.textContent.trim():region.getAttribute('aria-label')))issues.push('unnamed-region:'+region.id);
   }
+  // Checkers that read the raw page also see headings in panels that are still hidden.
+  for(const h of document.querySelectorAll('h1,h2,h3,h4,h5,h6'))if(!h.textContent.trim())issues.push('empty-heading:'+h.id);
   return {issues,names};
  });
  const content=await page.evaluate(()=>{

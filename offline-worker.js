@@ -1,28 +1,61 @@
 // Only the launcher shell is cached. Games and optional voice assets have independent lifecycles.
-const CACHE='switch-hub-shell-v2-__BUILD_ID__';
+const SHELL='switch-hub-shell-',VERSIONED=SHELL+'v3-',CACHE=VERSIONED+'__BUILD_ID__';
 const base=new URL('./',self.location.href);
 const files=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/Lexend.woff2','fonts/Mooli-Regular.woff2'];
 const urls=files.map(p=>new URL(p,base).href);
+let previous;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
- // Bypass the HTTP cache: hosting allows ten minutes of reuse, so two quick
- // deployments could otherwise store the old files under the new version.
- await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
+ try{
+  // Bypass the HTTP cache: two quick deployments can otherwise share stale files.
+  await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
+  // A host can briefly serve files from adjacent deployments even on a cache
+  // bypass. Keep the running shell if any of the replacement's code is stale.
+  const marker='hub shell '+CACHE.slice(VERSIONED.length);
+  for(const url of urls.filter(url=>/\.(?:html|css|js)$/.test(url))){
+   const response=await cache.match(url);
+   if(!(await response.text()).includes(marker))throw Error('Incomplete Hub shell deployment');
+  }
+ }catch(error){await caches.delete(CACHE);throw error}
+ // The replacement is complete. Do not wait for every Hub tab to close, and
+ // do not navigate open tabs: one may contain a game in progress.
+ await self.skipWaiting();
 })()));
+async function previousCache(){
+ return (await caches.keys()).filter(key=>key.startsWith(SHELL)&&key!==CACHE).at(-1);
+}
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
- for(const key of await caches.keys())if(key.startsWith('switch-hub-shell-')&&key!==CACHE)await caches.delete(key);
+ previous=await previousCache();
+ // The new controller can take over while an older document is still loading.
+ // Keep the preceding snapshot for its in-flight stylesheet/module/font requests.
+ for(const key of await caches.keys())if(key.startsWith(SHELL)&&key!==CACHE&&key!==previous)await caches.delete(key);
  await self.clients.claim();
 })()));
 self.addEventListener('fetch',e=>{
  const req=e.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return;
  const path=url.pathname.slice(base.pathname.length);
- const shell=urls.includes(url.href);
+ const asset=files.includes(path)&&path!=='index.html';
  const navigation=req.mode==='navigate'&&(path===''||path==='index.html');
  const optional=/^previews\/[a-zA-Z0-9_-]+\.webp$/.test(path);
- if(!shell&&!navigation&&!optional)return;
- // Use one coherent installed shell until the next service-worker activation.
+ if(!asset&&!navigation&&!optional)return;
  e.respondWith((async()=>{
+  if(asset){
+   const version=url.searchParams.get('shell');
+   const key=new URL(path,base).href;
+   if(version){
+    // Never substitute bytes from a different build for a versioned shell asset.
+    if(!/^[a-f0-9]{16}$/.test(version))return fetch(req);
+    return await caches.match(key,{cacheName:VERSIONED+version})||Response.error();
+   }
+   // Bridge the rollout: the already-deployed v2 HTML has unversioned links.
+   const legacy=previous??await previousCache();
+   if(legacy?.startsWith(SHELL+'v2-')){
+    const old=await caches.match(key,{cacheName:legacy});
+    if(old)return old;
+   }
+   return await caches.match(key,{cacheName:CACHE})||fetch(req);
+  }
   const cache=await caches.open(CACHE);
   const key=navigation?new URL('index.html',base).href:url.href;
   const hit=await cache.match(key);
@@ -31,6 +64,6 @@ self.addEventListener('fetch',e=>{
    const response=await fetch(req);
    if(response.ok&&response.type==='basic'&&optional)try{await cache.put(key,response.clone())}catch{}
    return response;
-  }catch{return hit||Response.error()}
+  }catch{return Response.error()}
  })());
 });

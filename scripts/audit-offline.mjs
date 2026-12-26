@@ -34,7 +34,7 @@ try{
  assert.ok(await page.locator('#settings').isVisible());
  await page.locator('#settings button').filter({hasText:'Back to games'}).click();
  assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').count(),0);
- const keys=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('switch-hub-shell-v2-'));if(!key)throw Error('Missing versioned shell cache');const c=await caches.open(key);return (await c.keys()).map(r=>new URL(r.url).pathname)});
+ const keys=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('switch-hub-shell-v3-'));if(!key)throw Error('Missing versioned shell cache');const c=await caches.open(key);return (await c.keys()).map(r=>new URL(r.url).pathname)});
  assert.ok(keys.includes('/switch/app.js'));
  assert.ok(keys.every(k=>k.startsWith('/switch/')&&!k.startsWith('/switch/pico/')));
  await context.setOffline(false);

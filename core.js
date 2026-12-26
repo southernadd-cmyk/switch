@@ -1,6 +1,13 @@
 export const games=[{id:'office',title:'THE OFFICE - Wrestling Management',displayTitle:'THE OFFICE - Wrestling Management',description:'Wrestling management',symbol:'🏆',path:'/wrestler/switch/'},{id:'taxi',title:'Switch Cab',description:'Taxi driving',symbol:'🚕',path:'/taxi/'},{id:'deadsignal',title:'Dead Signal',description:'Space adventure',symbol:'🚀',path:'/deadsignal/'},{id:'pipes',title:'Oh No, Pipes!',description:'Pipe puzzle',symbol:'🔧',path:'/pipes/'},{id:'merlin',title:'MERLIN - The Battle of Camlann',displayTitle:'MERLIN - The Battle of Camlann',description:'Wizard strategy',symbol:'✨',path:'/merlin/'}];
 export const enhancedVoiceNames=Object.freeze(['eleanor','edith','otis','frank']);
 export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:true,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,enhancedSpeech:false,enhancedVoice:'eleanor',rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow',nextKey:'Space',selectKey:'Enter'};
+// Player-facing switch roles never depend on the underlying keyboard mapping.
+export function switchModeHelp(auto,braked=false,parked=false){
+ if(parked)return 'Scanning parked · Press your switch to resume';
+ if(!auto)return 'Next switch: move · Select switch: choose';
+ if(braked)return 'Scanning paused · Pause switch: resume · Your switch: choose';
+ return 'Auto scan · Press your switch to choose';
+}
 export function nextStop(index,count){return index>=count-1?-1:index+1}
 export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','enhancedSpeech','spaceBrake','waitForSpeech','highContrast','largeText','reducedMotion'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3],highlight:['yellow','cyan','white','pink'],enhancedVoice:enhancedVoiceNames}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(raw?.voiceName===null)p.voiceName=null;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;if(usableSwitchKey(raw?.nextKey)&&usableSwitchKey(raw?.selectKey)&&raw.nextKey!==raw.selectKey){p.nextKey=raw.nextKey;p.selectKey=raw.selectKey}if(p.enhancedSpeech)p.waitForSpeech=true;return p}
 export function trusted(event,frame,origin){return event.source===frame&&event.origin===origin}
@@ -101,6 +108,17 @@ export function selectProfile(state,index,current){
 }
 
 const descriptions={
+'clockwork-nightingale':[
+'A music box sits by a garden window at dusk. Choose two or three notes, wind the key, and a bird may land on the sill and answer with its real song.',
+'Each clue hints at a call. Find any two window birds and six more wait in the hedge. Can you collect all eighteen in your field journal?',
+'Play one call at a time. Nothing is timed, wrong calls cost nothing, and your journal is saved for this player.'
+],
+ 'the-goblins-rest':[
+  'You run a goblin tavern in a fantasy town. The King expects tribute at his feast in twelve days, and your regulars belong to rival factions.',
+  'Buy supplies, serve meals, make friends, bargain for strange treasures and improve the tavern. Save 300 shards and find a legendary prize for the King.',
+  'Play one day at a time. Nothing is timed, and progress is saved each morning and after the day is counted.'
+ ],
+
  civ2:[
   'Lead a people from their first settlers to the space age. Found cities, explore the map and choose what your scholars discover next.',
   'Grow your cities and deal with rival leaders. Will you build a wonder, raise an army or make peace? Win by conquest or by reaching Alpha Centauri first.',
@@ -161,6 +179,11 @@ const descriptions={
   'Drive, floor it, creep or throw a chicken. Going fast is loud. You can see what every rival will do next, and each choice shows who the manticore would grab.',
   'Six races make a season, with choices between them that lead to eight endings. A practice lap teaches you first. Nothing is timed, and you can carry on later.'
  ],
+ bass:[
+  'You’re Robert Foster, snatched from your home and brought to a city run by a machine. Find out why it wants you, with help from your sarcastic robot friend Joey.',
+  'Pick things in the picture by name, then use them, look at them, or try something you carry. When you meet people, choose what to say. The original 1994 voices are here.',
+  'The game saves by itself. Foster can die, but you can go back to an earlier moment and try again. The first visit takes a little while to load.'
+ ],
  'football-manager':[
   'Manage a football club in England’s 1990–91 season. Choose a formation and pick your starting eleven, then watch the match unfold.',
   'Spend your transfer budget on a new striker or strengthen the defence. Keep an eye on fitness as you chase points and climb the league table.',
@@ -170,9 +193,11 @@ const descriptions={
 /** One or two genres per game, from one short shared list so that the same word always means the same thing. */
 export const genreNames=Object.freeze(['Action','Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
 const genres={
+ 'the-goblins-rest':['Management','Strategy'],
+'clockwork-nightingale':['Puzzle'],
  office:['Management','Sports'],taxi:['Driving','Strategy'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
@@ -256,15 +281,15 @@ export function recordGameProgress(raw,player,game,event,id){
 
 export const supportGuides=[
  {id:'setup',title:'Set up switches',pages:[
- 'Select the correct player profile first. Connect the switches and use Test and calibrate switches to check input. Two-switch mode uses Space to scan and Enter to select.',
- 'For one switch, enable automatic scanning and use Enter to select. Choose a comfortable scan interval. Space Brake is optional when a second switch is available.',
+ 'Select the correct player profile first. Connect the switches and use Test and calibrate switches to check input. Two-switch mode uses the Next switch to move and the Select switch to choose.',
+ 'For one switch, enable automatic scanning and press your switch to choose. Choose a comfortable scan interval. A pause switch is optional when a second switch is available.',
  'Allow time for the blank scan stop and speech. Adjust input filtering if a single press registers twice. Ask the player which settings work best.' ]},
  {id:'session',title:'Plan a play session',pages:[
  'Ask the player what they would like to play. Start with Getting started or a short practice session if they want to learn the controls.',
  'Switch Cab in Relaxed mode offers untimed route decisions without police or rival pressure. Oh No, Pipes! offers turn-based spatial puzzles. The other games offer longer strategic or story sessions.',
  'Offer breaks and repeat information when requested. Let the player make their own choices. Progress and achievements are optional, not assessment scores.' ]},
  {id:'trouble',title:'Troubleshooting',pages:[
- 'If a switch does not respond, test it in calibration. Check whether it sends Space or Enter, and whether the selected scan mode matches the device.',
+ 'If a switch does not respond, test it in calibration. Check the configured key mapping in Choose switch keys, and whether the selected scan mode matches the device.',
  'If scanning is too quick or slow, change the scan interval. If speech overlaps scanning, try Wait for speech. Check sound and speech preferences separately.',
  'If a game does not load, return to the hub and retry when connected. Game options may differ. Not every game supports every display preference. Check its own accessibility settings if needed.' ]},
  {id:'privacy',title:'Privacy and shared devices',pages:[

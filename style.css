@@ -138,10 +138,17 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 #menu .comic-game.no-preview strong,#menu .comic-more strong{grid-row:auto}
 #menu .comic-game.no-preview .genre-tags{grid-row:auto;order:-1;justify-content:center;padding:0}
 .game-unavailable{font-size:.78em;line-height:1.25;color:var(--muted)}
+.comic-paging{display:flex;flex-direction:column;gap:var(--gap);min-width:0;min-height:0}
+#menu .comic-paging button{flex:1 1 auto;min-height:44px;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px;overflow-wrap:anywhere}
+#menu .comic-paging button strong{font:600 clamp(14px,min(1.35vw,2.4vh),22px)/1.25 var(--body);padding:2px}
+#menu .comic-paging button small{display:none}
+#menu .comic-paging button .symbol{font-size:1em}
+#genre-controls{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(48px,1fr);gap:var(--gap)}
+@media(max-width:600px){#genre-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .comic-future{display:grid;place-items:center;padding:8px;text-align:center;border:2px dashed var(--line);border-radius:var(--radius-sm);font-weight:600;color:var(--muted)}
 
 /* ---------- Secondary screens (settings, profiles, tutorial, achievements, etc.) ---------- */
-:is(#settings,#calibration,#switch-keys,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1 0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
+:is(#genres,#settings,#calibration,#switch-keys,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1 0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
 .calibration-heading{flex:none}
 .calibration-heading h2,#info-title{font:700 clamp(20px,min(2.4vw,4vh),36px)/1.2 var(--body);color:var(--signal);margin:0 0 4px}
 .calibration-heading p{font-size:.88em;line-height:1.3;color:var(--muted)}
@@ -313,3 +320,25 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  body:has(#game-info:not([hidden])){height:auto;overflow:auto}
 }
 .info-body:has(#info-image[hidden]){grid-template-columns:1fr}
+
+
+/* ---------- Christmas look ----------
+   app.js sets data-season from 24 to 31 December 2026, never in high contrast.
+   Snow falls for five seconds when the hub opens, then stops for good. It passes under the
+   scanned or focused button, and does not fall at all with reduced motion. */
+@keyframes snowfall{0%{opacity:0}12%,75%{opacity:.85}100%{opacity:0;transform:translateY(480px)}}
+@keyframes snowfall-far{0%{opacity:0}12%,75%{opacity:.7}100%{opacity:0;transform:translateY(300px)}}
+@media(forced-colors:none){
+ :root[data-season=christmas]{--ink:#0a1f18;--screen:#10302a;--panel:#1a4035;--panel-hover:#245546;--scan-bg:#2b5c4d;--line:#8fb8a6;--muted:#dcefe5;--signal:#ffd3cc}
+ :root[data-season=christmas] body::before,:root[data-season=christmas] body::after{content:"";position:fixed;z-index:0;inset:-480px 0 0;opacity:0;background:radial-gradient(circle at 30px 40px,#fff 2.2px,transparent 3px),radial-gradient(circle at 130px 150px,#fff 2.6px,transparent 3.4px),radial-gradient(circle at 205px 85px,#fff 1.9px,transparent 2.7px),radial-gradient(circle at 75px 215px,#fff 2.3px,transparent 3.1px);background-size:240px 240px;animation:snowfall 5s linear;pointer-events:none}
+ :root[data-season=christmas] body::after{background:radial-gradient(circle at 20px 120px,#cfe6dc 1.2px,transparent 2px),radial-gradient(circle at 95px 30px,#cfe6dc 1.4px,transparent 2.2px),radial-gradient(circle at 160px 200px,#cfe6dc 1.1px,transparent 1.9px),radial-gradient(circle at 225px 150px,#cfe6dc 1.3px,transparent 2.1px),radial-gradient(circle at 60px 175px,#cfe6dc 1px,transparent 1.8px);background-size:300px 240px;animation-name:snowfall-far}
+ :root[data-season=christmas] header{position:relative;border-color:#ff8a80}
+ :root[data-season=christmas] .brand{position:relative}
+ :root[data-season=christmas] .brand::before{content:"";position:absolute;left:0;top:50%;width:clamp(36px,min(5vw,8vh),68px);aspect-ratio:3/2;transform:translate(-14%,-108%) rotate(-12deg);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 40'%3E%3Cpath d='M8 32Q14 4 36 5Q50 8 54 24Q46 16 41 18Q46 24 48 32Z' fill='%23d62839'/%3E%3Crect x='3' y='28' width='50' height='10' rx='5' fill='%23fff'/%3E%3Ccircle cx='54' cy='25' r='5.5' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+}
+/* Fairy lights need room above the header text, so short and narrow windows go without. */
+@media(forced-colors:none) and (min-width:601px) and (min-height:651px){
+ :root[data-season=christmas] header{padding-top:22px}
+ :root[data-season=christmas] header::after{content:"";position:absolute;inset:0 10px auto;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18'%3E%3Cpath d='M0 1Q30 9 60 1Q90 9 120 1' fill='none' stroke='%238fb8a6' stroke-width='1.5'/%3E%3Crect x='13' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='15' cy='10' rx='3.6' ry='4.8' fill='%23ff6b6b'/%3E%3Crect x='43' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='45' cy='10' rx='3.6' ry='4.8' fill='%237fd8ff'/%3E%3Crect x='73' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='75' cy='10' rx='3.6' ry='4.8' fill='%23ffffff'/%3E%3Crect x='103' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='105' cy='10' rx='3.6' ry='4.8' fill='%236fe08f'/%3E%3C/svg%3E") repeat-x;pointer-events:none}
+}
+@media(max-width:600px){:root[data-season=christmas] .brand::before{width:30px}}

@@ -1,7 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { checkpoints, conditions, summarize, validateReport, captureRenderedGameplay, measureGameplay } from '../scripts/gameplay-visual-probe.mjs';
+import { publishedGameplayGames, checkpoints, conditions, summarize, validateReport, captureRenderedGameplay, measureGameplay } from '../scripts/gameplay-visual-probe.mjs';
 
+import { games } from '../core.js';
+test('every current public game has explicit gameplay checkpoints',()=>{
+ const expected=[...games.map(g=>g.id),...Object.keys(publishedGameplayGames)].sort();
+ assert.deepEqual(Object.keys(checkpoints).sort(),expected);
+ assert.equal(expected.length,15);
+ assert.equal(Object.values(checkpoints).flat().length*conditions.length,336);
+ for(const list of Object.values(checkpoints))assert.ok(list.length>=3&&new Set(list).size===list.length);
+});
 const control=(overrides={})=>({rect:[10,10,28,28],outside:false,fullyOutside:false,hitSamples:5,testedSamples:5,clippedLabel:false,...overrides});
 const observed=(overrides={})=>({controls:[control()],viewport:[640,360],document:[640,360],frameVisible:true,
  focus:control(),forcedColours:false,bodyStyle:{fontSize:'16px',lineHeight:'24px',letterSpacing:'1.92px',wordSpacing:'2.56px'},enlargedElements:1,enlargedVerified:1,...overrides});

@@ -27,7 +27,7 @@ try{
   await fresh.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
   assert.equal(await fresh.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).autoScan),true);
   assert.equal(await fresh.locator('#switch-mode').innerText(),'One switch mode');
-  assert.equal(await fresh.locator('#hint').innerText(),'Auto Scan · Enter: select · Space: pause');
+  assert.equal(await fresh.locator('#hint').innerText(),'Auto scan · Press your switch to choose');
   await fresh.waitForFunction(()=>document.querySelector('#menu .comic-navigation button.scanned')!==null,null,{timeout:10000});
   await fresh.keyboard.press('Space');
   assert.match(await fresh.locator('#status').innerText(),/Scanning paused/);
@@ -132,7 +132,7 @@ try{
   const count=await enhancedTiming.evaluate(()=>window.__enhancedLog.length);
   await enhancedTiming.waitForTimeout(1250);
   assert.equal(await enhancedTiming.evaluate(()=>window.__enhancedLog.length),count);
-  console.log('PASS enhanced playback boundary: speech wait, fallback, Space Brake and cancellation');
+  console.log('PASS enhanced playback boundary: speech wait, fallback, Pause switch and cancellation');
  }finally{await enhancedTiming.close()}
  for(const [width,height] of [[1920,1080],[1753,772],[1366,768],[1280,720],[1024,768],[768,1024],[390,844]]){
   const page=await browser.newPage({viewport:{width,height}});
@@ -141,7 +141,13 @@ try{
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5 && document.querySelectorAll('#menu button').length===9);
    await page.evaluate(()=>document.fonts.ready);
-   const logo=page.locator('header img.brand-icon');assert.equal(await logo.getAttribute('src'),'favicon.svg');assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
+   const logo=page.locator('header img.brand-icon');
+   const logoUrl=new URL(await logo.evaluate(img=>img.src));
+   const appSrc=await page.locator('script[src^="app.js"]').getAttribute('src');
+   const version=new URL(appSrc,page.url()).searchParams.get('shell');
+   assert.match(version??'',/^[a-f0-9]{16}$/,'Built Hub must pin shell assets to its build');
+   assert.equal(logoUrl.href,new URL('favicon.svg?shell='+version,page.url()).href);
+   assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
     await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
     await document.fonts.load('24px Lexend');await document.fonts.load('600 24px Lexend');await document.fonts.load('24px Mooli');
@@ -160,7 +166,7 @@ try{
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
    assert.equal(await page.locator('#switch-mode').innerText(),'Two switch mode');
-   assert.equal(await page.locator('#hint').innerText(),'Button 1: Next · Button 2: Select');
+   assert.equal(await page.locator('#hint').innerText(),'Next switch: move · Select switch: choose');
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
    assert.match(await page.locator('#status').innerText(),/^Select profile — Choose your player/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
@@ -187,7 +193,7 @@ try{
    assert.equal(await page.locator('#support-text li').count(),5);
    assert.equal(await page.locator('#support-text li strong').count(),5);
    assert.ok(await page.locator('#support-text').evaluate(e=>parseFloat(getComputedStyle(e).lineHeight)/parseFloat(getComputedStyle(e).fontSize)>=1.34));
-   assert.match(await page.locator('#support-text').innerText(),/automatic scanning/);
+   assert.match(await page.locator('#support-text').innerText(),/automatic or manual scanning/);
    assert.ok(await page.locator('#support-controls button').filter({hasText:'Read information'}).isVisible());
    if(width>600)assert.ok(await page.locator('#support-controls').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1),'About controls must fit on screen');
    await page.locator('#support-controls button').filter({hasText:'Back to games'}).click();
@@ -318,7 +324,7 @@ try{
    await page.locator('#support-controls button').filter({hasText:'Set up switches'}).click();
    assert.match(await page.locator('#support-text').innerText(),/calibrate switches/);
    await page.locator('#support-controls button').filter({hasText:'Next page'}).click();
-   assert.match(await page.locator('#support-text').innerText(),/Space Brake/);
+   assert.match(await page.locator('#support-text').innerText(),/pause switch/i);
    await page.locator('#support-controls button').filter({hasText:'Back to teachers and carers'}).click();
    await page.locator('#support-controls button').filter({hasText:'Player summaries'}).click();
    await page.locator('#support-controls button').filter({hasText:'Player 2'}).click();

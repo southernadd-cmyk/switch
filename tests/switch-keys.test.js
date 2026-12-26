@@ -45,3 +45,12 @@ test('a claimed mouse press is hidden to its end, once, and Shift, touch and key
  assert.equal(presses.length,2);
  assert.deepEqual(['MouseLeft','MouseRight'].map(switchKeyLabel),['Left click','Right click']);
 });
+
+test('normal switch hints name switch roles, not physical keyboard keys',async()=>{
+ const {switchModeHelp}=await import('../core.js');
+ assert.equal(switchModeHelp(true),'Auto scan · Press your switch to choose');
+ assert.equal(switchModeHelp(false),'Next switch: move · Select switch: choose');
+ assert.match(switchModeHelp(true,false,true),/your switch to resume/);
+ assert.match(switchModeHelp(true,true),/Pause switch: resume/);
+ for(const state of [[true],[false],[true,true],[true,false,true]])assert.doesNotMatch(switchModeHelp(...state),/\b(?:Space|Enter|Tab|Escape)\b/);
+});
