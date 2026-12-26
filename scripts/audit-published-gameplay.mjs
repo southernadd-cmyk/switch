@@ -170,11 +170,18 @@ try{
      // only explicitly identified player-facing choices.
      const rules=[[/OpenCiv2/i,/Start a New Game/i],[/Choose Size of World/i,/^Small/i],[/Difficulty/i,/Chieftain/i],[/Number of Rivals/i,/3 Civilizations/i],[/Barbarians/i,/Villages Only/i],[/Game Rules/i,/Standard Rules/i],[/Gender/i,/^Male$/i],[/Your Tribe/i,/Romans?/i],[/Choose Your City Style/i,/Classical Forum/i]];
      await capture('engine-menu',/^Start a New Game$/i);
-     for(let step=0;step<30;step++){
+     for(let step=0;step<45;step++){
       await frame.waitForFunction(()=>window.civ2SwitchDialog||window.civ2SwitchState?.phase==='unit-input',null,{timeout:120000});
       if(await frame.evaluate(()=>!window.civ2SwitchDialog&&window.civ2SwitchState?.phase==='unit-input'))break;
       const d=await frame.evaluate(()=>window.civ2SwitchDialog);
-      console.log('Civilization setup: '+d.title+' '+JSON.stringify(d.choices.map(c=>c.label)));
+      console.log('Civilization setup: '+d.title+' '+JSON.stringify({text:d.text,choices:d.choices.map(c=>c.label)}));
+      // The original game can show multiple consecutive tutorial pages with the same title and Continue label.
+      // Advance only a known one-choice story/tutorial page, bound the overall loop and require a real first turn.
+      if(/^(How It All Began|Civ Tutorial)/i.test(d.title)&&d.choices.length===1&&d.choices[0].label==='Continue'){
+       await choose(/^Continue$/i);
+       await page.waitForTimeout(500);
+       continue;
+      }
       const pattern=rules.find(([title])=>title.test(d.title))?.[1]??/^(Continue|OK|Accept default values|Accept: .+)$/i;
       // Default name is an actual visible acceptance choice, not a typed or
       // seeded state. Other dialogs are not advanced blindly.
@@ -203,11 +210,12 @@ try{
       }
       // Native dialogs can reuse an id across consecutive setup questions.
       // Require the actual question or its choices to change, or a genuine first unit turn.
-      await frame.waitForFunction(({title,labels})=>{
+      await frame.waitForFunction(({title,labels,text})=>{
        const next=window.civ2SwitchDialog;
-       return next?(next.title!==title||JSON.stringify(next.choices.map(c=>c.label))!==labels):window.civ2SwitchState?.phase==='unit-input';
-      },{title:d.title,labels:JSON.stringify(d.choices.map(c=>c.label))},{timeout:120000});
+       return next?(next.title!==title||JSON.stringify(next.choices.map(c=>c.label))!==labels||JSON.stringify(next.text)!==text):window.civ2SwitchState?.phase==='unit-input';
+      },{title:d.title,labels:JSON.stringify(d.choices.map(c=>c.label)),text:JSON.stringify(d.text)},{timeout:120000});
      }
+     await frame.waitForFunction(()=>window.civ2SwitchState?.phase==='unit-input'&&!window.civ2SwitchDialog&&document.documentElement.classList.contains('sw-map-active'),null,{timeout:120000});
      await onTurn();
      await capture('first-turn',/^Unit orders$/i);
      await choose(/^Unit orders$/i);
