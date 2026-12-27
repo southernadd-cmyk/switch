@@ -83,9 +83,9 @@ async function auditCataloguePaging(browser,device){
   await page.evaluate(()=>window.NarbeScanManager.setAutoScan(false));
   await more.click();
   await tick();
-  assert.equal(await scanned.count(),0,'Manual scanning does not start by itself after paging');
+  assert.equal(await game(),pageTwoFirst,'Manual scanning also starts on the first card of the new page');
   await page.keyboard.press('Space');
-  assert.equal(await scanned.getAttribute('data-speech'),'Start here','Manual scan still starts at the normal first control');
+  assert.equal(await game(),await cards.nth(1).getAttribute('data-game'),'The next manual press moves on from that card');
  }finally{await page.close()}
 }
 

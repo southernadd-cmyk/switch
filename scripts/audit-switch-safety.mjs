@@ -52,6 +52,17 @@ async function open(prefs={},{clock=false,serviceWorkers='block'}={}){
 }
 const scanned=page=>page.evaluate(()=>document.querySelector('.scanned')?.dataset.speech??null);
 const statusText=page=>page.locator('#status').textContent();
+// Native keyboard mode through the settings screens, as a keyboard user reaches it.
+async function keyboardOn(page){
+ await page.locator('#menu').getByRole('button',{name:'Accessibility settings',exact:true}).click();
+ await page.locator('#settings').getByRole('button',{name:'Advanced accessibility',exact:true}).click();
+ await page.locator('#advanced').getByRole('button',{name:'Scanning options',exact:true}).click();
+ await page.locator('#advanced').getByRole('button',{name:'Keyboard navigation: Off',exact:true}).click();
+ await page.locator('#advanced').getByRole('button',{name:'Keyboard navigation: On',exact:true}).waitFor();
+ await page.locator('#advanced').getByRole('button',{name:'Back to settings',exact:true}).click();
+ await page.locator('#settings').getByRole('button',{name:'Back to games',exact:true}).click();
+ await page.locator('#menu').waitFor();
+}
 async function scanTo(page,selector){
  for(let i=0;i<20;i++){
   if(await page.locator(selector).evaluate(b=>b.classList.contains('scanned')))return;
@@ -204,6 +215,68 @@ try{
   assert.ok(await page.locator('#game-info').isVisible());
   assert.equal(await page.locator('#info-title').textContent(),'MERLIN - The Battle of Camlann');
   await page.context().close();
+ });
+ await check('game information returns to the card it was opened from',async()=>{
+  expanded=true;
+  const highlighted=page=>page.evaluate(()=>document.querySelector('.scanned')?.dataset.game??null);
+  const page=await open();
+  try{
+   await scanTo(page,'#menu .comic-game[data-game=broom]');
+   await page.keyboard.press('Enter');await page.locator('#game-info').waitFor();
+   assert.equal(await page.locator('#info-title').textContent(),'Broom, Stop!');
+   await page.locator('#game-info').getByRole('button',{name:'Back to games',exact:true}).click();
+   await page.waitForTimeout(150);
+   assert.equal(await highlighted(page),'broom','manual scanning returns to the same card');
+   await page.keyboard.press('Enter');
+   assert.equal(await page.locator('#info-title').textContent(),'Broom, Stop!','the next press acts on that card');
+  }finally{await page.context().close()}
+  const auto=await open({autoScan:true,scanInterval:1000});
+  try{
+   await auto.waitForFunction(()=>document.querySelector('.scanned')?.dataset.game==='broom');
+   await auto.keyboard.press('Enter');await auto.locator('#game-info').waitFor();
+   await auto.locator('#game-info').getByRole('button',{name:'Back to games',exact:true}).click();
+   await auto.waitForTimeout(200);
+   assert.equal(await highlighted(auto),'broom','automatic scanning returns to the same card');
+  }finally{await auto.context().close()}
+  const keys=await open();
+  try{
+   await keyboardOn(keys);
+   await keys.locator('#menu .comic-game[data-game=broom]').click();
+   await keys.locator('#game-info').waitFor();
+   await keys.locator('#game-info').getByRole('button',{name:'Back to games',exact:true}).click();
+   await keys.waitForTimeout(150);
+   assert.equal(await keys.evaluate(()=>document.activeElement?.dataset.game??null),'broom','keyboard focus returns to the same card');
+  }finally{await keys.context().close()}
+ });
+ await check('manual and keyboard paging land on the first card of the new page',async()=>{
+  expanded=true;
+  const firstCard=page=>page.evaluate(()=>document.querySelector('#menu .comic-game')?.dataset.game??null);
+  const highlighted=page=>page.evaluate(()=>document.querySelector('.scanned')?.dataset.game??null);
+  const page=await open();
+  try{
+   await scanTo(page,'#menu .comic-more');await page.keyboard.press('Enter');
+   await page.waitForTimeout(150);
+   assert.match(await page.locator('#menu .comic-more').textContent(),/\(2\//);
+   const first=await firstCard(page);
+   assert.equal(await highlighted(page),first,'manual paging starts on the first card');
+   await page.keyboard.press('Space');
+   assert.notEqual(await page.evaluate(()=>document.querySelector('.scanned')?.textContent),'Start here','the next press moves on from there');
+   // Going back also starts at the first card of the page it returns to.
+   await scanTo(page,'#menu .comic-prev');await page.keyboard.press('Enter');
+   await page.waitForTimeout(150);
+   assert.equal(await highlighted(page),await firstCard(page),'manual paging back starts on the first card');
+  }finally{await page.context().close()}
+  const keys=await open();
+  try{
+   await keyboardOn(keys);
+   await keys.locator('#menu .comic-more').click();
+   await keys.waitForTimeout(150);
+   const first=await firstCard(keys);
+   assert.equal(await keys.evaluate(()=>document.activeElement?.dataset.game??null),first,'keyboard paging focuses the first card');
+   await keys.keyboard.press('Enter');
+   assert.ok(await keys.locator('#game-info').isVisible(),'Enter opens that card');
+   assert.equal(await keys.locator('#info-title').textContent(),await keys.locator('#menu .comic-game[data-game="'+first+'"] strong').textContent());
+  }finally{await keys.context().close()}
  });
  await check('pointer focus does not override the highlight; Tab focus still activates',async()=>{
   const page=await open();
