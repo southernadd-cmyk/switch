@@ -1,0 +1,172 @@
+{
+  "Crusher": {
+    "Drive": {
+      "file": "Parts/Crusher-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Crusher-Chassis.glb",
+      "position": [
+        0,
+        0.86,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Crusher-Left.glb",
+      "position": [
+        1.35,
+        1.73,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Crusher-Right.glb",
+      "position": [
+        -1.35,
+        1.73,
+        0
+      ]
+    }
+  },
+  "Ripper": {
+    "Drive": {
+      "file": "Parts/Ripper-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Ripper-Chassis.glb",
+      "position": [
+        0,
+        1.23,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Ripper-Left.glb",
+      "position": [
+        1.35,
+        2.1,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Ripper-Right.glb",
+      "position": [
+        -1.35,
+        2.1,
+        0
+      ]
+    }
+  },
+  "Magnetron": {
+    "Drive": {
+      "file": "Parts/Magnetron-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Magnetron-Chassis.glb",
+      "position": [
+        0,
+        0.87,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Magnetron-Left.glb",
+      "position": [
+        1.35,
+        1.74,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Magnetron-Right.glb",
+      "position": [
+        -1.35,
+        1.74,
+        0
+      ]
+    }
+  },
+  "Firestorm": {
+    "Drive": {
+      "file": "Parts/Firestorm-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Firestorm-Chassis.glb",
+      "position": [
+        0,
+        1.95,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Firestorm-Left.glb",
+      "position": [
+        1.35,
+        2.82,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Firestorm-Right.glb",
+      "position": [
+        -1.35,
+        2.82,
+        0
+      ]
+    }
+  },
+  "Titan": {
+    "Drive": {
+      "file": "Parts/Titan-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Titan-Chassis.glb",
+      "position": [
+        0,
+        1.03,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Titan-Left.glb",
+      "position": [
+        1.35,
+        1.9,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Titan-Right.glb",
+      "position": [
+        -1.35,
+        1.9,
+        0
+      ]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+let fs=require('fs'),v=require('gltf-validator');(async()=>{for(let d of ['Parts','Robots'])for(let f of fs.readdirSync(''+d)){let r=await v.validateBytes(new Uint8Array(fs.readFileSync(''+d+'/'+f)));if(r.issues.numErrors||r.issues.numWarnings)console.log(f,r.issues.messages.slice(0,2));else console.log(f,'OK',r.info.totalTriangleCount)}})()

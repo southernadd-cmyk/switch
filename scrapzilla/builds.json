@@ -1,0 +1,552 @@
+{
+  "Crusher": {
+    "Drive": {
+      "file": "Parts/Crusher-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Crusher-Chassis.glb",
+      "position": [
+        0,
+        0.86,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Crusher-Left.glb",
+      "position": [
+        1.35,
+        1.73,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Crusher-Right.glb",
+      "position": [
+        -1.35,
+        1.73,
+        0
+      ]
+    }
+  },
+  "Ripper": {
+    "Drive": {
+      "file": "Parts/Ripper-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Ripper-Chassis.glb",
+      "position": [
+        0,
+        1.23,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Ripper-Left.glb",
+      "position": [
+        1.35,
+        2.1,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Ripper-Right.glb",
+      "position": [
+        -1.35,
+        2.1,
+        0
+      ]
+    }
+  },
+  "Magnetron": {
+    "Drive": {
+      "file": "Parts/Magnetron-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Magnetron-Chassis.glb",
+      "position": [
+        0,
+        0.87,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Magnetron-Left.glb",
+      "position": [
+        1.35,
+        1.74,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Magnetron-Right.glb",
+      "position": [
+        -1.35,
+        1.74,
+        0
+      ]
+    }
+  },
+  "Firestorm": {
+    "Drive": {
+      "file": "Parts/Firestorm-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Firestorm-Chassis.glb",
+      "position": [
+        0,
+        1.95,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Firestorm-Left.glb",
+      "position": [
+        1.35,
+        2.82,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Firestorm-Right.glb",
+      "position": [
+        -1.35,
+        2.82,
+        0
+      ]
+    }
+  },
+  "Titan": {
+    "Drive": {
+      "file": "Parts/Titan-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Chassis": {
+      "file": "Parts/Titan-Chassis.glb",
+      "position": [
+        0,
+        1.03,
+        0
+      ]
+    },
+    "Left": {
+      "file": "Parts/Titan-Left.glb",
+      "position": [
+        1.35,
+        1.9,
+        0
+      ]
+    },
+    "Right": {
+      "file": "Parts/Titan-Right.glb",
+      "position": [
+        -1.35,
+        1.9,
+        0
+      ]
+    }
+  },
+  "Spin Cycle": {
+    "Drive": {
+      "file": "Parts/SpinCycle-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Laundry rollers"
+    },
+    "Chassis": {
+      "file": "Parts/SpinCycle-Chassis.glb",
+      "position": [
+        0,
+        0.78,
+        0
+      ],
+      "title": "Washing machine"
+    },
+    "Left": {
+      "file": "Parts/SpinCycle-Left.glb",
+      "position": [
+        1.35,
+        1.65,
+        0
+      ],
+      "title": "Scrub brush"
+    },
+    "Right": {
+      "file": "Parts/SpinCycle-Right.glb",
+      "position": [
+        -1.35,
+        1.65,
+        0
+      ],
+      "title": "Plunger"
+    }
+  },
+  "Dead Air": {
+    "Drive": {
+      "file": "Parts/DeadAir-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Office castors"
+    },
+    "Chassis": {
+      "file": "Parts/DeadAir-Chassis.glb",
+      "position": [
+        0,
+        0.8,
+        0
+      ],
+      "title": "CRT television"
+    },
+    "Left": {
+      "file": "Parts/DeadAir-Left.glb",
+      "position": [
+        1.35,
+        1.67,
+        0
+      ],
+      "title": "Broadcast aerial"
+    },
+    "Right": {
+      "file": "Parts/DeadAir-Right.glb",
+      "position": [
+        -1.35,
+        1.67,
+        0
+      ],
+      "title": "Speaker stack"
+    }
+  },
+  "Whistle": {
+    "Drive": {
+      "file": "Parts/Whistle-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Rail wheels"
+    },
+    "Chassis": {
+      "file": "Parts/Whistle-Chassis.glb",
+      "position": [
+        0,
+        0.86,
+        0
+      ],
+      "title": "Steam boiler"
+    },
+    "Left": {
+      "file": "Parts/Whistle-Left.glb",
+      "position": [
+        1.35,
+        1.73,
+        0
+      ],
+      "title": "Rail spike"
+    },
+    "Right": {
+      "file": "Parts/Whistle-Right.glb",
+      "position": [
+        -1.35,
+        1.73,
+        0
+      ],
+      "title": "Steam whistle"
+    }
+  },
+  "Haywire": {
+    "Drive": {
+      "file": "Parts/Haywire-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Tractor tyres"
+    },
+    "Chassis": {
+      "file": "Parts/Haywire-Chassis.glb",
+      "position": [
+        0,
+        1.08,
+        0
+      ],
+      "title": "Barn tractor"
+    },
+    "Left": {
+      "file": "Parts/Haywire-Left.glb",
+      "position": [
+        1.35,
+        1.9500000000000002,
+        0
+      ],
+      "title": "Hay fork"
+    },
+    "Right": {
+      "file": "Parts/Haywire-Right.glb",
+      "position": [
+        -1.35,
+        1.9500000000000002,
+        0
+      ],
+      "title": "Chain cutter"
+    }
+  },
+  "Deep Six": {
+    "Drive": {
+      "file": "Parts/DeepSix-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Pontoon skids"
+    },
+    "Chassis": {
+      "file": "Parts/DeepSix-Chassis.glb",
+      "position": [
+        0,
+        0.82,
+        0
+      ],
+      "title": "Diving bell"
+    },
+    "Left": {
+      "file": "Parts/DeepSix-Left.glb",
+      "position": [
+        1.35,
+        1.69,
+        0
+      ],
+      "title": "Harpoon"
+    },
+    "Right": {
+      "file": "Parts/DeepSix-Right.glb",
+      "position": [
+        -1.35,
+        1.69,
+        0
+      ],
+      "title": "Boat propeller"
+    }
+  },
+  "Lunchbox": {
+    "Drive": {
+      "file": "Parts/Lunchbox-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Trolley wheels"
+    },
+    "Chassis": {
+      "file": "Parts/Lunchbox-Chassis.glb",
+      "position": [
+        0,
+        0.91,
+        0
+      ],
+      "title": "Toaster"
+    },
+    "Left": {
+      "file": "Parts/Lunchbox-Left.glb",
+      "position": [
+        1.35,
+        1.78,
+        0
+      ],
+      "title": "Frying pan"
+    },
+    "Right": {
+      "file": "Parts/Lunchbox-Right.glb",
+      "position": [
+        -1.35,
+        1.78,
+        0
+      ],
+      "title": "Rotary whisk"
+    }
+  },
+  "Roadkill": {
+    "Drive": {
+      "file": "Parts/Roadkill-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Steamroller"
+    },
+    "Chassis": {
+      "file": "Parts/Roadkill-Chassis.glb",
+      "position": [
+        0,
+        1.09,
+        0
+      ],
+      "title": "Taxi cab"
+    },
+    "Left": {
+      "file": "Parts/Roadkill-Left.glb",
+      "position": [
+        1.35,
+        1.96,
+        0
+      ],
+      "title": "Traffic ram"
+    },
+    "Right": {
+      "file": "Parts/Roadkill-Right.glb",
+      "position": [
+        -1.35,
+        1.96,
+        0
+      ],
+      "title": "Tyre flail"
+    }
+  },
+  "Cold Snap": {
+    "Drive": {
+      "file": "Parts/ColdSnap-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Ice runners"
+    },
+    "Chassis": {
+      "file": "Parts/ColdSnap-Chassis.glb",
+      "position": [
+        0,
+        0.78,
+        0
+      ],
+      "title": "Fridge freezer"
+    },
+    "Left": {
+      "file": "Parts/ColdSnap-Left.glb",
+      "position": [
+        1.35,
+        1.65,
+        0
+      ],
+      "title": "Ice pick"
+    },
+    "Right": {
+      "file": "Parts/ColdSnap-Right.glb",
+      "position": [
+        -1.35,
+        1.65,
+        0
+      ],
+      "title": "Snow blower"
+    }
+  },
+  "Blackout": {
+    "Drive": {
+      "file": "Parts/Blackout-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Crab legs"
+    },
+    "Chassis": {
+      "file": "Parts/Blackout-Chassis.glb",
+      "position": [
+        0,
+        1.19,
+        0
+      ],
+      "title": "Power substation"
+    },
+    "Left": {
+      "file": "Parts/Blackout-Left.glb",
+      "position": [
+        1.35,
+        2.06,
+        0
+      ],
+      "title": "Arc welder"
+    },
+    "Right": {
+      "file": "Parts/Blackout-Right.glb",
+      "position": [
+        -1.35,
+        2.06,
+        0
+      ],
+      "title": "Cable reel"
+    }
+  },
+  "Dust Devil": {
+    "Drive": {
+      "file": "Parts/DustDevil-Drive.glb",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "title": "Belt crawler"
+    },
+    "Chassis": {
+      "file": "Parts/DustDevil-Chassis.glb",
+      "position": [
+        0,
+        0.84,
+        0
+      ],
+      "title": "Vacuum cleaner"
+    },
+    "Left": {
+      "file": "Parts/DustDevil-Left.glb",
+      "position": [
+        1.35,
+        1.71,
+        0
+      ],
+      "title": "Suction hose"
+    },
+    "Right": {
+      "file": "Parts/DustDevil-Right.glb",
+      "position": [
+        -1.35,
+        1.71,
+        0
+      ],
+      "title": "Fan blade"
+    }
+  }
+}

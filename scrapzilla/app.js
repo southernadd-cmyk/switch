@@ -1,0 +1,159 @@
+import {gunzipSync} from 'three/addons/libs/fflate.module.js'
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
+let scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.05,80),r=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true}),box=document.querySelector('main')
+box.append(r.domElement);r.setPixelRatio(Math.min(devicePixelRatio,2));r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
+let ctl=new OrbitControls(cam,r.domElement);ctl.enablePan=false;ctl.maxPolarAngle=1.76;ctl.minDistance=3;ctl.maxDistance=26
+scene.add(new T.HemisphereLight(0xeaf6ff,0xffd4c0,1.9))
+for(let [x,y,z,c,v] of [[4,8,5,0xffedcf,2.55],[-5,4,-4,0xa7deff,3],[-5,2,4,0xc8e6ff,1.1]]){
+ let l=new T.DirectionalLight(c,v);l.position.set(x,y,z);scene.add(l)
+ if(x>0){l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.normalBias=.012}
+}
+let pad=new T.Mesh(new T.CylinderGeometry(3.25,3.32,.18,96),new T.MeshStandardMaterial({color:0x333c48}));pad.position.y=-.1;pad.receiveShadow=true;scene.add(pad)
+for(let rad of [3.04,3.09]){let m=new T.Mesh(new T.RingGeometry(rad,rad+.017,100),new T.MeshBasicMaterial({color:0xedaf41}));m.rotation.x=-Math.PI/2;m.position.y=0;scene.add(m)}
+const $=q=>document.querySelector(q),grid=$('#grid'),names=Object.keys(plans),slots=['Drive','Chassis','Left','Right'],labels=['Movement','Body','Left arm','Right arm']
+const list=[['Tank tracks','Spider legs','Six wheels','Walking legs','Split tracks'],['Truck grille','Boiler shell','Satellite dish','Gas bottles','Roll cage'],['Hydraulic claw','Circular saw','Electromagnet','Flame nozzle','Excavator'],['Oil drum hammer','Drill','Tesla coil','Rocket pod','Crushing jaws']]
+for(let n of names.slice(5))slots.forEach((s,j)=>list[j].push(plans[n][s].title))
+let page=0
+const code=a=>a.map(v=>(v+1).toString(16).toUpperCase()).join('')
+const paths=['M6 8h12a5 5 0 010 10H6A5 5 0 016 8ZM5 13h2m4 0h2m4 0h2','M4 6h16v12H4zM9 3v3m6-3v3M7 11h3m4 0h3M9 15h6','M6 3v7l6 4 6-4V3M9 4l3 4 3-4m-3 10v8M7 19h10','M4 4h16v7H4zM9 11v10h6V11','M4 4h16v16H4zM8 4v6h8V4M8 20v-6h8v6','M4 6h4l8 12h5m-4-4 4 4-4 4M4 18h4l8-12h5m-4-4 4 4-4 4','M4 10h10a6 6 0 010 12M9 4l-6 6 6 6','M3 12a9 9 0 119 9M3 5v7h7','M4 15v5h16v-5M12 3v13m-5-5 5 5 5-5']
+function icon(i){return '<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="'+paths[i]+'"/></svg>'}
+$('#turn').insertAdjacentHTML('afterbegin',icon(7))
+for(let j=0;j<56;j++){let a=j*Math.PI/28,m=new T.Mesh(new T.BoxGeometry(.18,.014,.22),new T.MeshStandardMaterial({color:j%2?0x202425:0xdba545}));m.position.set(2.91*Math.sin(a),-.006,2.91*Math.cos(a));m.rotation.y=a+.32;scene.add(m)}
+let prefs={build:[0,0,0,0],saved:[null,null,null],auto:false,voice:true,speed:1},persistent=true
+const key='ScrapzillaGarage02'
+try{Object.assign(prefs,JSON.parse(localStorage.getItem(key)||'{}'))}catch{persistent=false}
+function store(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{persistent=false}}
+let build=prefs.build,history=[],model=new T.Group(),cache={},loader=new GLTFLoader(),rev=0,angle=0,mode='main',slot=0,focus=-1,timer,speechID=0,scan=false,hold=false,steps=[1200,2000,3000,4500]
+scene.add(model)
+const file=(a,j)=>plans[names[a[j]]][slots[j]].file,position=(a,j)=>plans[names[a[0]]][slots[j]].position
+const bytes=f=>gunzipSync(Uint8Array.from(atob(parts[f]),s=>s.charCodeAt(0)))
+function draw(){r.render(scene,cam)}
+ctl.addEventListener('change',draw)
+function reset(){
+ const y=model.children.length?new T.Box3().setFromObject(model).max.y*.48:1.6
+ ctl.target.set(0,y,.12);cam.position.set(4.4,3.35,11).normalize().multiplyScalar(Math.max(12.05,y*5.58,10.6/cam.aspect)).add(ctl.target);ctl.update();draw()
+}
+function resize(){cam.aspect=box.clientWidth/box.clientHeight;cam.updateProjectionMatrix();r.setSize(box.clientWidth,box.clientHeight);reset()}
+window.onresize=resize;resize()
+function title(a){return a.every(v=>v==a[0])?names[a[0]]:'Custom '+code(a)}
+async function show(a,preview=false){
+ const id=++rev
+ let wait=setTimeout(()=>{if(id==rev)$('#busy').hidden=false},170)
+ try{
+ let objs=await Promise.all(slots.map((s,j)=>{let f=file(a,j);return cache[f]??=loader.parseAsync(bytes(f).buffer,'').then(o=>{o.scene.traverse(m=>{if(m.isMesh)m.castShadow=true});return o.scene})}))
+ if(id!=rev)return
+ model.clear();objs.forEach((m,j)=>{m.position.fromArray(position(a,j));model.add(m)})
+ $('#plate h1').textContent=title(a);$('#tag').textContent=preview?'Preview  /  '+names[a[slot]]:'Assembly bay  /  01'
+ $('#busy').hidden=true;reset();document.body.dataset.build=a.join('');document.body.dataset.code=code(a)
+ }catch(e){$('#busy').hidden=false;$('#busy').textContent='Could not load the part. Try another.';console.error(e)}finally{clearTimeout(wait)}
+}
+function turn(by){model.rotation.y=angle+=by;draw()}
+$('#turn').onclick=()=>{turn(Math.PI/4);park()}
+$('#front').onclick=()=>{model.rotation.y=angle=0;reset();park()}
+$('#settings').onclick=()=>menu(mode=='settings'?'main':'settings')
+function cancel(){clearTimeout(timer);speechID++;if('speechSynthesis'in window)speechSynthesis.cancel()}
+function say(t,done=()=>{}){
+ cancel()
+ if(!prefs.voice||!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){done();return}
+ let id=speechID,u=new SpeechSynthesisUtterance(t);u.lang='en-GB';let finish=()=>{if(id==speechID){speechID++;done()}};u.onend=u.onerror=finish;try{speechSynthesis.speak(u);setTimeout(()=>{if(!speechSynthesis.speaking)finish()},2200)}catch{finish()}
+}
+function options(){return [...grid.querySelectorAll('button:enabled'),$('#turn'),$('#front'),$('#settings')]}
+function schedule(){clearTimeout(timer);if(prefs.auto&&!hold&&!document.hidden)timer=setTimeout(()=>advance(1),steps[prefs.speed])}
+function clear(){document.querySelectorAll('.scan').forEach(b=>b.classList.remove('scan'))}
+function park(){clear();focus=-1;scan=false;cancel();schedule()}
+function advance(dir){
+ clear();scan=true;let opts=options();focus=(focus+dir+opts.length+1)%(opts.length+1)
+ if(focus==opts.length){focus=-1;document.activeElement?.blur();show(build);cancel();schedule();return}
+ let b=opts[focus];b.classList.add('scan');b.focus({preventScroll:true});say(b.getAttribute('aria-label')||b.innerText,schedule)
+}
+function button(t,action,sub='',pic=-1,on=false,preview=null){
+ let b=document.createElement('button');b.className=(sub?'wide ':'')+(on?'active':'')
+ b.innerHTML=(pic>=0?icon(pic):'')+'<span>'+(sub?'<small>'+sub+'</small>':'')+t+'</span>'
+ b.setAttribute('aria-label',t+(sub?', '+sub:''));b.onclick=action
+ if(preview){b.onpointermove=e=>{if(e.pointerType=='mouse'&&!scan&&!b.dataset.hover){b.dataset.hover=1;show(preview,true)}};b.onfocus=()=>show(preview,true);b.onpointerleave=()=>{delete b.dataset.hover;if(!scan&&b.isConnected)show(build)};b.onblur=()=>{if(b.isConnected)show(build)}}
+ grid.append(b);return b
+}
+function change(a,msg){
+ if(a.join()!=build.join()){history.push(build);if(history.length>40)history.shift();prefs.build=build=a;store()}
+ menu('main',msg)
+}
+function menu(m='main',msg='',start=-1){
+ if(mode=='pick'||mode=='robots')document.activeElement?.blur()
+ mode=m;document.body.dataset.menu=m;clear();scan=false;focus=-1;cancel();grid.replaceChildren();show(build)
+ let heading='Change parts',help='60 parts · Choose a fitting or browse 15 robots.',back=()=>button('Back',()=>menu('main','',slot))
+ if(m=='main'){
+ labels.forEach((s,j)=>button(list[j][build[j]],()=>{slot=j;page=Math.floor(build[j]/5);menu('pick')},s+' · '+names[build[j]],j))
+ button('Robots',()=>{page=0;menu('robots')},'',1);button('Shuffle',()=>change(slots.map(()=>Math.floor(Math.random()*names.length)),'New mix fitted.'),'',5)
+ button('Undo',()=>{prefs.build=build=history.pop();store();menu('main','Last change undone.')},'',6).disabled=!history.length
+ button('Save / load',()=>menu('saves'),'',4)
+ }else if(m=='pick'||m=='robots'){
+ let pick=m=='pick';heading=(pick?labels[slot]:'Robots')+'   '+(page+1)+' / 3';help='Highlight to preview. Select to fit.'
+ const flip=step=>{page=(page+step+3)%3;menu(m)}
+ button('Previous',()=>flip(-1));button('Next',()=>flip(1))
+ 
+ names.forEach((n,i)=>{if(Math.floor(i/5)!=page)return;let a=pick?[...build]:[i,i,i,i];a[slot]=i;let on=a.join()==build.join(),t=pick?list[slot][i]:n
+ button(t,()=>change(a,t+' fitted.'),(on?'Fitted · ':'')+(pick?n:list[0][i]),pick?slot:1,on,a)})
+ button('Back',()=>menu('main','',pick?slot:4),'Cancel preview',6)
+ }else if(m=='settings'){
+ heading='Settings';help='Space moves. Enter selects. One switch scans automatically.'
+ button(prefs.auto?'One switch':'Two switches',()=>{prefs.auto=!prefs.auto;store();menu(m,'Controls changed.')},'Controls · select to change')
+ button(prefs.voice?'Speech on':'Speech off',()=>{prefs.voice=!prefs.voice;store();menu(m)},'Read highlighted options')
+ button(steps[prefs.speed]/1000+' seconds',()=>{prefs.speed=(prefs.speed+1)%steps.length;store();menu(m)},'Automatic scan delay')
+ button('Back to garage',()=>menu(),'Return')
+ }else if(m=='saves'){
+ heading='Save / load';help=persistent?'Saved in this browser. Export a GLB to keep a copy.':'Storage unavailable. Saves last until you close the page.'
+ prefs.saved.forEach((a,i)=>button('Bay '+(i+1)+' · '+(a?title(a):'Empty'),()=>{if(a)menu('bay'+i);else save(i)},a?'Load or replace':'Save here',4))
+ button('Export GLB',download,'Download current robot',8);button('Back',()=>menu())
+ }else{
+ let i=+m.at(-1),a=prefs.saved[i];heading='Bay '+(i+1);help=title(a)
+ button('Load robot',()=>change([...a],'Robot loaded.'),'Use saved build',1,false,a)
+ button('Replace save',()=>save(i),'Overwrite with '+title(build),4);button('Back',()=>menu('saves'))
+ }
+ $('h2').textContent=heading;$('#msg').textContent=msg||help;$('#hint').textContent=prefs.auto?'Space or Enter selects':'Space moves · Enter selects'
+ if(start>=0&&!prefs.auto){focus=start-1;advance(1)}else say(msg||heading+'. '+help,schedule)
+}
+function save(i){prefs.saved[i]=[...build];store();menu('saves',persistent?'Saved in bay '+(i+1)+'.':'Saved for this session only.')}
+document.addEventListener('visibilitychange',()=>{hold=false;park()})
+window.onblur=()=>{hold=false;cancel()}
+window.onfocus=()=>{if(!document.hidden&&!hold){cancel();schedule()}}
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey)return
+ if((mode=='pick'||mode=='robots')&&['PageDown','PageUp'].includes(e.key)){e.preventDefault();grid.children[e.key=='PageDown'?1:0].click();return}
+ if(e.key=='Escape'){menu();return}
+ if(e.key=='Tab'){park();return}
+ if(![' ','Enter','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return
+ e.preventDefault();if(e.repeat)return
+ if(e.key=='ArrowLeft'||e.key=='ArrowRight'){turn(e.key=='ArrowLeft'?-.4:.4);return}
+ if(e.key=='ArrowUp'||e.key=='ArrowDown'||(!prefs.auto&&e.key==' ')){advance(e.key=='ArrowUp'?-1:1);return}
+ if(prefs.auto){hold=true;clearTimeout(timer);if(focus<0)return}
+ if(scan&&focus>=0)options()[focus]?.click()
+ else if(!scan&&document.activeElement?.tagName=='BUTTON')document.activeElement.click()
+ else if(!prefs.auto)advance(1)
+})
+window.addEventListener('keyup',e=>{if(hold&&[' ','Enter'].includes(e.key)){hold=false;if(!window.speechSynthesis?.speaking)schedule()}})
+// Merge the four embedded GLBs without re-encoding their meshes or textures.
+function assemble(a){
+ const d={asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{name:title(a),children:[]}],meshes:[],bufferViews:[],accessors:[],images:[],textures:[],materials:[],buffers:[{byteLength:0}]},bins=[]
+ slots.forEach((s,j)=>{
+ let u=bytes(file(a,j)),n=new DataView(u.buffer).getUint32(12,true),o=JSON.parse(new TextDecoder().decode(u.slice(20,20+n))),bin=u.slice(28+n)
+ let k=Object.fromEntries(Object.keys(d).filter(x=>Array.isArray(d[x])).map(x=>[x,d[x].length]))
+ for(let v of o.bufferViews){v.byteOffset=(v.byteOffset||0)+d.buffers[0].byteLength;d.bufferViews.push(v)}
+ d.buffers[0].byteLength+=bin.length;bins.push(bin)
+ for(let v of o.accessors){v.bufferView+=k.bufferViews;d.accessors.push(v)}
+ for(let v of o.images||[]){v.bufferView+=k.bufferViews;d.images.push(v)}
+ for(let v of o.textures||[]){v.source+=k.images;d.textures.push(v)}
+ for(let v of o.materials){let t=v.pbrMetallicRoughness.baseColorTexture;if(t)t.index+=k.textures;d.materials.push(v)}
+ for(let v of o.meshes){for(let p of v.primitives){for(let f in p.attributes)p.attributes[f]+=k.accessors;if(p.indices!=null)p.indices+=k.accessors;p.material+=k.materials}d.meshes.push(v)}
+ for(let v of o.nodes){if(v.mesh!=null)v.mesh+=k.meshes;if(v.children)v.children=v.children.map(x=>x+k.nodes);d.nodes.push(v)}
+ let root=o.scenes[o.scene||0].nodes[0]+k.nodes;d.nodes[root].translation=position(a,j);d.nodes[0].children.push(root)
+ })
+ let json=JSON.stringify(d);json+=' '.repeat((4-json.length%4)%4)
+ let size=d.buffers[0].byteLength
+ return new Blob([new Uint32Array([0x46546c67,2,json.length+size+28,json.length,0x4e4f534a]),json,new Uint32Array([size,0x004e4942]),...bins],{type:'model/gltf-binary'})
+}
+function download(){
+ let a=document.createElement('a');a.href=URL.createObjectURL(assemble(build));a.download='Scrapzilla-'+title(build).replace(' ','-')+'.glb';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);menu('saves','GLB download requested.')
+}
+menu()
