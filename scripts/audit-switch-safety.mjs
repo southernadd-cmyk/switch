@@ -278,6 +278,55 @@ try{
    assert.equal(await keys.locator('#info-title').textContent(),await keys.locator('#menu .comic-game[data-game="'+first+'"] strong').textContent());
   }finally{await keys.context().close()}
  });
+ await check('choosing a genre starts at the first card of the filtered gallery',async()=>{
+  expanded=true;
+  const firstCard=page=>page.evaluate(()=>document.querySelector('#menu .comic-game')?.dataset.game??null);
+  const highlighted=page=>page.evaluate(()=>document.querySelector('.scanned')?.dataset.game??null);
+  const focused=page=>page.evaluate(()=>document.activeElement?.dataset.game??null);
+  // Puzzle sits past the first page of genres in the expanded fixture catalogue.
+  const chooseGenre=async(page,name)=>{
+   await page.locator('#menu').getByRole('button',{name:'Browse by genre',exact:true}).click();
+   const choice=page.locator('#genre-controls').getByRole('button',{name,exact:true});
+   if(!await choice.count())await page.locator('#genre-controls').getByRole('button',{name:'More genres',exact:true}).click();
+   await choice.click();
+  };
+  const page=await open();
+  try{
+   await page.locator('#menu .comic-more').waitFor();
+   await chooseGenre(page,'Puzzle');
+   const first=await firstCard(page);
+   assert.equal(await highlighted(page),first,'manual scanning starts on the first card of the filter');
+   assert.match(await statusText(page),/Showing Puzzle games/);
+   await page.keyboard.press('Enter');
+   assert.ok(await page.locator('#game-info').isVisible(),'the next press opens that card');
+   await page.locator('#game-info').getByRole('button',{name:'Back to games',exact:true}).click();
+   await page.waitForTimeout(150);
+   assert.equal(await highlighted(page),first,'closing information returns to it inside the filter');
+   await page.keyboard.press('Space');
+   assert.notEqual(await highlighted(page),first,'the next press moves on from the first card');
+   assert.ok(await highlighted(page),'scanning continues inside the filtered gallery');
+   // Clearing the filter is the same redraw, so it also lands on the first card.
+   await chooseGenre(page,'All games');
+   assert.equal(await highlighted(page),await firstCard(page),'All games starts on the first card too');
+  }finally{await page.context().close()}
+  const auto=await open({autoScan:true,scanInterval:2000});
+  try{
+   await auto.locator('#menu .comic-more').waitFor();
+   await chooseGenre(auto,'Puzzle');
+   const first=await firstCard(auto);
+   await auto.waitForFunction(id=>document.querySelector('.scanned')?.dataset.game===id,first,{timeout:8000});
+   assert.equal(await highlighted(auto),first,'automatic scanning starts on the first card of the filter');
+  }finally{await auto.context().close()}
+  const keys=await open();
+  try{
+   await keyboardOn(keys);
+   await chooseGenre(keys,'Puzzle');
+   const first=await firstCard(keys);
+   assert.equal(await focused(keys),first,'keyboard focus moves to the first card of the filter');
+   await keys.keyboard.press('Enter');
+   assert.ok(await keys.locator('#game-info').isVisible(),'Enter opens that card');
+  }finally{await keys.context().close()}
+ });
  await check('pointer focus does not override the highlight; Tab focus still activates',async()=>{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'About'}).click();
