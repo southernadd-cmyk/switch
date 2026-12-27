@@ -129,6 +129,8 @@ jobs:
             convert "$f" -quality 86 "${f%.png}.webp"
             rm "$f"
           done
+      - name: Copy curated Clockwork preview
+        run: mkdir -p site/previews && cp previews/clockwork-nightingale.webp site/previews/
       - run: node scripts/validate-assets.mjs site
       - run: node scripts/version-offline.mjs site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
