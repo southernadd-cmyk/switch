@@ -243,8 +243,8 @@ try{
      await capture('call-ready',/^Wind the key$/i);
      await choose(/^Wind the key$/i);
      await page.waitForTimeout(2500);
-     await capture('bird-visit',/^Menu$/i);
-     await choose(/^Menu$/i);
+     await capture('bird-visit',/Menu.*journal/i);
+     await choose(/Menu.*journal/i);
      await capture('journal',/Journal|Repeat|Settings/i);
      break;
     }
