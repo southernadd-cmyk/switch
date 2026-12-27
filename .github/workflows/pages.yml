@@ -115,6 +115,8 @@ jobs:
             convert "$f" -quality 86 "${f%.png}.webp"
             rm "$f"
           done
+      - name: Copy curated Clockwork preview
+        run: mkdir -p site/previews && cp previews/clockwork-nightingale.webp site/previews/
       - name: Resolve game vocabulary source revisions
         id: game_sources
         run: |

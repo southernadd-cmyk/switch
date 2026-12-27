@@ -54,6 +54,9 @@ try{
 
   await hubGo(hubButton('#advanced-controls','Back to settings'));
   await hubGo(hubButton('#settings','Back to games'),'Space');
+  await hubGo(hubButton('#menu','Browse by genre'));
+  await hubGo(hubButton('#genre-controls','All games'));
+  for(let i=0;i<5&&!(await card.isVisible().catch(()=>false));i++)await hubGo(hubButton('#menu','More games'));
   await hubGo(card);
   assert.match(await page.locator('#info-content').innerText(),/native keyboard mode supported/i);
   await hubGo(hubButton('#info-controls','Play The Office'));
@@ -185,6 +188,9 @@ try{
 
   // A reload restores normal switch mode and preserves shared scan settings.
   await page.reload();
+  await hubButton('#menu','Browse by genre').click();
+  await hubButton('#genre-controls','All games').click();
+  for(let i=0;i<5&&!(await card.isVisible().catch(()=>false));i++)await hubButton('#menu','More games').click();
   await card.waitFor({timeout:20000});
   await card.click();
   await hubButton('#info-controls','Play The Office').click();
