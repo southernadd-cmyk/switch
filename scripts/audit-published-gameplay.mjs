@@ -237,7 +237,19 @@ try{
      await capture('unit-orders',/^Found city$/i);
      break;
     }
-   }
+    case 'clockwork-nightingale':{
+     await capture('landing',/^Rise$/i);
+     await choose(/^Rise$/i);await choose(/^Rise$/i);
+     await capture('call-ready',/^Wind the key$/i);
+     await choose(/^Wind the key$/i);
+     await page.waitForTimeout(2500);
+     await capture('bird-visit',/^Menu$/i);
+     await choose(/^Menu$/i);
+     await capture('journal',/Journal|Repeat|Settings/i);
+     break;
+    }
+  
+    }
    await visual.finish();
    console.log('PASS '+id+' representative gameplay visual journeys (review candidates retained)');
   }catch(error){
