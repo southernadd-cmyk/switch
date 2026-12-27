@@ -1,3 +1,5 @@
+import {landscape,lanes} from './field.js'
+import {sites,newRun,choices} from './salvage.js'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -29,9 +31,10 @@ let build=prefs.build,history=[],model=new T.Group(),cache={},loader=new GLTFLoa
 scene.add(model)
 const file=(a,j)=>plans[names[a[j]]][slots[j]].file,position=(a,j)=>plans[names[a[0]]][slots[j]].position
 const bytes=f=>gunzipSync(Uint8Array.from(atob(parts[f]),s=>s.charCodeAt(0)))
-function draw(){r.render(scene,cam)}
+let running=false
+function draw(){if(running){fieldDraw();return}r.render(scene,cam)}
 ctl.addEventListener('change',draw)
-function reset(){
+function reset(){if(running){fieldDraw();return}
  const y=model.children.length?new T.Box3().setFromObject(model).max.y*.48:1.6
  ctl.target.set(0,y,.12);cam.position.set(4.4,3.35,11).normalize().multiplyScalar(Math.max(12.05,y*5.58,10.6/cam.aspect)).add(ctl.target);ctl.update();draw()
 }
@@ -49,41 +52,167 @@ async function show(a,preview=false){
  $('#busy').hidden=true;reset();document.body.dataset.build=a.join('');document.body.dataset.code=code(a)
  }catch(e){$('#busy').hidden=false;$('#busy').textContent='Could not load the part. Try another.';console.error(e)}finally{clearTimeout(wait)}
 }
-function turn(by){model.rotation.y=angle+=by;draw()}
+function turn(by){if(inField)return;model.rotation.y=angle+=by;draw()}
 $('#turn').onclick=()=>{turn(Math.PI/4);park()}
 $('#front').onclick=()=>{model.rotation.y=angle=0;reset();park()}
-$('#settings').onclick=()=>menu(mode=='settings'?'main':'settings')
+let settingsBack='main';$('#settings').onclick=()=>{if(mode!=='settings')settingsBack=['atlas','field','rig'].includes(mode)?mode:'main';menu(mode==='settings'?settingsBack:'settings')}
 function cancel(){clearTimeout(timer);speechID++;if('speechSynthesis'in window)speechSynthesis.cancel()}
 function say(t,done=()=>{}){
  cancel()
  if(!prefs.voice||!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window)){done();return}
  let id=speechID,u=new SpeechSynthesisUtterance(t);u.lang='en-GB';let finish=()=>{if(id==speechID){speechID++;done()}};u.onend=u.onerror=finish;try{speechSynthesis.speak(u);setTimeout(()=>{if(!speechSynthesis.speaking)finish()},2200)}catch{finish()}
 }
-function options(){return [...grid.querySelectorAll('button:enabled'),$('#turn'),$('#front'),$('#settings')]}
+function options(){if(inField)return [...grid.querySelectorAll("button:enabled"),$("#settings")];return [...grid.querySelectorAll('button:enabled'),$('#turn'),$('#front'),$('#settings')]}
 function schedule(){clearTimeout(timer);if(prefs.auto&&!hold&&!document.hidden)timer=setTimeout(()=>advance(1),steps[prefs.speed])}
 function clear(){document.querySelectorAll('.scan').forEach(b=>b.classList.remove('scan'))}
 function park(){clear();focus=-1;scan=false;cancel();schedule()}
 function advance(dir){
  clear();scan=true;let opts=options();focus=(focus+dir+opts.length+1)%(opts.length+1)
- if(focus==opts.length){focus=-1;document.activeElement?.blur();show(build);cancel();schedule();return}
+ if(focus==opts.length){focus=-1;document.activeElement?.blur();restoreView();cancel();schedule();return}
  let b=opts[focus];b.classList.add('scan');b.focus({preventScroll:true});say(b.getAttribute('aria-label')||b.innerText,schedule)
 }
+function restoreView(){if(!inField)show(mode==="stock"?run.rig:build)}
 function button(t,action,sub='',pic=-1,on=false,preview=null){
  let b=document.createElement('button');b.className=(sub?'wide ':'')+(on?'active':'')
  b.innerHTML=(pic>=0?icon(pic):'')+'<span>'+(sub?'<small>'+sub+'</small>':'')+t+'</span>'
  b.setAttribute('aria-label',t+(sub?', '+sub:''));b.onclick=action
- if(preview){b.onpointermove=e=>{if(e.pointerType=='mouse'&&!scan&&!b.dataset.hover){b.dataset.hover=1;show(preview,true)}};b.onfocus=()=>show(preview,true);b.onpointerleave=()=>{delete b.dataset.hover;if(!scan&&b.isConnected)show(build)};b.onblur=()=>{if(b.isConnected)show(build)}}
+ if(preview){b.onpointermove=e=>{if(e.pointerType=='mouse'&&!scan&&!b.dataset.hover){b.dataset.hover=1;show(preview,true)}};b.onfocus=()=>show(preview,true);b.onpointerleave=()=>{delete b.dataset.hover;if(!scan&&b.isConnected)restoreView()};b.onblur=()=>{if(b.isConnected)restoreView()}}
  grid.append(b);return b
 }
 function change(a,msg){
  if(a.join()!=build.join()){history.push(build);if(history.length>40)history.shift();prefs.build=build=a;store()}
  menu('main',msg)
 }
-function menu(m='main',msg='',start=-1){
+const run=prefs.expedition??=newRun()
+const field=landscape()
+let inField=false,journey=0,finishMotion=()=>{}
+function fieldDraw(){field.draw(r,cam.aspect,run.at)}
+async function deploy(effect='',oldAt=0){
+ const token=++journey
+ const s=sites[run.site],a=run.areas[run.site]
+ const load=async arr=>{
+  const group=new T.Group()
+  await Promise.all(slots.map(async(_,j)=>{
+   let f=file(arr,j)
+   let obj=await(cache[f]??=loader.parseAsync(bytes(f).buffer,'').then(o=>o.scene))
+   let copy=obj.clone();copy.position.fromArray(position(arr,j));copy.traverse(m=>{if(m.isMesh)m.castShadow=true});group.add(copy)
+  }))
+  return group
+ }
+ try{
+  const [bot,...wrecks]=await Promise.all([load(run.rig),...s.ids.map((id,j)=>run.owned.includes(id)||j==2&&!a.seen?null:load([id,id,id,id]))])
+  if(!inField||token!==journey)return
+  field.layout(run,bot,wrecks)
+  $('#busy').hidden=true
+  fieldDraw()
+  if(!effect||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const target=bot.position.clone(),start=performance.now()
+  const debris=[]
+  if(effect==='break'||effect==='open'){
+   for(let j=0;j<22;j++){
+    let m=new T.Mesh(new T.BoxGeometry(.24,.26,.28),new T.MeshStandardMaterial({color:j%2?0xa75a30:0xf0c984}))
+    field.world.add(m);debris.push(m)
+   }
+  }
+  let frame
+  finishMotion=()=>{
+   cancelAnimationFrame(frame);bot.position.copy(target)
+   debris.forEach(m=>{m.removeFromParent();m.geometry.dispose();m.material.dispose()})
+   finishMotion=()=>{}
+  }
+  function step(now){
+   let t=Math.min(1,(now-start)/650),v=Math.sin(t*Math.PI)
+   if(effect==='move'){
+    let u=t*t*(3-2*t)
+    bot.position.x=lanes[run.site][oldAt]*(1-u)+target.x*u
+    bot.position.z=(oldAt?1.25:3.85)*(1-u)+target.z*u+v*1.95
+   }else if(effect==='break')bot.position.z=target.z-v*1.12
+   debris.forEach((m,j)=>{
+    m.position.set(target.x+Math.cos(j*4)*t*2.33,.5+v*(1.8+j%4*.35), -1+Math.sin(j)*1.72*t)
+    m.rotation.set(t*j,t*7,t*4);m.scale.setScalar(1-t*.77)
+   })
+   if(t<1)frame=requestAnimationFrame(step);else finishMotion()
+   fieldDraw()
+  }
+  frame=requestAnimationFrame(step)
+ }catch(e){if(token===journey){$('#busy').textContent='Could not open site. Return to garage.';$('#busy').hidden=false}console.error(e)}
+}
+function expedition(m,data){
+ const s=sites[run.site],a=run.areas[run.site],at=run.at,id=s.ids[at-1]
+ let heading,help
+ const done=run.owned.includes(s.ids[0])
+ function visit(i){if(run.site!==i)run.at=0;run.site=i;store();menu('field')}
+ if(m==='reward'){
+  heading=names[id]+' recovered'
+  help='Four parts added to your field robot inventory.'
+  labels.forEach((l,j)=>button(list[j][id],()=>{
+   run.rig[j]=id;store();menu('reward',list[j][id]+' fitted.')
+  },l+(run.rig[j]===id?' · Fitted':' · Fit now'),j,run.rig[j]===id))
+  button('Fit all',()=>{run.rig=[id,id,id,id];store();menu('reward',names[id]+' fitted.')})
+  button('Continue',()=>menu('field'))
+ }else if(m==='atlas'){
+  heading='Salvage sites'
+  help='Recover each main wreck to open the next site.'
+  sites.forEach((v,i)=>{
+   let ready=!i||run.owned.includes(sites[i-1].ids[0])
+   let count=v.ids.filter(x=>run.owned.includes(x)).length
+   button((ready?'':'Locked · ')+v.name,()=>visit(i),ready?count+' / '+v.ids.length+' wrecks':'Recover '+names[sites[i-1].ids[0]],1,count===v.ids.length).disabled=!ready
+  })
+  button('Fit salvage',()=>menu('rig'));button('Free build',()=>menu())
+ }else if(m==='rig'){
+  heading='Field robot'
+  help='Choose a fitting. Only recovered parts can go out.'
+  labels.forEach((l,j)=>button(list[j][run.rig[j]],()=>{slot=j;page=Math.floor(run.owned.indexOf(run.rig[j])/5);menu('stock')},l+' · '+names[run.rig[j]],j))
+  button('Deploy',()=>visit(run.site));button('Sites',()=>menu('atlas'))
+  button('Free build',()=>menu(),'Return to all 60 parts',6)
+ }else if(m==='stock'){
+  const pages=Math.ceil(run.owned.length/5)
+  heading=labels[slot]+' '+(page+1)+' / '+pages;help='Fit a recovered part to your field robot.'
+  if(pages>1){
+   for(let dir of [-1,1])button(dir<0?'Previous':'Next',()=>{page=(page+dir+pages)%pages;menu('stock')})
+  }
+  for(let i of run.owned.slice(5*page,5*page+5)){
+   let rig=[...run.rig];rig[slot]=i
+   button(list[slot][i],()=>{run.rig=rig;store();menu('rig',list[slot][i]+' fitted.')},names[i],slot,run.rig[slot]===i,rig)
+  }
+  button('Back',()=>menu('rig'),'Keep current fitting',6)
+ }else{
+  heading=at?s.places[at-1]:'Junction'
+  help=done?(s.ids.every(v=>run.owned.includes(v))?'Site cleared.': 'Main wreck secured. Explore for extra parts.'):a.open?'Recover '+names[s.ids[0]]+' at '+s.places[0]+'.':s.task
+  if(run.owned.length===15)help='Collection complete · All 60 parts recovered.'
+  $('#plate h1').textContent=s.name
+  $('#tag').textContent=run.owned.length*4+' / 60 parts · '+(done?'Contract complete':'Find '+names[s.ids[0]])
+  for(let act of choices(run)){
+   let label=act.title==='Strip wreck'?'Salvage '+names[id]:act.title
+   let detail=act.title==='Strip wreck'?list[2][id]+' + 3 more':act.detail
+   button(label,()=>{
+    let effect=act.fn();store()
+    let note=effect==='loot'?names[id]+' recovered · 4 new parts.':effect==='discover'?'Found '+s.places[2]+'.':effect==='break'?'Path cleared.':effect==='open'?'Route changed.':''
+    if(effect==='loot')menu('reward',note);else menu('field',note,-1,{effect,oldAt:at})
+   },detail,act.title==='Strip wreck'?4:undefined)
+  }
+  if(done&&run.site<4)button('Next site',()=>visit(run.site+1),sites[run.site+1].name,1)
+  button('Fit salvage',()=>menu('rig'));button('Sites',()=>menu('atlas'))
+  deploy(data?.effect,data?.oldAt)
+ }
+ return {heading,help}
+}
+
+function menu(m='main',msg='',start=-1,data=null){
+ finishMotion();journey++;rev++
+ inField=running=m==='field'
+ ctl.enabled=!inField
+ $('#tools').hidden=inField
+ $('#busy').hidden=true
+ 
  if(mode=='pick'||mode=='robots')document.activeElement?.blur()
- mode=m;document.body.dataset.menu=m;clear();scan=false;focus=-1;cancel();grid.replaceChildren();show(build)
+ mode=m;document.body.dataset.menu=m;clear();scan=false;focus=-1;cancel();grid.replaceChildren();if(!inField)show(m==='reward'?Array(4).fill(sites[run.site].ids[run.at-1]):['atlas','stock','rig'].includes(m)?run.rig:build)
  let heading='Change parts',help='60 parts · Choose a fitting or browse 15 robots.',back=()=>button('Back',()=>menu('main','',slot))
- if(m=='main'){
+ if(['atlas','field','rig','stock','reward'].includes(m)){
+  ;({heading,help}=expedition(m,data))
+ }else if(m=='main'){
+  button('Salvage sites',()=>menu('atlas'),run.owned.length*4+' / 60 collected · campaign',4).classList.add('salvage')
+ 
  labels.forEach((s,j)=>button(list[j][build[j]],()=>{slot=j;page=Math.floor(build[j]/5);menu('pick')},s+' · '+names[build[j]],j))
  button('Robots',()=>{page=0;menu('robots')},'',1);button('Shuffle',()=>change(slots.map(()=>Math.floor(Math.random()*names.length)),'New mix fitted.'),'',5)
  button('Undo',()=>{prefs.build=build=history.pop();store();menu('main','Last change undone.')},'',6).disabled=!history.length
@@ -95,13 +224,13 @@ function menu(m='main',msg='',start=-1){
  
  names.forEach((n,i)=>{if(Math.floor(i/5)!=page)return;let a=pick?[...build]:[i,i,i,i];a[slot]=i;let on=a.join()==build.join(),t=pick?list[slot][i]:n
  button(t,()=>change(a,t+' fitted.'),(on?'Fitted · ':'')+(pick?n:list[0][i]),pick?slot:1,on,a)})
- button('Back',()=>menu('main','',pick?slot:4),'Cancel preview',6)
+ button('Back',()=>menu('main','',pick?slot+1:5),'Cancel preview',6)
  }else if(m=='settings'){
  heading='Settings';help='Space moves. Enter selects. One switch scans automatically.'
  button(prefs.auto?'One switch':'Two switches',()=>{prefs.auto=!prefs.auto;store();menu(m,'Controls changed.')},'Controls · select to change')
  button(prefs.voice?'Speech on':'Speech off',()=>{prefs.voice=!prefs.voice;store();menu(m)},'Read highlighted options')
  button(steps[prefs.speed]/1000+' seconds',()=>{prefs.speed=(prefs.speed+1)%steps.length;store();menu(m)},'Automatic scan delay')
- button('Back to garage',()=>menu(),'Return')
+ button('Back',()=>menu(settingsBack),'Return')
  }else if(m=='saves'){
  heading='Save / load';help=persistent?'Saved in this browser. Export a GLB to keep a copy.':'Storage unavailable. Saves last until you close the page.'
  prefs.saved.forEach((a,i)=>button('Bay '+(i+1)+' · '+(a?title(a):'Empty'),()=>{if(a)menu('bay'+i);else save(i)},a?'Load or replace':'Save here',4))
@@ -112,7 +241,7 @@ function menu(m='main',msg='',start=-1){
  button('Replace save',()=>save(i),'Overwrite with '+title(build),4);button('Back',()=>menu('saves'))
  }
  $('h2').textContent=heading;$('#msg').textContent=msg||help;$('#hint').textContent=prefs.auto?'Space or Enter selects':'Space moves · Enter selects'
- if(start>=0&&!prefs.auto){focus=start-1;advance(1)}else say(msg||heading+'. '+help,schedule)
+ if(start>=0&&!prefs.auto){focus=start-1;advance(1)}else say((msg?msg+'. ':'')+heading+'. '+help,schedule)
 }
 function save(i){prefs.saved[i]=[...build];store();menu('saves',persistent?'Saved in bay '+(i+1)+'.':'Saved for this session only.')}
 document.addEventListener('visibilitychange',()=>{hold=false;park()})
@@ -121,7 +250,7 @@ window.onfocus=()=>{if(!document.hidden&&!hold){cancel();schedule()}}
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return
  if((mode=='pick'||mode=='robots')&&['PageDown','PageUp'].includes(e.key)){e.preventDefault();grid.children[e.key=='PageDown'?1:0].click();return}
- if(e.key=='Escape'){menu();return}
+ if(e.key=='Escape'){menu(inField?'atlas':mode==='reward'?'field':mode==='stock'?'rig':'main');return}
  if(e.key=='Tab'){park();return}
  if(![' ','Enter','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return
  e.preventDefault();if(e.repeat)return

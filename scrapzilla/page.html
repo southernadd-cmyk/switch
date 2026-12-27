@@ -1,5 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
-<title>Scrapzilla • Breaker's Yard 02</title>
+<title>Scrapzilla • Salvage Run</title>
 <style>
 *{box-sizing:border-box}body{--gold:#ffbd42;--gap:clamp(5px,1.2vh,14px);margin:0;background:#101819;color:#f8f4de;font:clamp(16px,2.45vh,26px) Arial,sans-serif;display:grid;height:100dvh;grid-template-rows:auto 1fr auto;overflow:hidden}
 header,footer,#tools,.title{display:flex;align-items:center;gap:.6em}header,footer{padding:.48em 2vw;background:#111a1b}header{border-bottom:2px solid #495551}header b{font:1.7em/.96 "Arial Narrow",Arial,sans-serif;font-weight:800;transform:skew(-9deg);letter-spacing:-.025em}i{color:var(--gold);font-style:normal}header span{margin-left:auto;color:#c0cec4;letter-spacing:.12em;font: bold .86em Arial}header svg{width:2em;height:2em}
@@ -19,6 +19,16 @@ body:is([data-menu=pick],[data-menu=robots]) #grid{grid-template-rows:.73fr repe
 body:is([data-menu=pick],[data-menu=robots]) #grid button:nth-child(-n+2){color:var(--gold)}
 @media(max-height:475px) and (orientation:landscape),(max-height:755px) and (orientation:portrait){body:is([data-menu=pick],[data-menu=robots]) .wide small{display:none}body:is([data-menu=pick],[data-menu=robots]) #grid button{font-size:.96em;padding:0 .4em}}
 @media(max-width:750px){#msg{font-size:.92em}}
+#tools[hidden]{display:none}
+body[data-menu=field] article{grid-template-rows:auto 1fr 0;background:#172a2e}
+body[data-menu=field] article>svg{display:none}
+body[data-menu=field] #plate{position:relative;left:auto;top:auto;padding:.4em 1em}
+body[data-menu=field] #plate span{display:block}
+body[data-menu=field] #plate h1{font-size:1.27em}
+#grid .salvage{color:#ffda83;background:#423315;border-color:#b59144}
+body:is([data-menu=field],[data-menu=atlas],[data-menu=rig],[data-menu=stock]) #grid button{font-size:.94em}
+@media(max-height:480px),(orientation:portrait) and (max-height:760px){body:is([data-menu=field],[data-menu=atlas],[data-menu=rig],[data-menu=stock],[data-menu=main]) #grid .wide{font-size:.91em;padding:0 .45em}body[data-menu=field] #plate{display:flex;justify-content:space-between;align-items:center}body[data-menu=field] #plate h1{font-size:1em}body[data-menu=field] #plate span{font-size:.7em}}
+@media(max-height:450px) and (orientation:landscape),(max-height:740px) and (orientation:portrait){body[data-menu=reward] #grid .wide{padding:0 .4em}body[data-menu=reward] #grid .wide small{display:block;font-size:.64em}body[data-menu=reward] #grid .wide span{display:grid}body[data-menu=reward] #grid button{font-size:.89em}}
 </style>
 <header><svg viewBox="0 0 44 44" fill="#ffbd42"><path d="M3 9h7V3h5v6h14V3h5v6h7v26h-8v6H11v-6H3z"/><path fill="#12191b" d="M8 15l12 3v7H8zm28 0-12 3v7h12zM14 30h3v5h-3zm6 0h3v5h-3zm6 0h3v5h-3z"/></svg><b>SCRAP<i>ZILLA</i></b><span>BREAKER’S YARD</span><button id=settings>Settings</button></header>
 <section><article>
