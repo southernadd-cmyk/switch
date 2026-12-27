@@ -54,6 +54,8 @@ try{
 
   await hubGo(hubButton('#advanced-controls','Back to settings'));
   await hubGo(hubButton('#settings','Back to games'),'Space');
+  await hubGo(hubButton('#menu','Browse by genre'));
+  await hubGo(hubButton('#genre-controls','All games'));
   await hubGo(card);
   assert.match(await page.locator('#info-content').innerText(),/native keyboard mode supported/i);
   await hubGo(hubButton('#info-controls','Play The Office'));
