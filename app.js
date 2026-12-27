@@ -593,7 +593,25 @@ function renderGenres(){
  genreControls.replaceChildren();
  const genres=catalogueGenres(catalogue);
  const pages=Math.max(1,Math.ceil(genres.length/4));genrePage=Math.min(genrePage,pages-1);
- const choose=genre=>{catalogueGenre=genre;catalogueIndex=0;show(menu);const message=genre?'Showing '+genre+' games.':'Showing all games.';announceStatus(message);say(message,schedule)};
+ // A filter change is a new gallery, so it starts at its first card in every
+ // input mode, as paging does: nobody restarts at the top of the navigation and
+ // presses through seven choices to reach the games they just filtered to.
+ const choose=genre=>{
+  catalogueGenre=genre;catalogueIndex=0;show(menu);
+  const message=genre?'Showing '+genre+' games.':'Showing all games.';
+  const firstCard=buttons().find(b=>b.classList.contains('comic-game'));
+  if(keyboardMode()){
+   if(firstCard){lastFocus=null;firstCard.focus({preventScroll:true});markPassive(firstCard)}
+   announceStatus(message);say(message,schedule);
+  }else if(autoMode()){
+   startAtGallery=true;announceStatus(message);say(message,schedule);
+  }else{
+   const position=firstCard?buttons().indexOf(firstCard):-1;
+   if(position>=0){index=position;paint()}
+   announceStatus(message);
+   say(message,()=>{if(firstCard?.isConnected)sayLabel(firstCard.dataset.speech||firstCard.textContent,prefs.waitForSpeech?schedule:()=>{});else schedule()});
+  }
+ };
  button(genreControls,'All games',()=>choose(null),'Show every game');
  for(const genre of genres.slice(genrePage*4,genrePage*4+4)){
   const n=filterCatalogue(catalogue,genre).length;
