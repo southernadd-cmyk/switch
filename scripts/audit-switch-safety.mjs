@@ -8,15 +8,15 @@ import assert from 'node:assert/strict';
 import {games,gameGenres} from '../core.js';
 const root=resolve('site');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
-let gameMode='ok',manifestsDown=false,nativeGameId=null,expanded=false;
+let gameMode='ok',manifestsDown=false,indexDown=false,slowGame=null,nativeGameId=null,expanded=false;
 const extras=[{id:'broom',title:'Broom, Stop!',path:'/broom/'},{id:'bass',title:'Beneath a Steel Sky',path:'/bass/'},{id:'scree',title:'Scree!',path:'/scree/'},{id:'headswap',title:'Headswap',path:'/headswap/'},{id:'swamp-gate',title:'The Swamp Gate',path:'/swamp-gate/'},{id:'ink-ember',title:'Ink & Ember',path:'/ink-ember-unity/'}];
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
- if(path==='/switch/catalogue-index.json'&&expanded){res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(extras));return}
+ if(path==='/switch/catalogue-index.json'&&expanded){if(indexDown){res.writeHead(503);res.end();return}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(extras));return}
  const game=[...games,...(expanded?extras:[])].find(g=>path.startsWith(g.path));
  if(game){
   if(path.endsWith('hub.config.json')){
-   if(manifestsDown){res.writeHead(503);res.end();return}
+   if(manifestsDown||game.id===slowGame){res.writeHead(503);res.end();return}
    res.writeHead(200,{'Content-Type':'application/json'});
    res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true},...(game.id===nativeGameId?{keyboardNavigation:1}:{})}));return;
   }
@@ -396,6 +396,20 @@ try{
   await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').waitFor();
   await page.context().close();
  });
+ await check('discovered games that did not answer join the list later, keeping the highlight',async()=>{
+  for(const fault of ['game','index']){
+   expanded=true;slowGame=fault==='game'?'bass':null;indexDown=fault==='index';
+   const page=await open({autoScan:true,scanInterval:5000});
+   try{
+    const bass=page.locator('#menu .comic-game[data-game=bass]');
+    await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Start here');
+    assert.equal(await bass.count(),0,fault);
+    slowGame=null;indexDown=false;
+    await bass.waitFor();
+    assert.equal(await scanned(page),'Start here',fault+': the highlight stays');
+   }finally{expanded=false;slowGame=null;indexDown=false;await page.context().close()}
+  }
+ });
  await check('longer manifest failure can be retried by switch',async()=>{
   manifestsDown=true;const page=await open();
   await page.waitForTimeout(3000);
@@ -502,6 +516,15 @@ try{
   assert.equal(await statusText(page),'Scanning resumed');
   await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Select profile');
   assert.equal(await scanned(page),'Select profile');
+  await page.context().close();
+ });
+ await check('a player with one switch can choose again after a helper presses Select',async()=>{
+  const page=await open({autoScan:true,scanInterval:2000,spaceBrake:true});
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
+  for(const state of ['paused','resumed','paused','resumed']){await page.waitForTimeout(100);await page.keyboard.press('Space');assert.match(await statusText(page),new RegExp(state))}
+  await page.waitForTimeout(100);await page.keyboard.press('Space');
+  assert.ok(await page.locator('#tutorial').isVisible(),'The fifth press chooses');
   await page.context().close();
  });
  await check('any switch resumes a parked scan',async()=>{
