@@ -18,7 +18,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 | Input | One-switch automatic scanning | Two-switch manual scanning |
 | --- | --- | --- |
 | Enter | Select highlighted choice; resume parked scan | Select highlighted choice |
-| Space | Pause/resume scanning if Space Brake is enabled | Advance to next choice |
+| Space | Choose the highlighted choice; pause/resume once a second switch is in use | Advance to next choice |
 | Mouse/touch | Select a visible button | Select a visible button |
 
 The table shows the standard keys. If a player has chosen their own switch keys or clicks, those do the same jobs, including inside games.

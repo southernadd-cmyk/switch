@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
+import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,cataloguePage,catalogueGenres,filterCatalogue,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -90,10 +90,8 @@ const narrator=createNarrator(speech);
 const gameSpeech=createGameSpeechBridge({speech,preferences:()=>prefs,authorize:caller=>{try{return !!active&&caller===frame.contentWindow&&caller.location.origin===location.origin}catch{return false}}});
 window.SwitchHubSpeech={version:1,speak:(caller,text,done)=>gameSpeech.speak(caller,text,done),cancel:caller=>gameSpeech.cancel(caller)};
 function speechResult(reason,done){
- if(!['ended','disabled'].includes(reason)){
-  const notice='Speech unavailable or interrupted. Use the displayed information.';
-  if(!status.textContent.includes(notice))announceStatus([status.textContent,notice].filter(Boolean).join(' — '));
- }
+ const notice=speechNotice(reason);
+ if(notice&&!status.textContent.includes(notice))announceStatus([status.textContent,notice].filter(Boolean).join(' — '));
  done(reason);
 }
 function say(text,done=schedule){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createSpeechController,defaults,narrationChunks,createNarrator} from './core.js';
+import {createSpeechController,defaults,narrationChunks,createNarrator,speechNotice} from './core.js';
 
 function fixture(overrides={}){
  let clock=0,next=0;const timers=new Map(),utterances=[];let cancelled=0;
@@ -47,4 +47,23 @@ test('failed narration releases the caller without reading remaining chunks',()=
 test('speech disabled does not leave narration active',()=>{
  const f=fixture(),n=createNarrator(f.controller),done=[];
  n.read('Some text',{...defaults,ttsEnabled:false},r=>done.push(r));assert.deepEqual(done,['disabled']);assert.equal(n.busy,false);
+});
+
+test('engine error codes reach the caller',()=>{
+ const f=fixture(),done=[];f.controller.speak('Label',defaults,r=>done.push(r));
+ f.utterances[0].onerror({error:'interrupted'});assert.deepEqual(done,['interrupted']);
+ const g=fixture(),more=[];g.controller.speak('Label',defaults,r=>more.push(r));
+ g.utterances[0].onerror({error:'not-allowed'});assert.deepEqual(more,['not-allowed']);
+ const h=fixture(),none=[];h.controller.speak('Label',defaults,r=>none.push(r));
+ h.utterances[0].onerror();assert.deepEqual(none,['error']);
+});
+test('only a real speech failure earns the fault notice',()=>{
+ assert.equal(speechNotice('ended'),'');
+ assert.equal(speechNotice('disabled'),'');
+ assert.equal(speechNotice('interrupted'),'');
+ assert.equal(speechNotice('canceled'),'');
+ assert.equal(speechNotice('cancelled'),'');
+ assert.match(speechNotice('not-allowed'),/first switch press/);
+ for(const reason of ['error','unavailable','failed-to-start','timeout','synthesis-failed'])
+  assert.match(speechNotice(reason),/Speech unavailable or interrupted/);
 });

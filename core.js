@@ -400,7 +400,9 @@ export function createSpeechController({engine,Utterance,setTimer=setTimeout,cle
    function started(){if(current===request&&!settled){clearTimer(startTimer)}}
    utterance.onstart=started;
    utterance.onend=()=>finish('ended');
-   utterance.onerror=()=>finish('error',true);
+   // Keep the engine's own error code: an interrupted or blocked utterance is
+   // not the same as a browser with no working speech.
+   utterance.onerror=event=>{const code=event&&typeof event.error==='string'?event.error:'';finish(code||'error',true)};
    // Missing onstart must not freeze a scan. Some engines expose speaking
    // without an onstart event; in that case retain the completion watchdog.
    startTimer=setTimer(()=>{if(current!==request)return;try{if(engine.speaking)return}catch{}finish('failed-to-start',true)},4000);
@@ -409,6 +411,16 @@ export function createSpeechController({engine,Utterance,setTimer=setTimeout,cle
   }catch{finish('error',true)}
  }
  return {speak,cancel,voices,get busy(){return current!==null}};
+}
+
+
+// What the player is told when speech stops. A replaced or cancelled utterance is
+// normal, and a browser that blocks speech until the first switch press recovers by
+// itself, so neither earns the fault notice. Only a real failure does.
+export function speechNotice(reason){
+ if(!reason||['ended','disabled','interrupted','canceled','cancelled'].includes(reason))return '';
+ if(reason==='not-allowed')return 'Speech starts after your first switch press. Use the displayed information.';
+ return 'Speech unavailable or interrupted. Use the displayed information.';
 }
 
 
