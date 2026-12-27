@@ -1,3 +1,5 @@
+import {bout,intent,moves,resolve} from './combat.js'
+import {pit,wake,sound} from './pit.js'
 import {landscape,lanes} from './field.js'
 import {sites,newRun,choices} from './salvage.js'
 import {gunzipSync} from 'three/addons/libs/fflate.module.js'
@@ -32,9 +34,9 @@ scene.add(model)
 const file=(a,j)=>plans[names[a[j]]][slots[j]].file,position=(a,j)=>plans[names[a[0]]][slots[j]].position
 const bytes=f=>gunzipSync(Uint8Array.from(atob(parts[f]),s=>s.charCodeAt(0)))
 let running=false
-function draw(){if(running){fieldDraw();return}r.render(scene,cam)}
+function draw(){if(running){if(mode==='fight')arena?.paint(r,cam.aspect);else fieldDraw();return}r.render(scene,cam)}
 ctl.addEventListener('change',draw)
-function reset(){if(running){fieldDraw();return}
+function reset(){if(running){if(mode==='fight')arena?.paint(r,cam.aspect);else fieldDraw();return}
  const y=model.children.length?new T.Box3().setFromObject(model).max.y*.48:1.6
  ctl.target.set(0,y,.12);cam.position.set(4.4,3.35,11).normalize().multiplyScalar(Math.max(12.05,y*5.58,10.6/cam.aspect)).add(ctl.target);ctl.update();draw()
 }
@@ -55,7 +57,11 @@ async function show(a,preview=false){
 function turn(by){if(inField)return;model.rotation.y=angle+=by;draw()}
 $('#turn').onclick=()=>{turn(Math.PI/4);park()}
 $('#front').onclick=()=>{model.rotation.y=angle=0;reset();park()}
-let settingsBack='main';$('#settings').onclick=()=>{if(mode!=='settings')settingsBack=['atlas','field','rig'].includes(mode)?mode:'main';menu(mode==='settings'?settingsBack:'settings')}
+let settingsBack='main';$('#settings').onclick=()=>{if(mode!=='settings')settingsBack=mode==='fight'?'fight':['atlas','field','rig'].includes(mode)?mode:'main';mode==='settings'?backSettings():menu('settings')}
+function backSettings(){
+ if(settingsBack==='fight')startBattle(fight.id,practice,fight)
+ else menu(settingsBack)
+}
 function cancel(){clearTimeout(timer);speechID++;if('speechSynthesis'in window)speechSynthesis.cancel()}
 function say(t,done=()=>{}){
  cancel()
@@ -63,15 +69,15 @@ function say(t,done=()=>{}){
  let id=speechID,u=new SpeechSynthesisUtterance(t);u.lang='en-GB';let finish=()=>{if(id==speechID){speechID++;done()}};u.onend=u.onerror=finish;try{speechSynthesis.speak(u);setTimeout(()=>{if(!speechSynthesis.speaking)finish()},2200)}catch{finish()}
 }
 function options(){if(inField)return [...grid.querySelectorAll("button:enabled"),$("#settings")];return [...grid.querySelectorAll('button:enabled'),$('#turn'),$('#front'),$('#settings')]}
-function schedule(){clearTimeout(timer);if(prefs.auto&&!hold&&!document.hidden)timer=setTimeout(()=>advance(1),steps[prefs.speed])}
+function schedule(){clearTimeout(timer);if(locked)return;if(prefs.auto&&!hold&&!document.hidden)timer=setTimeout(()=>advance(1),steps[prefs.speed])}
 function clear(){document.querySelectorAll('.scan').forEach(b=>b.classList.remove('scan'))}
 function park(){clear();focus=-1;scan=false;cancel();schedule()}
-function advance(dir){
+function advance(dir){if(locked)return;
  clear();scan=true;let opts=options();focus=(focus+dir+opts.length+1)%(opts.length+1)
  if(focus==opts.length){focus=-1;document.activeElement?.blur();restoreView();cancel();schedule();return}
  let b=opts[focus];b.classList.add('scan');b.focus({preventScroll:true});say(b.getAttribute('aria-label')||b.innerText,schedule)
 }
-function restoreView(){if(!inField)show(mode==="stock"?run.rig:build)}
+function restoreView(){if(!inField)show(['stock','rig','atlas'].includes(mode)?run.rig:build)}
 function button(t,action,sub='',pic=-1,on=false,preview=null){
  let b=document.createElement('button');b.className=(sub?'wide ':'')+(on?'active':'')
  b.innerHTML=(pic>=0?icon(pic):'')+'<span>'+(sub?'<small>'+sub+'</small>':'')+t+'</span>'
@@ -83,34 +89,141 @@ function change(a,msg){
  if(a.join()!=build.join()){history.push(build);if(history.length>40)history.shift();prefs.build=build=a;store()}
  menu('main',msg)
 }
+window.addEventListener('pointerdown',()=>{if(!quiet())wake()})
 const run=prefs.expedition??=newRun()
 const field=landscape()
 let inField=false,journey=0,finishMotion=()=>{}
 function fieldDraw(){field.draw(r,cam.aspect,run.at)}
+ const loadRig=async arr=>{
+  const group=new T.Group()
+  const modules=await Promise.all(slots.map(async(_,j)=>{
+   let f=file(arr,j)
+   let obj=await(cache[f]??=loader.parseAsync(bytes(f).buffer,'').then(o=>o.scene))
+   let copy=obj.clone();copy.position.fromArray(position(arr,j));copy.traverse(m=>{if(m.isMesh)m.castShadow=true});return copy
+  }))
+  group.add(...modules);return group
+ }
+
+let arena=null,fight=null,locked=false,practice=false
+const hud=$('#hud')
+function hitReadout(side,amount,health,maximum){
+ const hit=$('#impact')
+ hit.hidden=false;hit.className=side;hit.textContent=amount?'−'+amount:'MISS'
+ $('#'+(side==='hero'?'leftHp':'rightHp')).style.width=100*health/maximum+'%'
+ $(side==='hero'?'#ally':'#rival').textContent=(side==='hero'?'YOU':names[fight.id].toUpperCase())+'  '+health
+}
+const quiet=()=>prefs.silent===true
+function meters(){
+ const f=fight
+ $('#ally').textContent='YOU  '+f.hp
+ $('#rival').textContent=names[f.id].toUpperCase()+'  '+f.enemy
+ $('#leftHp').style.width=100*f.hp/f.maximum+'%'
+ $('#rightHp').style.width=100*f.enemy/f.target+'%'
+ $('#charge').textContent='Power '+f.power+'/3'
+}
+function lock(active){
+ locked=active
+ grid.inert=active
+ $('#settings').disabled=active
+ document.body.classList.toggle('acting',active)
+ if(active){cancel();clear();focus=-1;scan=false;document.activeElement?.blur()}
+}
+function finishArena(){
+ arena?.dispose();arena=null;$('#impact').hidden=true;lock(false);hud.hidden=true
+}
+function battleButtons(note=''){
+ $('#impact').hidden=true
+ const s=fight
+ grid.replaceChildren();clear();focus=-1;scan=false
+ meters();lock(false)
+ let help='',headline='',name=names[s.id]
+ const leave=()=>menu(practice?'main':'field')
+ if(!s.enemy||!s.hp){
+  const won=!s.enemy
+  headline=won?'Knockout!':'Disabled'
+  help=won?name+' is down.':'Your robot is safe. Retry with full health.'
+  if(won&&!practice)button('Salvage '+name,()=>{
+   const loot=choices(run).find(x=>x.title==='Strip wreck')
+   if(!loot){leave();return}
+   loot.fn();store();menu('reward',name+' recovered. Four parts unlocked.')
+  },'Take all four parts',4)
+  if(practice&&won)button('Next rival',()=>startBattle((s.id+1)%names.length,true),'Fight '+names[(s.id+1)%names.length],1)
+  button(won?'Rematch':'Retry',()=>startBattle(s.id,practice),'Full repairs',7)
+  button(practice?'Garage':'Withdraw',leave,'Keep your parts',6)
+ }else{
+  const threat=intent(s)
+  headline=threat.label+' · '+threat.damage+' dmg'
+  help=name+' will '+['strike','charge','smash'][threat.type]+' for '+threat.damage+'.'
+  const speak=help+' You have '+s.hp+' health, '+name+' has '+s.enemy+'. Power '+s.power+' of 3.'
+  for(let act of moves(s)){
+   let title=act.slot?list[act.slot][s.rig[act.slot]]:({burst:'Overdrive',barrel:'Throw oil drum',counter:act.damage?'Dodge & counter':'Dodge'})[act.kind]
+   const safe=act.guard||act.damage>=s.enemy
+   let sub=act.damage+' dmg · '+(safe?'Finisher':act.gain>0?(s.power===3?'Power full':'+1 power'):'−1 power')
+   if(act.kind==='counter')sub=(act.damage?act.damage+' dmg':'Avoid hit')+(s.power<3?' · +1 power':' · Power full')
+   if(act.kind==='barrel')sub='31 damage · Stun once'
+   if(act.kind==='burst')sub='58 damage · Stun · −3 power'
+   let b=button(title,()=>{
+    if(locked)return
+    lock(true)
+    const result=resolve(s,act.kind)
+    $('h2').textContent=title
+    $('#msg').textContent=act.guard?'Incoming hit blocked.':'Attack in progress'
+    arena.play(result,()=>{
+     fight=result.after
+     battleButtons('Hit for '+act.damage+(result.hurt?' · Took '+result.hurt:' · No damage taken'))
+    })
+   },sub,act.slot||5)
+   b.dataset.move=act.kind
+   if(safe)b.classList.add('safe')
+   b.setAttribute('aria-label',title+'. '+sub+'. '+(safe?'No incoming damage.':'Take '+threat.damage+' damage.'))
+  }
+  button(practice?'Garage':'Withdraw',leave)
+  button(quiet()?'Sound off':'Sound on',()=>{prefs.silent=!quiet();store();battleButtons(quiet()?'Effects muted':'Effects enabled')})
+  help=speak+(s.recovering?' Dodge recharging for one turn.':'')
+ }
+ $('h2').textContent=headline
+ $('#msg').textContent=s.hp&&s.enemy?s.recovering?'Dodge recharging · '+(note||'1 turn'):note||'Dodge or throw to avoid the hit.':help
+ $('#hint').textContent=prefs.auto?'Press to select':'Space moves · Enter selects'
+ say([note,headline,help].filter(Boolean).join('. '),schedule)
+}
+async function startBattle(id,free,resume){
+ finishMotion();journey++;rev++;finishArena()
+ let token=journey
+ practice=free;mode='fight';running=inField=true;ctl.enabled=false
+ document.body.dataset.menu=mode
+ $('#tools').hidden=true;$('#busy').hidden=false;$('#busy').textContent='Starting fight…'
+ grid.replaceChildren();lock(true)
+ fight=resume||bout(free?build:run.rig,id)
+ hud.hidden=false;meters()
+ $('h2').textContent=names[id];$('#msg').textContent='Loading arena'
+ try{
+  const [hero,rival]=await Promise.all([loadRig(fight.rig),loadRig([id,id,id,id])])
+  if(token!==journey)return
+  arena=pit(hero,rival,free?id%5:run.site,draw,quiet,hitReadout)
+  arena.pose(fight);$('#busy').hidden=true
+  resize();battleButtons()
+ }catch(error){
+  if(token===journey)menu(free?'main':'field','Could not load fight. Try again.')
+  console.error(error)
+ }
+}
+
 async function deploy(effect='',oldAt=0){
  const token=++journey
  const s=sites[run.site],a=run.areas[run.site]
- const load=async arr=>{
-  const group=new T.Group()
-  await Promise.all(slots.map(async(_,j)=>{
-   let f=file(arr,j)
-   let obj=await(cache[f]??=loader.parseAsync(bytes(f).buffer,'').then(o=>o.scene))
-   let copy=obj.clone();copy.position.fromArray(position(arr,j));copy.traverse(m=>{if(m.isMesh)m.castShadow=true});group.add(copy)
-  }))
-  return group
- }
  try{
-  const [bot,...wrecks]=await Promise.all([load(run.rig),...s.ids.map((id,j)=>run.owned.includes(id)||j==2&&!a.seen?null:load([id,id,id,id]))])
+  const [bot,...wrecks]=await Promise.all([loadRig(run.rig),...s.ids.map((id,j)=>run.owned.includes(id)||j==2&&!a.seen?null:loadRig([id,id,id,id]))])
   if(!inField||token!==journey)return
   field.layout(run,bot,wrecks)
   $('#busy').hidden=true
   fieldDraw()
+  if(effect&&!quiet())sound(effect==='break'?'boom':effect==='move'?'rush':'zap')
   if(!effect||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   const target=bot.position.clone(),start=performance.now()
   const debris=[]
   if(effect==='break'||effect==='open'){
-   for(let j=0;j<22;j++){
-    let m=new T.Mesh(new T.BoxGeometry(.24,.26,.28),new T.MeshStandardMaterial({color:j%2?0xa75a30:0xf0c984}))
+   for(let j=0;j<34;j++){
+    let m=new T.Mesh(new T.BoxGeometry(.39,.24,.31),new T.MeshStandardMaterial({color:run.site===3&&run.at===1?0x9ee0ef:j%2?0xa75a30:0xf0c984}))
     field.world.add(m);debris.push(m)
    }
   }
@@ -128,7 +241,7 @@ async function deploy(effect='',oldAt=0){
     bot.position.z=(oldAt?1.25:3.85)*(1-u)+target.z*u+v*1.95
    }else if(effect==='break')bot.position.z=target.z-v*1.12
    debris.forEach((m,j)=>{
-    m.position.set(target.x+Math.cos(j*4)*t*2.33,.5+v*(1.8+j%4*.35), -1+Math.sin(j)*1.72*t)
+    m.position.set(target.x+Math.cos(j*4)*(.6+t*2.1),Math.max(.15,.67+(3+j%5)*t-7*t*t),-1+Math.sin(j)*2.25*t)
     m.rotation.set(t*j,t*7,t*4);m.scale.setScalar(1-t*.77)
    })
    if(t<1)frame=requestAnimationFrame(step);else finishMotion()
@@ -183,9 +296,11 @@ function expedition(m,data){
   $('#plate h1').textContent=s.name
   $('#tag').textContent=run.owned.length*4+' / 60 parts · '+(done?'Contract complete':'Find '+names[s.ids[0]])
   for(let act of choices(run)){
-   let label=act.title==='Strip wreck'?'Salvage '+names[id]:act.title
-   let detail=act.title==='Strip wreck'?list[2][id]+' + 3 more':act.detail
+   let combat=act.title==='Strip wreck'&&!prefs.peace
+   let label=combat?'Fight '+names[id]:act.title==='Strip wreck'?'Salvage '+names[id]:act.title
+   let detail=combat?'Win to claim four parts':act.title==='Strip wreck'?list[2][id]+' + 3 more':act.detail
    button(label,()=>{
+    if(combat){startBattle(id,false);return}
     let effect=act.fn();store()
     let note=effect==='loot'?names[id]+' recovered · 4 new parts.':effect==='discover'?'Found '+s.places[2]+'.':effect==='break'?'Path cleared.':effect==='open'?'Route changed.':''
     if(effect==='loot')menu('reward',note);else menu('field',note,-1,{effect,oldAt:at})
@@ -199,7 +314,7 @@ function expedition(m,data){
 }
 
 function menu(m='main',msg='',start=-1,data=null){
- finishMotion();journey++;rev++
+ finishMotion();journey++;rev++;finishArena();$('#busy').textContent='Opening garage…'
  inField=running=m==='field'
  ctl.enabled=!inField
  $('#tools').hidden=inField
@@ -211,7 +326,8 @@ function menu(m='main',msg='',start=-1,data=null){
  if(['atlas','field','rig','stock','reward'].includes(m)){
   ;({heading,help}=expedition(m,data))
  }else if(m=='main'){
-  button('Salvage sites',()=>menu('atlas'),run.owned.length*4+' / 60 collected · campaign',4).classList.add('salvage')
+  button('Quick fight',()=>startBattle((build[1]+1)%names.length,true)).classList.add('salvage')
+  button('Salvage sites',()=>menu('atlas'))
  
  labels.forEach((s,j)=>button(list[j][build[j]],()=>{slot=j;page=Math.floor(build[j]/5);menu('pick')},s+' · '+names[build[j]],j))
  button('Robots',()=>{page=0;menu('robots')},'',1);button('Shuffle',()=>change(slots.map(()=>Math.floor(Math.random()*names.length)),'New mix fitted.'),'',5)
@@ -224,13 +340,15 @@ function menu(m='main',msg='',start=-1,data=null){
  
  names.forEach((n,i)=>{if(Math.floor(i/5)!=page)return;let a=pick?[...build]:[i,i,i,i];a[slot]=i;let on=a.join()==build.join(),t=pick?list[slot][i]:n
  button(t,()=>change(a,t+' fitted.'),(on?'Fitted · ':'')+(pick?n:list[0][i]),pick?slot:1,on,a)})
- button('Back',()=>menu('main','',pick?slot+1:5),'Cancel preview',6)
+ button('Back',()=>menu('main','',pick?slot+2:6),'Cancel preview',6)
  }else if(m=='settings'){
  heading='Settings';help='Space moves. Enter selects. One switch scans automatically.'
  button(prefs.auto?'One switch':'Two switches',()=>{prefs.auto=!prefs.auto;store();menu(m,'Controls changed.')},'Controls · select to change')
  button(prefs.voice?'Speech on':'Speech off',()=>{prefs.voice=!prefs.voice;store();menu(m)},'Read highlighted options')
  button(steps[prefs.speed]/1000+' seconds',()=>{prefs.speed=(prefs.speed+1)%steps.length;store();menu(m)},'Automatic scan delay')
- button('Back',()=>menu(settingsBack),'Return')
+ button(prefs.peace?'Combat off':'Combat on',()=>{prefs.peace=!prefs.peace;store();menu(m)},'Salvage sites')
+  button(quiet()?'Sound off':'Sound on',()=>{prefs.silent=!quiet();store();menu(m)},'Action effects')
+  button('Back',backSettings,'Return')
  }else if(m=='saves'){
  heading='Save / load';help=persistent?'Saved in this browser. Export a GLB to keep a copy.':'Storage unavailable. Saves last until you close the page.'
  prefs.saved.forEach((a,i)=>button('Bay '+(i+1)+' · '+(a?title(a):'Empty'),()=>{if(a)menu('bay'+i);else save(i)},a?'Load or replace':'Save here',4))
@@ -249,8 +367,10 @@ window.onblur=()=>{hold=false;cancel()}
 window.onfocus=()=>{if(!document.hidden&&!hold){cancel();schedule()}}
 window.addEventListener('keydown',e=>{
  if(e.altKey||e.ctrlKey||e.metaKey)return
+ if(locked){e.preventDefault();return}
+ if(!quiet()&&['Enter',' '].includes(e.key))wake()
  if((mode=='pick'||mode=='robots')&&['PageDown','PageUp'].includes(e.key)){e.preventDefault();grid.children[e.key=='PageDown'?1:0].click();return}
- if(e.key=='Escape'){menu(inField?'atlas':mode==='reward'?'field':mode==='stock'?'rig':'main');return}
+ if(e.key=='Escape'){menu(mode==='fight'?(practice?'main':'field'):inField?'atlas':mode==='reward'?'field':mode==='stock'?'rig':'main');return}
  if(e.key=='Tab'){park();return}
  if(![' ','Enter','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return
  e.preventDefault();if(e.repeat)return

@@ -1,6 +1,22 @@
-# Scrapzilla · Salvage Run
+# Scrapzilla · Breaker’s Yard
 
-Download this branch as a ZIP, extract it and open scrapzilla/index.html in Chrome or Edge. Keep the runtime folder beside the page. No server is needed.
+Download the branch ZIP, extract it and open scrapzilla/index.html in Chrome or Edge. Keep the runtime folder beside the page. Alternatively, open the standalone HTML build.
+
+## Quick fight
+
+Fit parts in the garage and choose Quick fight. It uses your free-build robot. Next rival cycles through all 15 opponents. Practice has no effect on salvage progress.
+
+The next attack and its damage appear above the actions. Read the damage and power cost before committing. Space steps through choices and Enter confirms. One-switch scanning is available in Settings. The game only resolves a round when you select a move. During the short exchange, controls lock so a held switch cannot trigger the next move.
+
+- Your left arm builds one power. Your right arm spends one power for a stronger attack.
+- Dodge a quick strike or counter a charge or smash. Dodging requires one turn to recover.
+- Throw the oil drum once per fight to stun the opponent and hit without taking damage.
+- Spend three power on Overdrive to deal 58 damage and block the response.
+- A knockout stops the enemy’s return hit. Retry restores your robot at no cost.
+
+The installed body changes starting health. Arm choice determines damage and melee or projectile animation. Drives are cosmetic in combat. Sound effects and speech can be switched off independently. The operating system reduced-motion preference skips camera movement and combat animation.
+
+In Salvage sites, defeat the robot guarding each set of parts and select Salvage after the knockout. Withdraw to change your field build. Leaving a fight resets that encounter. Turn Combat off in Settings for the original exploration-only route. Combat is optional for every part.
 
 ## Recover parts
 
@@ -69,3 +85,4 @@ The original 20 modules are supplied as finished assets. The 40 new parts are ge
 
 To repeat the GLB checks, install gltf-validator with npm install --no-save gltf-validator and run node validate.cjs. Validation checks the file structure, not visual clearance, gameplay or animation.
 
+Run `node combat.test.mjs` for combat rules and preset matchup checks.

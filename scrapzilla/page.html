@@ -29,6 +29,28 @@ body[data-menu=field] #plate h1{font-size:1.27em}
 body:is([data-menu=field],[data-menu=atlas],[data-menu=rig],[data-menu=stock]) #grid button{font-size:.94em}
 @media(max-height:480px),(orientation:portrait) and (max-height:760px){body:is([data-menu=field],[data-menu=atlas],[data-menu=rig],[data-menu=stock],[data-menu=main]) #grid .wide{font-size:.91em;padding:0 .45em}body[data-menu=field] #plate{display:flex;justify-content:space-between;align-items:center}body[data-menu=field] #plate h1{font-size:1em}body[data-menu=field] #plate span{font-size:.7em}}
 @media(max-height:450px) and (orientation:landscape),(max-height:740px) and (orientation:portrait){body[data-menu=reward] #grid .wide{padding:0 .4em}body[data-menu=reward] #grid .wide small{display:block;font-size:.64em}body[data-menu=reward] #grid .wide span{display:grid}body[data-menu=reward] #grid button{font-size:.89em}}
+#hud[hidden]{display:none}
+#hud{display:flex;align-items:center;gap:1em;padding:.65em 1em;background:#11191e;width:100%;font-weight:bold}
+#hud>div{flex:1;display:grid;gap:.25em}
+#hud>div:last-child{text-align:right}
+#hud span{display:block;height:.58em;background:#4a4142;transform:skew(-12deg)}
+#hud i{display:block;height:100%;background:#52ecce}
+#hud #rightHp{background:#ff7449;float:right}
+#charge{color:#ffce66;text-transform:uppercase;font-size:.88em}
+body[data-menu=fight] #plate,body[data-menu=fight] article>svg{display:none}
+body[data-menu=fight] article{grid-template-rows:auto minmax(0,1fr) 0;background:#182223}
+body[data-menu=fight] .title{color:#ffb458}
+body[data-menu=fight] #grid button.safe{background:#193f39;border-color:#56bfa2}
+body[data-menu=fight] #grid button.scan{background:#61451a}
+body[data-menu=fight] #grid button.wide{font-size:.98em}
+body[data-menu=fight] #grid small{display:block;letter-spacing:.025em;color:#d1e2d9}
+body[data-menu=fight] #grid button span{display:grid}
+body[data-menu=fight] #grid button[data-move=burst]{background:#6d4210;border-color:var(--gold)}
+.acting #grid{opacity:.57}
+@media(max-height:480px),(max-width:600px){#hud{font-size:.84em;gap:.55em;padding:.39em .68em}body[data-menu=fight] #grid button.wide{padding:.05em .45em;font-size:.95em}body[data-menu=fight] h2{font-size:1.13em}body[data-menu=fight] #hint{font-size:.88em}}
+#impact{position:absolute;z-index:2;top:16%;font-size:clamp(28px,5vw,72px);font-weight:900;color:#ffda64;transform:skew(-9deg);text-shadow:0 3px 0 #211712,2px 0 6px #151519;pointer-events:none}
+#impact.hero{left:18%;color:#ff9673}#impact.rival{right:18%}
+@media(max-height:480px),(max-width:720px){body[data-menu=fight] #hint{display:none}body[data-menu=fight] #grid .wide:after{display:none}body[data-menu=fight] #grid button{padding:.18em .25em}}
 </style>
 <header><svg viewBox="0 0 44 44" fill="#ffbd42"><path d="M3 9h7V3h5v6h14V3h5v6h7v26h-8v6H11v-6H3z"/><path fill="#12191b" d="M8 15l12 3v7H8zm28 0-12 3v7h12zM14 30h3v5h-3zm6 0h3v5h-3zm6 0h3v5h-3z"/></svg><b>SCRAP<i>ZILLA</i></b><span>BREAKER’S YARD</span><button id=settings>Settings</button></header>
 <section><article>
@@ -38,7 +60,7 @@ body:is([data-menu=field],[data-menu=atlas],[data-menu=rig],[data-menu=stock]) #
 <path stroke="#0c161b" stroke-width="16" d="M0 90h900M0 224h900M0 452h900"/><path stroke="#e5fff6" stroke-width="6" d="M151 98h135m329 0h135"/>
 <path d="M0 466h900M0 530h900M0 655h900M180 460L-90 700M720 460l270 240" fill="none" stroke="#647477" stroke-width="2"/>
 </svg>
-<div id=plate><span id=tag>Assembly bay</span><h1>Crusher</h1></div><main></main><div id=tools><button id=turn>Turn 45°</button><button id=front>Reset view</button></div><div id=busy>Opening garage…</div></article>
+<div id=plate><span id=tag>Assembly bay</span><h1>Crusher</h1></div><div id="hud" hidden><div><b id="ally"></b><span><i id="leftHp"></i></span></div><b id="charge"></b><div><b id="rival"></b><span><i id="rightHp"></i></span></div></div><main><div hidden id="impact"></div></main><div id=tools><button id=turn>Turn 45°</button><button id=front>Reset view</button></div><div id=busy>Opening garage…</div></article>
 <aside><div class=title><h2></h2></div><div id=grid></div></aside></section>
 <footer><span id=msg role=status></span><span id=hint></span></footer>
 <script>const parts=PARTDATA,plans=PLANDATA;</script><script>JSCODE</script></html>
