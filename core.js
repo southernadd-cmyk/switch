@@ -5,7 +5,7 @@ export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrak
 export function switchModeHelp(auto,braked=false,parked=false){
  if(parked)return 'Scanning parked · Press your switch to resume';
  if(!auto)return 'Next switch: move · Select switch: choose';
- if(braked)return 'Scanning paused · Pause switch: resume · Your switch: choose';
+ if(braked)return 'Scanning paused · Press your switch to resume';
  return 'Auto scan · Press your switch to choose';
 }
 export function nextStop(index,count){return index>=count-1?-1:index+1}
