@@ -143,6 +143,32 @@ try{
   await game.locator('#b').click({modifiers:['Shift']});assert.ok((await game.evaluate(()=>log.splice(0))).includes('click'));
   await page.locator('#back').click({modifiers:['Shift']});await page.locator('#menu').waitFor();
  });
+ await check('one switch chooses inside a game whichever key it sends, and two switches keep pause',async()=>{
+  const page=await open({autoScan:true,scanInterval:5000}),game=await play(page);
+  const codes=async key=>{await page.waitForTimeout(100);await page.keyboard.press(key);return (await game.evaluate(()=>log.splice(0))).filter(l=>l.startsWith('key')).map(l=>l.split(':').slice(0,2).join(':'))};
+  const chosen=['keydown:Enter','keyup:Enter'],paused=['keydown:Space','keyup:Space'];
+  await game.evaluate(()=>{document.activeElement.blur();log.length=0});
+  assert.deepEqual(await codes('Space'),chosen);assert.deepEqual(await codes('Space'),chosen,'Every press chooses');
+  assert.deepEqual(await codes('Enter'),chosen);
+  for(let i=0;i<4;i++)assert.deepEqual(await codes('Space'),paused,'The second switch pauses');
+  assert.deepEqual(await codes('Space'),chosen,'A lone switch is not left only pausing');
+  await game.locator('#name').focus();await page.keyboard.type('a b');assert.equal(await game.locator('#name').inputValue(),'a b');
+  // The game can turn automatic scanning off; Next must then move, never choose.
+  await page.evaluate(()=>NarbeScanManager.updateSettings({autoScan:false}));
+  await game.evaluate(()=>{document.activeElement.blur();log.length=0});
+  assert.deepEqual(await codes('Space'),paused);
+  await page.evaluate(()=>NarbeScanManager.updateSettings({autoScan:true}));
+  await game.evaluate(()=>{leave=true});await page.waitForTimeout(100);await page.keyboard.press('Space');
+  await page.locator('#menu').waitFor();
+ });
+ await check('one chosen key or click chooses inside a game as either button',async()=>{
+  for(const nextKey of ['KeyA','MouseLeft']){
+   const page=await open({autoScan:true,scanInterval:5000,nextKey,selectKey:'F8'}),game=await play(page);
+   await game.evaluate(()=>{document.activeElement.blur();log.length=0});
+   if(nextKey==='KeyA')await page.keyboard.press('a');else await mouse(page);
+   assert.deepEqual(await game.evaluate(()=>log.splice(0)),['keydown:Enter:Enter:13','keyup:Enter:Enter:13'],nextKey);
+  }
+ });
  await check('standard keys reach games untouched',async()=>{
   const page=await open(),game=await play(page);
   await game.evaluate(()=>{window.trusted=[];addEventListener('keydown',e=>trusted.push(e.isTrusted))});

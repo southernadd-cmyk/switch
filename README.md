@@ -9,7 +9,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 ## Getting started
 
 1. Open the hub in a modern browser. No account or installation is required.
-2. Choose **Select profile**, the first navigation option, to choose one of four local player slots.
+2. Choose **Start here**, the first option, to practise with one or two switches, or **Select profile** to choose one of four local player slots.
 3. Connect your switches. Enter and Space work straight away; for switches that send other keys or mouse clicks, use **Choose switch keys** under **Accessibility settings → Test and calibrate switches**. A keyboard can be used for practice.
 4. Open **Accessibility settings** to change scan mode, speed or speech, or use **Test and calibrate switches** and **Getting started**.
 5. Select a game to read its description, controls, session type and save behaviour, then choose Play. The Recently played shortcut can launch directly.
@@ -17,13 +17,13 @@ Switch Game Hub brings together games built around accessible choice-making rath
 
 | Input | One-switch automatic scanning | Two-switch manual scanning |
 | --- | --- | --- |
-| Enter | Select highlighted choice; resume parked scan | Select highlighted choice |
-| Space | Choose the highlighted choice; pause/resume once a second switch is in use | Advance to next choice |
+| Enter | Select highlighted choice; resume a paused or parked scan | Select highlighted choice |
+| Space | Select highlighted choice; pause instead once a second switch is in use and Pause switch is on; resume a paused or parked scan | Advance to next choice |
 | Mouse/touch | Select a visible button | Select a visible button |
 
-The table shows the standard keys. If a player has chosen their own switch keys or clicks, those do the same jobs, including inside games.
+The table shows the standard keys. If a player has chosen their own switch keys or clicks, those do the same jobs, including inside games. One switch can always choose, in the hub and in games, whichever of the two keys it sends.
 
-New players start with automatic scanning, a two-second scan interval, speech and Space Brake enabled. Existing preferences are retained. See [the accessibility specification](accessibility.md) for all settings, scan behaviour and limitations.
+New players start with automatic scanning, a two-second scan interval, speech and Pause switch enabled. Existing preferences are retained. See [the accessibility specification](accessibility.md) for all settings, scan behaviour and limitations.
 
 ## Games
 
@@ -56,7 +56,7 @@ The first five are the original registered games. The catalogue supports additio
 - **Select profile:** four local slots, active-player label, automatic preference saving and separate history and milestones.
 - **Recently played:** up to five distinct recent games per player, with a quick replay option.
 - **Achievements:** optional personal milestones and game-specific achievements, with earned/not-yet-earned labels and a hide/show preference.
-- **Accessibility settings:** automatic/manual scanning, scan interval, speech, Space Brake and a choice of switch keys or mouse clicks (under Test and calibrate switches); advanced display, speech and scanning settings.
+- **Accessibility settings:** automatic/manual scanning, scan interval, speech, Pause switch and a choice of switch keys or mouse clicks (under Test and calibrate switches); advanced display, speech and scanning settings.
 - **Practice:** calibration counters, input filtering, a selectable practice target and a guided one-/two-switch tutorial that does not change saved controls.
 - **Teachers and carers:** guidance on setup, play sessions, troubleshooting and privacy; read-only player summaries and confirmed local profile deletion.
 - **About:** accessible design overview with spoken information.

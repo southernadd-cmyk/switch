@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch} from '../core.js';
+import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch,createSwitchCount} from '../core.js';
 import {scanState,messages} from '../protocol.js';
 const key=(code,k=code)=>({code,key:k});
 test('standard keys are the default and need no translation',()=>{
@@ -30,6 +30,18 @@ test('keys belong to the player and are not sent to games',()=>{
  const p=preferences({nextKey:'KeyA',selectKey:'KeyB'});
  assert.equal(profileState(null,p).slots[0].nextKey,'KeyA');
  assert.ok(!('nextKey' in scanState(p)));assert.ok(!JSON.stringify(messages(p)).includes('KeyA'));
+});
+
+test('two switches are recognised, and a helper’s single press is forgotten',()=>{
+ const switches=createSwitchCount(),press=(...commands)=>commands.forEach(c=>switches.press(c,true));
+ press('Space','Space','Space','Space','Space');assert.equal(switches.two,false,'One switch');
+ press('Enter');assert.equal(switches.two,true);
+ press('Space','Space','Space');assert.equal(switches.two,true,'Pausing, resuming and pausing again');
+ press('Enter','Space','Space','Space');assert.equal(switches.two,true,'Choosing starts the count again');
+ press('Space');assert.equal(switches.two,false,'Four presses alone are one switch');
+ press('Enter');for(let i=0;i<9;i++)switches.press('Space',false);
+ assert.equal(switches.two,true,'Moving by hand is not a lone pause switch');
+ switches.reset();assert.equal(switches.two,false);
 });
 
 test('a claimed mouse press is hidden to its end, once, and Shift, touch and keyboard clicks are not',()=>{

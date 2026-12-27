@@ -24,16 +24,18 @@ export function validate(raw,entry,origin){
 }
 // Alphabetical, so a game keeps its place however it joined. A leading article is ignored: The Office is under O.
 const sortTitle=game=>game.title.replace(/^(?:the|an?)\s+/i,'');
-const byTitle=(a,b)=>sortTitle(a).localeCompare(sortTitle(b),'en',{sensitivity:'base',numeric:true});
-export async function loadCatalogue(origin,fetcher=fetch,entries=registry){
+export const byTitle=(a,b)=>sortTitle(a).localeCompare(sortTitle(b),'en',{sensitivity:'base',numeric:true});
+/** Discovered games that did not answer are left out, and added to failed so that they can be asked again. */
+export async function loadCatalogue(origin,fetcher=fetch,entries=registry,{failed=[],timeout=5000}={}){
  return (await Promise.all(entries.map(async entry=>{
+  let answered=false;
   try{
-   const response=await fetcher(new URL(entry.manifest,origin),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
+   const response=await fetcher(new URL(entry.manifest,origin),{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(timeout)});
    if(response.status===404)return entry.discovered?null:{...entry,legacy:true};
    if(!response.ok)throw Error('Manifest unavailable');
-   const raw=await response.json();
+   const raw=await response.json();answered=true;
    return validate(entry.hidden?{...raw,hubs:{...raw?.hubs,switch:true}}:raw,entry,origin);
-  }catch{return entry.discovered?null:{...entry,unavailable:true};}
+  }catch{if(!entry.discovered)return {...entry,unavailable:true};if(!answered)failed.push(entry);return null}
  }))).filter(Boolean).sort(byTitle);
 }
 

@@ -66,13 +66,33 @@ const forwardedKeys=new WeakSet();
 let spaceTarget=null;
 const isTextField=el=>el?.isContentEditable||el?.tagName==='TEXTAREA'||el?.tagName==='INPUT'&&!/^(button|submit|reset|image|checkbox|radio|range|color|file)$/.test(el.type);
 /** Replace a player's chosen switch key inside a game with the Space or Enter it expects. */
-export function forwardSwitchKey(e,p){
+/**
+ * Tells one switch from two. Select having been used shows a second switch, but one
+ * press may have been a helper's: a player who then uses only the other switch four
+ * times running (two pauses, two resumes) has one switch, and it must choose again.
+ */
+export function createSwitchCount(){
+ let two=false,alone=0;
+ return {
+  get two(){return two},
+  press(command,auto){
+   if(command==='Enter'){two=true;alone=0}
+   else if(!auto)alone=0;
+   else if(two&&++alone>=4){two=false;alone=0}
+  },
+  reset(){two=false;alone=0}
+ };
+}
+/** role(command,event) may give a press the other button's job; it is asked once per event. */
+export function forwardSwitchKey(e,p,role=command=>command){
  if(forwardedKeys.has(e)||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return false;
- const command=switchCommand(e,p),standard=switchCommand(e);
- if(!command||command===standard)return false;
+ const pressed=switchCommand(e,p),standard=switchCommand(e);
+ if(!pressed)return false;
  const target=e.composedPath()[0]??e.target;
  // Typing a name must still type.
  if(isTextField(target)&&(standard||e.key.length===1))return false;
+ const command=role(pressed,e);
+ if(command===standard)return false;
  e.preventDefault();e.stopImmediatePropagation();
  sendSwitchCommand(target,e.type,command,e);
  return true;
