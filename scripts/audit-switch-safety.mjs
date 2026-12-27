@@ -471,6 +471,48 @@ try{
   assert.equal(prefs.scanInterval,3000);assert.equal(prefs.spaceBrake,false);
   await page.context().close();
  });
+ await check('a single switch always chooses in automatic scanning',async()=>{
+  const page=await open({autoScan:true,scanInterval:500,spaceBrake:true});
+  await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
+  await page.keyboard.press('Space');
+  assert.ok(await page.locator('#tutorial').isVisible(),'The pause switch chooses the highlighted choice with one switch');
+  assert.doesNotMatch(await statusText(page),/Scanning paused/);
+  await page.context().close();
+ });
+ await check('the practice screen accepts a single switch',async()=>{
+  const page=await open({autoScan:true,scanInterval:500,spaceBrake:true});
+  await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+  await page.locator('#settings button').filter({hasText:'Test and calibrate switches'}).click();
+  await page.waitForFunction(()=>document.querySelector('#calibration .scanned')?.dataset.speech==='Practice target');
+  await page.keyboard.press('Space');
+  assert.match(await page.locator('#switch-report').innerText(),/Practice selections: 1/,'The one switch selects the practice target');
+  await page.context().close();
+ });
+ await check('the pause switch pauses once two switches are used, and any switch resumes',async()=>{
+  const page=await open({autoScan:true,scanInterval:2000,spaceBrake:true});
+  // The select switch at the neutral stop selects nothing but shows a second switch.
+  await page.waitForFunction(()=>document.querySelectorAll('.scanned').length===0);
+  await page.keyboard.press('Enter');
+  await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
+  await page.keyboard.press('Space');
+  assert.match(await statusText(page),/Scanning paused/);
+  assert.equal(await page.locator('#hint').innerText(),'Scanning paused · Press your switch to resume','The paused hint names one switch');
+  // Either switch resumes a paused scan, and resuming does not choose anything.
+  await page.keyboard.press('Enter');
+  assert.equal(await statusText(page),'Scanning resumed');
+  await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Select profile');
+  assert.equal(await scanned(page),'Select profile');
+  await page.context().close();
+ });
+ await check('any switch resumes a parked scan',async()=>{
+  const page=await open({autoScan:true,scanInterval:1000,spaceBrake:true,parking:'auto',loopsBeforeParking:1});
+  await page.waitForFunction(()=>/Scanning parked/.test(document.querySelector('#status').textContent),null,{timeout:25000});
+  assert.equal(await page.locator('#hint').innerText(),'Scanning parked · Press your switch to resume');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(()=>document.querySelector('#menu .scanned')!==null);
+  assert.doesNotMatch(await statusText(page),/Scanning parked/,'A single switch resumes a parked scan');
+  await page.context().close();
+ });
  await check('keyboard can exit from inside the game and recover catalogue focus',async()=>{
   const page=await open();
   await launchFromCard(page);
@@ -662,6 +704,9 @@ try{
  });
  await check('catalogue changes keep a paused scan paused on the same choice',async()=>{
   manifestsDown=true;const page=await open({autoScan:true,scanInterval:1000});
+  // Two switches in use: the select switch at the neutral stop selects nothing.
+  await page.waitForFunction(()=>document.querySelectorAll('.scanned').length===0);
+  await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Start here');
   await page.keyboard.press('Space');
   assert.match(await statusText(page),/paused/);
