@@ -17,6 +17,20 @@ test('optional achievement declarations are validated',()=>{
 import {extendRegistry,cataloguePage,catalogueGenres,filterCatalogue} from '../catalogue.js';
 test('discovery accepts only new owner-root paths and stable IDs',()=>{const entries=extendRegistry([{id:'new-game',path:'/new-game/'},{id:'office',path:'/fake/'},{id:'x',path:'/switch/'},{id:'y',path:'//evil.example/'},{id:'z',path:'/other/child/'}]);assert.equal(entries.length,6);assert.equal(entries[5].manifest,'/new-game/hub.config.json');assert.equal(entries[5].discovered,true)});
 test('new missing or opted-out games are omitted',async()=>{const entries=extendRegistry([{id:'new-game',path:'/new-game/'}]);assert.equal((await loadCatalogue(origin,async()=>({status:404}),entries)).length,5)});
+test('a slow new game is reported so it can be asked for again; a missing or invalid one is not',async()=>{
+ const entries=extendRegistry(['slow','busy','gone','bad','out'].map(id=>({id,path:'/'+id+'/'}))),failed=[];
+ const reply=body=>({ok:true,status:200,json:async()=>body});
+ const list=await loadCatalogue(origin,async url=>{
+  switch(url.pathname.split('/')[1]){
+   case 'slow':throw new DOMException('Timed out','TimeoutError');
+   case 'busy':return {ok:false,status:503};
+   case 'bad':return reply({});
+   case 'out':return reply({...raw,id:'out',hubs:{switch:false,benny:false}});
+   default:return {status:404};
+  }
+ },entries,{failed});
+ assert.equal(list.length,5);assert.deepEqual(failed.map(e=>e.id),['slow','busy']);
+});
 test('growing catalogues preserve five game tiles and one paging tile',()=>{const list=Array.from({length:20},(_,i)=>({id:String(i)}));assert.equal(cataloguePage(list,0).entries.length,5);assert.equal(cataloguePage(list,0).pages,4);assert.equal(cataloguePage(list,3).entries.length,5);assert.equal(cataloguePage(list,99).index,3);assert.equal(cataloguePage(list.slice(0,7),1).entries.length,2);assert.equal(cataloguePage(list.slice(0,6),0).entries.length,6);assert.equal(cataloguePage(list.slice(0,6),0).pages,1);assert.equal(cataloguePage(list.slice(0,5),0).entries.length,5)});
 
 test('public launcher names override only explicitly named built-in games',()=>{const merlin=registry.find(g=>g.id==='merlin');assert.equal(validate({...raw,title:'The Office Switch Edition'},entry,origin).title,'THE OFFICE - Wrestling Management');assert.equal(validate({...raw,id:'merlin',title:'Merlin'},merlin,origin).title,'MERLIN - The Battle of Camlann');const taxi=registry.find(g=>g.id==='taxi');assert.equal(validate({...raw,id:'taxi',title:'Updated taxi title'},taxi,origin).title,'Updated taxi title')});
