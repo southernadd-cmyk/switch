@@ -29,8 +29,12 @@ try{
   assert.equal(await fresh.locator('#switch-mode').innerText(),'One switch mode');
   assert.equal(await fresh.locator('#hint').innerText(),'Auto scan · Press your switch to choose');
   await fresh.waitForFunction(()=>document.querySelector('#menu .comic-navigation button.scanned')!==null,null,{timeout:10000});
+  assert.equal(await fresh.locator('#menu .comic-navigation button.scanned').getAttribute('data-speech'),'Start here');
+  // One switch must be able to choose: until a second switch is used, the
+  // pause switch selects the highlighted choice instead of pausing.
   await fresh.keyboard.press('Space');
-  assert.match(await fresh.locator('#status').innerText(),/Scanning paused/);
+  assert.ok(await fresh.locator('#tutorial').isVisible(),'The pause switch chooses with one switch');
+  assert.doesNotMatch(await fresh.locator('#status').innerText(),/Scanning paused/);
  }finally{await fresh.close()}
 
  // Start here is available without entering Settings, using only switch inputs.
@@ -82,6 +86,9 @@ try{
   });
   await timing.goto('http://127.0.0.1:'+server.address().port+'/switch/');
   await timing.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+  // The select switch at the neutral stop selects nothing but shows two switches.
+  await timing.waitForFunction(()=>document.querySelectorAll('#menu .scanned').length===0);
+  await timing.keyboard.press('Enter');
   await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
   await timing.waitForTimeout(1150);
   assert.equal(await timing.locator('#menu .scanned').count(),1);
@@ -92,18 +99,19 @@ try{
   await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Achievements');
   await timing.keyboard.press('Space');
   assert.match(await timing.locator('#status').innerText(),/Scanning paused/);
+  assert.equal(await timing.locator('#hint').innerText(),'Scanning paused · Press your switch to resume');
   await timing.waitForTimeout(1150);
   assert.equal(await timing.locator('#menu .scanned').getAttribute('data-speech'),'Achievements');
   await timing.keyboard.press('Space');
   await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Accessibility settings');
-  // Choose a normal item and verify parking ignores Space.
+  // Choose a normal item, then resume the parked scan with any switch.
   await timing.keyboard.press('Enter');
   assert.ok(await timing.locator('#settings').isVisible());
   assert.match(await timing.locator('#status').innerText(),/Scanning parked/);
+  assert.equal(await timing.locator('#hint').innerText(),'Scanning parked · Press your switch to resume');
   await timing.keyboard.press('Space');
-  assert.match(await timing.locator('#status').innerText(),/Scanning parked/);
-  await timing.waitForTimeout(150);
-  await timing.keyboard.press('Enter');
+  await timing.waitForFunction(()=>document.querySelector('#settings .scanned')!==null);
+  assert.doesNotMatch(await timing.locator('#status').innerText(),/Scanning parked/);
   assert.match(await timing.locator('#settings .scanned').getAttribute('data-speech'),/Automatic scanning/);
   // Chosen parking waits for intentional narration rather than cutting it off.
   await timing.locator('#settings button').filter({hasText:'Test and calibrate switches'}).click();
@@ -143,6 +151,9 @@ try{
    export function speakEnhanced(text,prefs){window.__enhancedLog.push({text,voice:prefs.enhancedVoice});return new Promise((resolve,reject)=>pending={resolve,reject})}
   `}));
   await enhancedTiming.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  // The select switch at the neutral stop selects nothing but shows two switches.
+  await enhancedTiming.waitForFunction(()=>document.querySelectorAll('#menu .scanned').length===0);
+  await enhancedTiming.keyboard.press('Enter');
   // Restore the cached voice via the real gesture handler before timing it.
   await enhancedTiming.locator('header').click();
   await enhancedTiming.waitForFunction(()=>window.__enhancedRestored===true);

@@ -51,6 +51,7 @@ test('normal switch hints name switch roles, not physical keyboard keys',async()
  assert.equal(switchModeHelp(true),'Auto scan · Press your switch to choose');
  assert.equal(switchModeHelp(false),'Next switch: move · Select switch: choose');
  assert.match(switchModeHelp(true,false,true),/your switch to resume/);
- assert.match(switchModeHelp(true,true),/Pause switch: resume/);
+ assert.match(switchModeHelp(true,true),/your switch to resume/);
+ assert.doesNotMatch(switchModeHelp(true,true),/Pause switch/,'One switch is named, not a second one');
  for(const state of [[true],[false],[true,true],[true,false,true]])assert.doesNotMatch(switchModeHelp(...state),/\b(?:Space|Enter|Tab|Escape)\b/);
 });
