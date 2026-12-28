@@ -355,7 +355,9 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  #menu .comic-navigation .game{display:flex;align-items:center;text-align:center;min-height:46px;padding:3px 5px}
  #menu .comic-navigation .game strong{padding:0}
  #menu .comic-gallery{padding:5px;gap:7px}
- #menu .comic-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(64px,1fr);gap:8px;align-content:start}
+ /* The returning player's extra navigation row leaves less room. Let only
+    the cards with wrapping titles grow, not every row on the page. */
+ #menu .comic-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(64px,auto);gap:8px;align-content:stretch}
  #menu .comic-game{grid-template-columns:25% minmax(0,1fr);grid-template-rows:auto auto;gap:3px 8px;padding:5px;align-content:center}
  #menu .comic-game .cover{grid-row:1 / 3;aspect-ratio:auto;height:0;min-height:100%}
  #menu .comic-game strong{grid-area:1 / 2;padding:0}
