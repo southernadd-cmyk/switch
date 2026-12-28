@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch,createSwitchCount} from '../core.js';
+import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch,autoPause} from '../core.js';
 import {scanState,messages} from '../protocol.js';
 const key=(code,k=code)=>({code,key:k});
 test('standard keys are the default and need no translation',()=>{
@@ -32,16 +32,13 @@ test('keys belong to the player and are not sent to games',()=>{
  assert.ok(!('nextKey' in scanState(p)));assert.ok(!JSON.stringify(messages(p)).includes('KeyA'));
 });
 
-test('two switches are recognised, and a helper’s single press is forgotten',()=>{
- const switches=createSwitchCount(),press=(...commands)=>commands.forEach(c=>switches.press(c,true));
- press('Space','Space','Space','Space','Space');assert.equal(switches.two,false,'One switch');
- press('Enter');assert.equal(switches.two,true);
- press('Space','Space','Space');assert.equal(switches.two,true,'Pausing, resuming and pausing again');
- press('Enter','Space','Space','Space');assert.equal(switches.two,true,'Choosing starts the count again');
- press('Space');assert.equal(switches.two,false,'Four presses alone are one switch');
- press('Enter');for(let i=0;i<9;i++)switches.press('Space',false);
- assert.equal(switches.two,true,'Moving by hand is not a lone pause switch');
- switches.reset();assert.equal(switches.two,false);
+test('automatic input roles are explicit, validated and local to a player',()=>{
+ for(const autoInput of [null,'auto',false,2,undefined,'single'])assert.equal(autoPause(preferences({autoInput,spaceBrake:true})),false);
+ const dual=preferences({autoInput:'dual'});
+ assert.equal(autoPause(dual),true);
+ assert.equal(autoPause({...dual,autoScan:false}),false);
+ assert.equal(autoPause(profileState(null,dual).slots[0]),true);
+ assert.ok(!('autoInput' in scanState(dual)),'A game cannot change the physical input mode');
 });
 
 test('a claimed mouse press is hidden to its end, once, and Shift, touch and keyboard clicks are not',()=>{

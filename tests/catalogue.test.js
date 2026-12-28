@@ -55,3 +55,12 @@ test('genre browsing keeps multi-genre games in each relevant list',()=>{
  assert.deepEqual(filterCatalogue(list,'Puzzle').map(g=>g.id),['broom']);
  assert.deepEqual(filterCatalogue(list,null),list);
 });
+
+test('portrait paging keeps each game reachable exactly once, including filtered and short pages',()=>{
+ for(const size of [1,2,3])for(const count of [0,1,3,4,5,6,7,17]){
+  const list=Array.from({length:count},(_,id)=>({id}));
+  const last=cataloguePage(list,999,size);
+  assert.equal(last.pages,Math.max(1,Math.ceil(count/size)));
+  assert.deepEqual(Array.from({length:last.pages},(_,i)=>cataloguePage(list,i,size).entries).flat(),list);
+ }
+});

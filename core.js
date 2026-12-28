@@ -1,15 +1,16 @@
 export const games=[{id:'office',title:'THE OFFICE - Wrestling Management',displayTitle:'THE OFFICE - Wrestling Management',description:'Wrestling management',symbol:'🏆',path:'/wrestler/switch/'},{id:'taxi',title:'Switch Cab',description:'Taxi driving',symbol:'🚕',path:'/taxi/'},{id:'deadsignal',title:'Dead Signal',description:'Space adventure',symbol:'🚀',path:'/deadsignal/'},{id:'pipes',title:'Oh No, Pipes!',description:'Pipe puzzle',symbol:'🔧',path:'/pipes/'},{id:'merlin',title:'MERLIN - The Battle of Camlann',displayTitle:'MERLIN - The Battle of Camlann',description:'Wizard strategy',symbol:'✨',path:'/merlin/'}];
 export const enhancedVoiceNames=Object.freeze(['eleanor','edith','otis','frank']);
-export const defaults={autoScan:true,scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:true,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,enhancedSpeech:false,enhancedVoice:'eleanor',rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow',nextKey:'Space',selectKey:'Enter'};
+export const defaults={autoScan:true,autoInput:'single',scanInterval:2000,ttsEnabled:true,spaceBrake:true,inputSensitivity:50,waitForSpeech:true,parking:'off',loopsBeforeParking:2,voiceIndex:0,voiceName:null,enhancedSpeech:false,enhancedVoice:'eleanor',rate:1,pitch:1,volume:1,highContrast:false,largeText:false,reducedMotion:false,highlight:'yellow',nextKey:'Space',selectKey:'Enter'};
 // Player-facing switch roles never depend on the underlying keyboard mapping.
-export function switchModeHelp(auto,braked=false,parked=false){
+export function switchModeHelp(auto,braked=false,parked=false,dual=false){
  if(parked)return 'Scanning parked · Press your switch to resume';
  if(!auto)return 'Next switch: move · Select switch: choose';
  if(braked)return 'Scanning paused · Press your switch to resume';
+ if(dual)return 'Auto scan · Pause switch: pause · Select switch: choose';
  return 'Auto scan · Press your switch to choose';
 }
 export function nextStop(index,count){return index>=count-1?-1:index+1}
-export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','enhancedSpeech','spaceBrake','waitForSpeech','highContrast','largeText','reducedMotion'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3],highlight:['yellow','cyan','white','pink'],enhancedVoice:enhancedVoiceNames}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(raw?.voiceName===null)p.voiceName=null;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;if(usableSwitchKey(raw?.nextKey)&&usableSwitchKey(raw?.selectKey)&&raw.nextKey!==raw.selectKey){p.nextKey=raw.nextKey;p.selectKey=raw.selectKey}if(p.enhancedSpeech)p.waitForSpeech=true;return p}
+export function preferences(raw){const p={...defaults};for(const k of ['autoScan','ttsEnabled','enhancedSpeech','spaceBrake','waitForSpeech','highContrast','largeText','reducedMotion'])if(typeof raw?.[k]==='boolean')p[k]=raw[k];for(const [k,allowed] of Object.entries({autoInput:['single','dual'],scanInterval:[1000,2000,3000,4000,5000],inputSensitivity:[50,100,200,300],parking:['off','chosen','auto'],loopsBeforeParking:[1,2,3],highlight:['yellow','cyan','white','pink'],enhancedVoice:enhancedVoiceNames}))if(allowed.includes(raw?.[k]))p[k]=raw[k];for(const [k,min,max] of [['rate',0.5,2],['pitch',0,2],['volume',0,1]])if(Number.isFinite(raw?.[k])&&raw[k]>=min&&raw[k]<=max)p[k]=raw[k];if(Number.isInteger(raw?.voiceIndex)&&raw.voiceIndex>=0&&raw.voiceIndex<1000)p.voiceIndex=raw.voiceIndex;if(raw?.voiceName===null)p.voiceName=null;if(typeof raw?.voiceName==='string'&&raw.voiceName.length<=200)p.voiceName=raw.voiceName;if(usableSwitchKey(raw?.nextKey)&&usableSwitchKey(raw?.selectKey)&&raw.nextKey!==raw.selectKey){p.nextKey=raw.nextKey;p.selectKey=raw.selectKey}if(p.enhancedSpeech)p.waitForSpeech=true;return p}
 export function trusted(event,frame,origin){return event.source===frame&&event.origin===origin}
 
 export function acceptSwitch(previous,now,interval,repeat=false){return !repeat&&(previous===undefined||now-previous>=interval)}
@@ -65,24 +66,10 @@ export function createMouseSwitch({claims,press}){
 const forwardedKeys=new WeakSet();
 let spaceTarget=null;
 const isTextField=el=>el?.isContentEditable||el?.tagName==='TEXTAREA'||el?.tagName==='INPUT'&&!/^(button|submit|reset|image|checkbox|radio|range|color|file)$/.test(el.type);
+// A player's hardware setup is a profile choice, never inferred from input history.
+// Both buttons must work as Select for a lone switch, including after a helper's press.
+export function autoPause(p){return p.autoScan&&p.autoInput==='dual'}
 /** Replace a player's chosen switch key inside a game with the Space or Enter it expects. */
-/**
- * Tells one switch from two. Select having been used shows a second switch, but one
- * press may have been a helper's: a player who then uses only the other switch four
- * times running (two pauses, two resumes) has one switch, and it must choose again.
- */
-export function createSwitchCount(){
- let two=false,alone=0;
- return {
-  get two(){return two},
-  press(command,auto){
-   if(command==='Enter'){two=true;alone=0}
-   else if(!auto)alone=0;
-   else if(two&&++alone>=4){two=false;alone=0}
-  },
-  reset(){two=false;alone=0}
- };
-}
 /** role(command,event) may give a press the other button's job; it is asked once per event. */
 export function forwardSwitchKey(e,p,role=command=>command){
  if(forwardedKeys.has(e)||e.isComposing||e.ctrlKey||e.altKey||e.metaKey)return false;
@@ -306,8 +293,8 @@ export function recordGameProgress(raw,player,game,event,id){
 
 export const supportGuides=[
  {id:'setup',title:'Set up switches',pages:[
- 'Select the correct player profile first. Connect the switches and use Test and calibrate switches to check input. Two-switch mode uses the Next switch to move and the Select switch to choose.',
- 'For one switch, enable automatic scanning and press your switch to choose. Choose a comfortable scan interval. A pause switch is optional when a second switch is available.',
+ 'Select the correct player profile first. Connect the switches and use Test and calibrate switches to check input. Manual scanning uses the Next switch to move and the Select switch to choose.',
+ 'For one switch, enable automatic scanning and press your switch to choose. For automatic scanning with a second switch, choose Auto input: Select + Pause in Accessibility settings. The pause switch never chooses.',
  'Allow time for the blank scan stop and speech. Adjust input filtering if a single press registers twice. Ask the player which settings work best.' ]},
  {id:'session',title:'Plan a play session',pages:[
  'Ask the player what they would like to play. Start with Getting started or a short practice session if they want to learn the controls.',
@@ -325,7 +312,7 @@ export const supportGuides=[
 export function supportSummary(index,profiles,history,achievements,awards,catalogue){
  const slot=profiles.slots[index];if(!slot)return null;
  const p=achievements[index],visible=p?.visible!==false;
- return {title:'Player '+(index+1),mode:slot.autoScan?'One switch':'Two switches',scan:slot.scanInterval/1000+' seconds',speech:slot.ttsEnabled?'On':'Off',recent:(history[index]??[]).map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)?.title).filter(Boolean),milestones:visible?earnedMilestones(p).length:null,gameAwards:visible?(awards[index]??[]).length:null,visible};
+ return {title:'Player '+(index+1),mode:slot.autoScan&&!autoPause(slot)?'One switch':'Two switches',scan:slot.scanInterval/1000+' seconds',speech:slot.ttsEnabled?'On':'Off',recent:(history[index]??[]).map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)?.title).filter(Boolean),milestones:visible?earnedMilestones(p).length:null,gameAwards:visible?(awards[index]??[]).length:null,visible};
 }
 
 /** Reset one local hub profile without touching game saves or other profiles. */

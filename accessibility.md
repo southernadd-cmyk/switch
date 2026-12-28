@@ -10,16 +10,16 @@ The hub is a browser launcher; individual games implement their own mechanics an
 
 ## 2. Input contract
 
-| Input | Automatic (one switch) | Manual (two switches) |
+| Input | Automatic (one switch or Select + Pause) | Manual (two switches) |
 | --- | --- | --- |
 | Enter | Select current highlighted button; resume parking or pausing | Select current highlighted button |
-| Space | Select current highlighted button; pause once a second switch is in use; resume parking or pausing | Advance one scan stop |
+| Space | One switch: choose. Select + Pause: pause or resume, never choose. Both modes resume a parked scan. | Advance one scan stop |
 | Pointer/touch | Activate button | Activate button |
 | Tab | Native keyboard focus navigation | Native keyboard focus navigation |
 
 In optional hub keyboard mode, Tab/Shift+Tab move focus, and Enter/Space activate the focused button; no automatic scanner runs outside practice panels.
 
-Configure a keyboard-emulating single switch to Enter; for two switches configure Next to Space and Select to Enter. Standalone games may offer different bindings; in hub mode follow this contract. A player with one switch must be able to choose with it: in automatic hub mode either button selects until the select switch has been used, which shows a second switch is in use, and only then does the enabled pause switch take over Space. This holds inside games too: the hub sends a lone switch’s Space to the game as Enter. Four Space presses in a row without Enter in automatic mode (two pauses and two resumes) show there is one switch after all, such as when a helper pressed Select once, and the next press selects. Do not make Space a second Select input in automatic hub mode while a second switch is in use and Space Brake is enabled.
+For manual scanning, configure Next as Space and Select as Enter. Automatic scanning has a separate per-player choice in Accessibility settings → Auto input. In One switch mode either input selects; in Select + Pause mode button 1 (normally Space) pauses or resumes and button 2 (normally Enter) selects. The Hub maps the same roles to games: a single switch's Space becomes Enter, while a dedicated Pause remains Space. No input sequence changes the setting. The legacy pause preference did not describe the connected hardware, so profiles without a saved input choice use One switch. Set Select + Pause before handing over a two-switch automatic setup.
 
 If the switch interface sends other keys, use Accessibility settings → Test and calibrate switches → Choose switch keys. The player presses the switch for each button; after 20 seconds without a press, or on Escape or Cancel, nothing changes. Choosing a key the other button already uses swaps them. The choice is saved per player. Space and Enter keep working unless they are given to the other button, so a supporter can always operate the hub. A left, middle or right mouse click can be chosen in the same way.
 
@@ -32,12 +32,12 @@ The default hub scanner intercepts Space/Enter. Tab focus and scan highlight are
 ### Scan behaviour implemented in the hub
 
 - Each screen starts at a neutral position, with no choice highlighted. Enter at a neutral stop does not activate a game action.
-- Scan order follows the buttons in the current panel's DOM. Home order is Start here, Select profile, Recently played (when available), Achievements, Accessibility settings, About, Browse by genre (for larger catalogues), then gallery items/pagination. The gallery shows up to six games on one page; larger catalogues show five games and a paging tile with Previous games (after page one) and More games. Browse by genre offers optional filtered galleries, with All games restoring the full catalogue; choosing a genre, or All games, starts at the first card of the resulting gallery in every input mode, as paging does. Returning from a game restores its card and filtered page. There is no separate featured game; each game card opens its information screen, which has the Play choice.
+- Scan order follows the buttons in the current panel's DOM. Home order is Start here, Select profile, Recently played (when available), Achievements, Accessibility settings, About, Browse by genre (for larger catalogues), then gallery items/pagination. On wide screens the gallery shows up to six games, or five and a paging tile for longer lists. Phones show one to three games per page according to viewport height, with paging controls below the cards. Enlarged text can reflow and scroll. Browse by genre offers optional filtered galleries, with All games restoring the full catalogue; choosing a genre, or All games, starts at the first card of the resulting gallery in every input mode, as paging does. Returning from a game restores its card and filtered page. There is no separate featured game; each game card opens its information screen, which has the Play choice.
 - On changing catalogue pages with More games, Back to first page or Previous games, every input mode starts at the first card on the new page: automatic scanning after the page announcement and the scan interval, manual scanning and keyboard navigation straight away. Later loops include all Hub navigation again. Chosen parking still waits for the player to resume.
 - After the final choice, scanning passes through a neutral stop before the first choice. Manual mode advances only on Space; automatic mode uses the configured interval.
 - A visible outline and text status communicate the current choice. Short spoken labels are optional. Decorative icons are hidden from assistive semantics.
 - Keydown auto-repeat is ignored. Each key has its own minimum accepted-press interval. Holding a switch is not a required action.
-- The optional Pause switch (internally Space Brake) pauses/resumes automatic scanning without selecting an item once the select switch has also been used, which shows two switches are in use. With one switch that switch always chooses, so a press never pauses instead of selecting. A press while scanning is paused resumes it without selecting; the next press selects.
+- In Select + Pause mode, pressing Pause repeatedly only pauses or resumes. Either switch can resume without choosing. Pressing Select on a single-switch profile never changes the other switch's role.
 - Off parking scans continuously; Chosen parking parks after a selection in the hub; Auto parking parks after the selected number of completed loops. A press of any switch resumes parked scanning rather than selecting an action.
 - Wait for speech delays the next automatic scan step until the utterance finishes, reports an error or reaches a bounded recovery timeout. A full scan interval follows completion. Detailed narration holds scanning independently; an accepted switch press dismisses narration without selecting an action. Chosen parking waits until narration completes or is dismissed. Returning to a visible tab preserves brake and parking states. Without it the interval continues independently. Browser speech availability and event delivery vary.
 - Changing panels resets the scan to neutral and moves keyboard focus to the new panel, so Tab starts at its first button. Changing a setting keeps focus on that setting. Returning from a game focuses the choice that launched it and restarts the scanner. The hub stops scanning while a game is active and when its document is hidden; visibility restoration resets the hub scanner.
@@ -65,7 +65,7 @@ Use predictable neutral stops, visible and spoken focus, supported scan interval
 | Scan interval | 2 seconds | 1, 2, 3, 4, 5 seconds |
 | Speech | On | On/off |
 | Switch keys | Button 1 Space, button 2 Enter | Any two different keys, or left, middle or right click, except Escape, Tab, modifiers, locks, F5, F11 and F12 |
-| Pause switch (Space Brake internally) | On | On/off in automatic mode; pauses once two switches are in use, and with one switch the switch always chooses |
+| Auto input | One switch | One switch or Select + Pause. Saved per profile and independent of manual Next/Select. |
 | Input filter | 50 ms | 50, 100, 200, 300 ms; measured from the last accepted press and its release, and kept across screen changes |
 | Wait for speech | On | On/off |
 | Scan parking | Off | Off, chosen, auto |

@@ -1,3 +1,4 @@
+import {showGamePage} from './catalogue-page.mjs';
 import {chromium,webkit,devices} from 'playwright';
 import {createServer} from 'node:http';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -20,9 +21,9 @@ await mkdir('hub-audit',{recursive:true});
 const hub='http://127.0.0.1:'+server.address().port+'/switch/';
 
 async function auditCataloguePaging(browser,device){
- const page=await browser.newPage({...device,viewport:{width:390,height:700},serviceWorkers:'block'});
+ const page=await browser.newPage({...device,viewport:{width:390,height:740},serviceWorkers:'block'});
  try{
-  // Six or fewer games fit on one page; two deterministic fixtures make seven.
+  // Seven games on a short phone: two cards per page, with a single final card.
   await page.route('**/catalogue-index.json',r=>r.fulfill({json:[{id:'fixture-alpha',path:'/fixture-alpha/'},{id:'fixture-zulu',path:'/fixture-zulu/'}]}));
   await page.route('**/fixture-*/hub.config.json',r=>{
    const id=new URL(r.request().url()).pathname.split('/')[1];
@@ -50,14 +51,18 @@ async function auditCataloguePaging(browser,device){
    const r=b.getBoundingClientRect(),s=getComputedStyle(b),p=parseFloat(s.outlineWidth)+parseFloat(s.outlineOffset);
    return s.outlineStyle==='solid'&&r.left-p>=0&&r.top-p>=0&&r.right+p<=innerWidth&&r.bottom+p<=innerHeight;
   });
+  assert.equal(await cards.count(),2);
+  const fits=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+1);
+  assert.ok(await fits(),'The first page fits without scrolling');
   const pageOneFirst=await cards.first().getAttribute('data-game');
   await seek(more);
   assert.ok(await outlineVisible(),'More games and its full outline are visible on a narrow screen');
   await page.keyboard.press('Enter');
-  assert.equal(await status.innerText(),'Page 2 of 2');
+  assert.equal(await status.innerText(),'Page 2 of 4');
   assert.equal(await scanned.count(),0,'Remain neutral during the page announcement');
   const pageTwoFirst=await cards.first().getAttribute('data-game');
   assert.notEqual(pageTwoFirst,pageOneFirst);
+  assert.ok(await fits(),'The extra Previous button fits too');
   await tick();
   assert.equal(await game(),pageTwoFirst,'More games starts auto-scan on the first new card');
   assert.ok(await outlineVisible(),'The first new card and its full outline are visible');
@@ -73,6 +78,12 @@ async function auditCataloguePaging(browser,device){
   assert.equal(await game(),pageOneFirst,'Previous games also starts at the first card');
   await seek(more);
   await page.keyboard.press('Enter');await tick();
+  for(let number=3;number<=4;number++){
+   await seek(more);
+   await page.keyboard.press('Enter');await tick();
+   assert.ok(await outlineVisible(),'Every page starts with a visible choice');
+   assert.ok(await fits(),'The rest of the catalogue fits too');
+  }
   await seek(more);
   await page.keyboard.press('Enter');await tick();
   assert.equal(await game(),pageOneFirst,'Back to first page returning to page one starts on its first card');
@@ -97,7 +108,7 @@ try{
    const page=await browser.newPage({...device});
    await page.addInitScript(()=>{if(window===top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false}))});
    await page.goto(hub);
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===(innerHeight>=811?3:innerHeight>=720?2:1));
    // Native focus may come from a keyboard or platform access service;
    // this test simulates the DOM consequences, not the OS scanner itself.
    const settings=page.locator('#menu button').filter({hasText:'Accessibility settings'});
@@ -111,12 +122,23 @@ try{
    await page.keyboard.press('Enter');
    assert.ok(await page.locator('#tutorial').isVisible(),'HID scan opens the same tutorial from Home');
    await page.locator('#tutorial-controls button').filter({hasText:'Back to games'}).tap();
+   await showGamePage(page,'taxi',b=>b.tap());
    await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').tap();
    await page.locator('#info-controls button').first().tap();
    assert.ok(await page.locator('#player').isVisible());
    await page.frameLocator('#game').getByRole('button',{name:'Return to games'}).tap();
    await page.locator('#menu').waitFor({state:'visible'});
    assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true);
+   const initial=page.viewportSize(),portraitCount=await page.locator('#menu .comic-game').count();
+   await page.setViewportSize({width:844,height:390});
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+   await page.setViewportSize(initial);
+   // WebKit can retain the focused landscape card until the media-query change
+   // fires. Wait for the portrait cards first, then test focus and fit separately.
+   await page.waitForFunction(count=>innerWidth<=600&&document.querySelectorAll('#menu .comic-game').length===count,portraitCount);
+   assert.ok(await page.evaluate(()=>document.querySelector('#menu .comic-game.scanned')===document.activeElement&&document.activeElement?.dataset.game==='taxi'),'Rotation must preserve focus and scan on the returning game');
+   const layout=await page.evaluate(()=>({width:innerWidth,height:innerHeight,scrollHeight:document.documentElement.scrollHeight}));
+   assert.ok(layout.scrollHeight<=layout.height+1,'A returning player still fits in portrait: '+JSON.stringify(layout));
    await page.screenshot({path:'hub-audit/mobile-'+(engine===webkit?'webkit':'chromium')+'.png',fullPage:true});
    await auditCataloguePaging(browser,device);
    results.push({name,passed:true});

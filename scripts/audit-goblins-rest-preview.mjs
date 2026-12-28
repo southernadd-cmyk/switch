@@ -89,7 +89,8 @@ try {
   const src=await page.locator('#game').getAttribute('src');
   const profile=new URL(src,origin).searchParams.get('hubProfile');
   const saveKey='switch-hub-save-v1:'+profile+':'+id+':season';
-  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).shards,saveKey),70);
+  const savedShards=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).shards,saveKey);
+  assert.equal(savedShards,70);
   await a.pick('Stew, ale and chickens');await a.pick("Hero's breakfast");await a.pick("Serve Hero's breakfast");
   await page.waitForFunction(id=>JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')||'[]')[0]?.includes(id+':first-favourite'),id);
   await leave(a);
@@ -101,8 +102,11 @@ try {
   await selectPlayer(1);
   const resumed=await launch();
   await resumed.pick('Resume the season');
-  assert.match(await resumed.frame.locator('#storybody').innerText(),/saved morning/);
-  assert.match(await resumed.frame.locator('#storybody').innerText(),/supplier/i);
+  const story=resumed.frame.locator('#storybody');
+  await story.filter({hasText:/Morning restored\./i}).waitFor();
+  const restored=await story.innerText();
+  assert.match(restored,/supplier/i);
+  assert.ok(restored.includes('You have '+savedShards+' shards'),'Resume must restore the first profile’s saved balance');
   await leave(resumed);
   assert.equal(await page.evaluate(()=>localStorage.getItem('goblins-rest-save')),null);
   await page.close();

@@ -432,8 +432,8 @@ try{
   assert.equal(await focus(),'settings');
   await page.keyboard.press('Tab');
   assert.equal(await focus(),'Automatic scanning: Off','Tab starts at the top of the new panel');
-  await tabTo('Pause switch');
-  for(const expected of ['Pause switch: Off','Pause switch: On']){await enter();assert.equal(await focus(),expected)}
+  await tabTo('Auto input');
+  for(const expected of ['Auto input: Select + Pause','Auto input: One switch']){await enter();assert.equal(await focus(),expected)}
   await tabTo('Test and calibrate');await enter();await tabTo('Two switches');await enter();
   assert.equal(await focus(),'One switch','A renamed toggle keeps focus');
   await enter();
@@ -477,12 +477,12 @@ try{
  await check('a mouse-changed setting does not override later scanning',async()=>{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
-  await page.locator('#settings button').filter({hasText:'Pause switch: On'}).click();
+  await page.locator('#settings button').filter({hasText:'Auto input: One switch'}).click();
   await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
   assert.match(await scanned(page),/^Scan interval/);
   await page.keyboard.press('Enter');
   const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')));
-  assert.equal(prefs.scanInterval,3000);assert.equal(prefs.spaceBrake,false);
+  assert.equal(prefs.scanInterval,3000);assert.equal(prefs.autoInput,'dual');
   await page.context().close();
  });
  await check('a single switch always chooses in automatic scanning',async()=>{
@@ -502,11 +502,8 @@ try{
   assert.match(await page.locator('#switch-report').innerText(),/Practice selections: 1/,'The one switch selects the practice target');
   await page.context().close();
  });
- await check('the pause switch pauses once two switches are used, and any switch resumes',async()=>{
-  const page=await open({autoScan:true,scanInterval:2000,spaceBrake:true});
-  // The select switch at the neutral stop selects nothing but shows a second switch.
-  await page.waitForFunction(()=>document.querySelectorAll('.scanned').length===0);
-  await page.keyboard.press('Enter');
+ await check('the configured pause switch pauses immediately, and any switch resumes',async()=>{
+  const page=await open({autoScan:true,scanInterval:2000,autoInput:"dual"});
   await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
   await page.keyboard.press('Space');
   assert.match(await statusText(page),/Scanning paused/);
@@ -518,13 +515,43 @@ try{
   assert.equal(await scanned(page),'Select profile');
   await page.context().close();
  });
- await check('a player with one switch can choose again after a helper presses Select',async()=>{
-  const page=await open({autoScan:true,scanInterval:2000,spaceBrake:true});
+ await check('the saved pause switch never selects, even on the fifth press',async()=>{
+  const page=await open({autoScan:true,scanInterval:5000});
+  await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
+  await page.locator('#settings button').filter({hasText:'Auto input: One switch'}).click();
+  await page.reload();
+  assert.equal(await page.locator('#switch-mode').innerText(),'Two switch mode');
+  await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
+  for(let i=0;i<12;i++){
+   await page.waitForTimeout(100);await page.keyboard.press('Space');
+   assert.equal(await statusText(page),i%2?'Scanning resumed':'Scanning paused');
+   assert.equal(await scanned(page),'Start here');
+   assert.ok(await page.locator('#tutorial').isHidden());
+  }
+  await page.keyboard.press('Enter');
+  assert.ok(await page.locator('#tutorial').isVisible());
+  await page.context().close();
+ });
+ await check('a helper pressing Select never disables one-switch selection',async()=>{
+  const page=await open({autoScan:true,scanInterval:1000,spaceBrake:true});
   await page.keyboard.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Start here');
-  for(const state of ['paused','resumed','paused','resumed']){await page.waitForTimeout(100);await page.keyboard.press('Space');assert.match(await statusText(page),new RegExp(state))}
-  await page.waitForTimeout(100);await page.keyboard.press('Space');
-  assert.ok(await page.locator('#tutorial').isVisible(),'The fifth press chooses');
+  await page.keyboard.press('Space');
+  assert.ok(await page.locator('#tutorial').isVisible());
+  await page.context().close();
+ });
+ await check('a pending catalogue is not an empty genre',async()=>{
+  const page=await open();
+  let release;
+  const hold=new Promise(r=>{release=r});
+  await page.route('**/catalogue-index.json',async r=>{await hold;await r.fulfill({json:[]})});
+  try{
+   await page.reload({waitUntil:'domcontentloaded'});
+   await page.getByRole('status').filter({hasText:'Loading games'}).waitFor();
+   assert.doesNotMatch(await page.locator('#menu').innerText(),/No games/);
+  }finally{release()}
+  await page.locator('#menu .comic-game').first().waitFor();
+  assert.equal(await page.getByText('Loading games…').count(),0);
   await page.context().close();
  });
  await check('any switch resumes a parked scan',async()=>{
@@ -726,10 +753,8 @@ try{
   await page.context().close();
  });
  await check('catalogue changes keep a paused scan paused on the same choice',async()=>{
-  manifestsDown=true;const page=await open({autoScan:true,scanInterval:1000});
-  // Two switches in use: the select switch at the neutral stop selects nothing.
-  await page.waitForFunction(()=>document.querySelectorAll('.scanned').length===0);
-  await page.keyboard.press('Enter');
+  manifestsDown=true;const page=await open({autoScan:true,autoInput:'dual',scanInterval:1000});
+  // Use the saved two-switch setup; there is no input detection.
   await page.waitForFunction(()=>document.querySelector('.scanned')?.dataset.speech==='Start here');
   await page.keyboard.press('Space');
   assert.match(await statusText(page),/paused/);
