@@ -104,7 +104,8 @@ try {
   await resumed.pick('Resume the season');
   const story=resumed.frame.locator('#storybody');
   await story.filter({hasText:/Morning restored\./i}).waitFor();
-  const restored=await story.innerText();
+  // All of it: on a phone the story is in pages, and the balance is not on the first.
+  const restored=await story.textContent();
   assert.match(restored,/supplier/i);
   assert.ok(restored.includes('You have '+savedShards+' shards'),'Resume must restore the first profile’s saved balance');
   await leave(resumed);
