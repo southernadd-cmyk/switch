@@ -46,7 +46,11 @@ self.addEventListener('fetch',e=>{
    if(version){
     // Never substitute bytes from a different build for a versioned shell asset.
     if(!/^[a-f0-9]{16}$/.test(version))return fetch(req);
-    return await caches.match(key,{cacheName:VERSIONED+version})||Response.error();
+    const held=await caches.match(key,{cacheName:VERSIONED+version});
+    if(held)return held;
+    // A navigation can load a newer deployment than this worker holds yet. The
+    // URL names its own build, so the host's copy is that build's asset.
+    try{return await fetch(req)}catch{return Response.error()}
    }
    // Bridge the rollout: the already-deployed v2 HTML has unversioned links.
    const legacy=previous??await previousCache();
@@ -57,7 +61,20 @@ self.addEventListener('fetch',e=>{
    return await caches.match(key,{cacheName:CACHE})||fetch(req);
   }
   const cache=await caches.open(CACHE);
-  const key=navigation?new URL('index.html',base).href:url.href;
+  if(navigation){
+   // The launcher document decides which shell the player runs, so a returning
+   // visit must not open a superseded one. Ask the host every time; the cached
+   // shell is the answer when the host cannot give one. The cached copy is not
+   // replaced here: it belongs to this worker's build and keeps the offline
+   // shell matched to the assets stored beside it.
+   const key=new URL('index.html',base).href;
+   try{
+    const response=await fetch(req,{cache:'no-store',signal:AbortSignal.timeout(5000)});
+    if(response.ok&&response.type==='basic')return response;
+    return await cache.match(key)||response;
+   }catch{return await cache.match(key)||Response.error()}
+  }
+  const key=url.href;
   const hit=await cache.match(key);
   if(hit)return hit;
   try{

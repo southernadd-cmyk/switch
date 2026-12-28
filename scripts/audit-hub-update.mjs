@@ -115,6 +115,10 @@ try{
  await player.evaluate(()=>{window.fixtureController=navigator.serviceWorker.controller});
  assets=next;
  await returning.reload();
+ // The first visit after a deployment opens the shell that deployment serves, so
+ // a returning player is never shown a superseded Hub and asked to reload.
+ assert.equal(await returning.locator('script[src^="app.js"]').getAttribute('src'),'app.js?shell='+later);
+ console.log('PASS a returning visit opens the deployed shell on its first navigation');
  await player.waitForFunction(()=>navigator.serviceWorker.controller!==window.fixtureController);
  await settled(returning,prefix+later);
  assert.match(await asset(returning,'app.js',id),new RegExp('hub shell '+id));
