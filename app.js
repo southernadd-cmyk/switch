@@ -73,6 +73,7 @@ const keysPanel=document.querySelector('#switch-keys'),keysControls=document.que
 // Set while waiting for the player to press the switch they want to use.
 let capture=null;
 const nextName=()=>switchKeyLabel(prefs.nextKey),selectName=()=>switchKeyLabel(prefs.selectKey);
+const scanSeconds=()=>prefs.scanInterval/1000+(prefs.scanInterval===1000?' second':' seconds');
 const usesSwitch=(id,p=prefs)=>p.nextKey===id||p.selectKey===id;
 // Buttons focused by the hub or a pointer, not by Tab/assistive technology: never an
 // alternative to the scan highlight. Cleared as soon as focus really moves.
@@ -149,15 +150,10 @@ function restoreFocus(){
 let controlLabelSerial=0;
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=spokenScanLabel(label);b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;title.id='hub-control-label-'+(++controlLabelSerial);b.setAttribute('aria-labelledby',title.id);b.append(title);if(description){const d=document.createElement('small');d.textContent=description;d.id=title.id+'-description';b.setAttribute('aria-describedby',d.id);b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
 const scanObservers=new Set(),voiceObservers=new Set();
-// The Christmas look ends by itself after 31 December 2026, on the player's own clock.
-function christmas(now=new Date()){return now>=new Date(2026,11,24)&&now<new Date(2027,0,1)}
 function persist(){
  prefs=preferences(prefs);
  if(active)gameSpeech.reset();
  const root=document.documentElement;root.dataset.contrast=prefs.highContrast?'high':'normal';root.dataset.largeText=String(prefs.largeText);root.dataset.motion=prefs.reducedMotion?'reduced':'normal';root.dataset.highlight=prefs.highlight;
- // High contrast keeps its plain black and white, so it gets no seasonal look.
- const festive=christmas()&&!prefs.highContrast;if(festive)root.dataset.season='christmas';else delete root.dataset.season;
- document.querySelector('.eyebrow').textContent=festive?'Merry Christmas':'Accessible arcade';
  profiles=profileState(profiles,prefs);saveIds=saveIdentities(saveIds,profiles,newSaveId);saveIdsStored=false;profileLabel.textContent='Player '+(profiles.selected+1);updateSwitchMode();
  saveIdsStored=store('switch-hub-save-identities-v1',saveIds);
  store('switch-hub-profiles-v1',profiles);store('switch-hub-v1',prefs);store('narbe-scan-settings',scanState(prefs));store('narbe-voice-settings',voiceState(prefs));
@@ -174,7 +170,7 @@ window.NarbeScanManager={getSettings:()=>scanState(prefs),updateSettings:p=>upda
 window.NarbeVoiceManager={getSettings:()=>voiceState(prefs),updateSettings:p=>updateShared('narbe-voice-settings-changed',p),onSettingsChange:cb=>{voiceObservers.add(cb);return ()=>voiceObservers.delete(cb)}};
 persist();
 function save(){persist();if(panel===calibration)renderCalibration();else if(panel===keysPanel)renderSwitchKeys();else if(panel===advanced)renderAdvanced();else renderSettings();reset()}
-function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'On: wait for the highlight. Off: Next switch moves the highlight.');button(settingsControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Auto input: '+(prefs.autoInput==='dual'?'Select + Pause':'One switch'),()=>{
+function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'On: wait for the highlight. Off: Next switch moves the highlight.');button(settingsControls,'Scan: '+scanSeconds(),()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Auto input: '+(prefs.autoInput==='dual'?'Select + Pause':'One switch'),()=>{
  const dual=prefs.autoInput!=='dual';
  prefs={...prefs,autoInput:dual?'dual':'single',spaceBrake:dual};save()
 },'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settingsControls,'Back to games',()=>show(menu))}
@@ -185,7 +181,7 @@ function renderCalibration(){
  calibrationControls.replaceChildren();updateReport();
  button(calibrationControls,'Practice target',()=>{practiceHits++;award('practice');updateReport();say('Practice successful. '+practiceHits+' selections.',schedule)},'Select this target to practise.');
  button(calibrationControls,prefs.autoScan?(autoPause(prefs)?'Select + Pause':'One switch'):'Two switches',()=>{prefs={...prefs,autoScan:!prefs.autoScan};save()},'Change scanning mode').dataset.focusKey='mode';
- button(calibrationControls,'Scan: '+prefs.scanInterval/1000+' seconds',()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()},'Adjust automatic scan speed');
+ button(calibrationControls,'Scan: '+scanSeconds(),()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()},'Adjust automatic scan speed');
  button(calibrationControls,'Input filter: '+prefs.inputSensitivity+' ms',()=>{const values=[50,100,200,300];prefs={...prefs,inputSensitivity:values[(values.indexOf(prefs.inputSensitivity)+1)%values.length]};save()},'Ignore rapid repeat presses');
  button(calibrationControls,'Choose switch keys',()=>{renderSwitchKeys();show(keysPanel);say(keysText.textContent,schedule)},'Button 1: '+nextName()+' · Button 2: '+selectName());
  button(calibrationControls,'Reset counters',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;updateReport();say('Counters reset.',schedule)});
@@ -698,7 +694,9 @@ function renderCatalogue(list){
    }else{
     const position=firstCard?buttons().indexOf(firstCard):-1;
     if(position>=0){index=position;paint()}
-    announceStatus(message);
+    // With speech off the status line is all a player has until they press Next,
+    // so name the card the highlight now sits on as well as the page.
+    announceStatus(message+(firstCard?.dataset.speech?' — '+firstCard.dataset.speech:''));
     // Name the card now under the highlight, as automatic scanning does.
     say(message,()=>{if(firstCard?.isConnected)sayLabel(firstCard.dataset.speech||firstCard.textContent,prefs.waitForSpeech?schedule:()=>{});else schedule()});
    }
