@@ -312,7 +312,7 @@ export const supportGuides=[
 export function supportSummary(index,profiles,history,achievements,awards,catalogue){
  const slot=profiles.slots[index];if(!slot)return null;
  const p=achievements[index],visible=p?.visible!==false;
- return {title:'Player '+(index+1),mode:slot.autoScan&&!autoPause(slot)?'One switch':'Two switches',scan:slot.scanInterval/1000+' seconds',speech:slot.ttsEnabled?'On':'Off',recent:(history[index]??[]).map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)?.title).filter(Boolean),milestones:visible?earnedMilestones(p).length:null,gameAwards:visible?(awards[index]??[]).length:null,visible};
+ return {title:'Player '+(index+1),mode:slot.autoScan&&!autoPause(slot)?'One switch':'Two switches',scan:slot.scanInterval/1000+(slot.scanInterval===1000?' second':' seconds'),speech:slot.ttsEnabled?'On':'Off',recent:(history[index]??[]).map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)?.title).filter(Boolean),milestones:visible?earnedMilestones(p).length:null,gameAwards:visible?(awards[index]??[]).length:null,visible};
 }
 
 /** Reset one local hub profile without touching game saves or other profiles. */
