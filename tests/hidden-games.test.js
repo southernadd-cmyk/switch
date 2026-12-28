@@ -62,3 +62,14 @@ test('Goblin’s Rest needs Switch opt-in and keeps its cover, profile saves and
  assert.equal(loaded.achievements.length,6);
  assert.match(profileLaunchUrl(loaded,origin,'a'.repeat(32)),/\/goblins-rest\/index.html\?hubProfile=a{32}$/);
 });
+
+test('BrowserCol is hidden until it has been tested, and opens its game with a player of its own',async()=>{
+ assert.deepEqual(previewGames(''),[]);
+ const entries=previewGames('?preview=browsercol');
+ assert.deepEqual(entries.map(g=>g.id),['browsercol']);
+ assert.ok(![...registry,...publishedGames].some(g=>g.id==='browsercol'||g.path==='/browsercol/'));
+ const raw={...manifest,id:'browsercol',title:'BrowserCol',launchPath:'./play/',image:'cover.webp'};
+ const [g]=await loadCatalogue(origin,async()=>({ok:true,status:200,json:async()=>raw}),entries);
+ assert.equal(profileLaunchUrl(g,origin,id),origin+'/browsercol/play/?hubProfile='+id);
+ assert.notEqual(gameInformation(g).challenge,'Varies');
+});

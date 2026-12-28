@@ -191,6 +191,11 @@ const descriptions={
   'Pick things in the picture by name, then use them, look at them, or try something you carry. When you meet people, choose what to say. The original 1994 voices are here.',
   'The game saves by itself. Foster can die, but you can go back to an earlier moment and try again. The first visit takes a little while to load.'
  ],
+ browsercol:[
+  'You lead a nation settling the New World. Sail west, go ashore, found colonies and meet the people who already live there.',
+  'Choose where to settle, give people work and sell what they make in Europe. Other nations are settling too. Will you trade, make peace or fight?',
+  'Play one turn at a time. A whole game is long, and winning independence is not ready for switches yet. Your game is saved when you leave.'
+ ],
  'ink-ember':[
   'You drop stones into a tower to make lines of four, playing against a rival. It is four in a row in three dimensions.',
   'A line of four scores, and the first to two lines wins. Will you complete your line, or block your rival first?',
@@ -209,7 +214,7 @@ const genres={
 'clockwork-nightingale':['Puzzle'],
  office:['Management','Sports'],taxi:['Driving','Strategy'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
