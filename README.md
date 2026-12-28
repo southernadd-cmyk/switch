@@ -15,15 +15,15 @@ Switch Game Hub brings together games built around accessible choice-making rath
 5. Select a game to read its description, controls, session type and save behaviour, then choose Play. The Recently played shortcut can launch directly.
 6. Use the game's return-to-hub action when finished.
 
-| Input | One-switch automatic scanning | Two-switch manual scanning |
+| Input | Automatic scanning | Two-switch manual scanning |
 | --- | --- | --- |
 | Enter | Select highlighted choice; resume a paused or parked scan | Select highlighted choice |
-| Space | Select highlighted choice; pause instead once a second switch is in use and Pause switch is on; resume a paused or parked scan | Advance to next choice |
+| Space | One switch: choose. Select + Pause: pause or resume, never choose. Both modes resume a parked scan. | Advance to next choice |
 | Mouse/touch | Select a visible button | Select a visible button |
 
-The table shows the standard keys. If a player has chosen their own switch keys or clicks, those do the same jobs, including inside games. One switch can always choose, in the hub and in games, whichever of the two keys it sends.
+The table shows the standard keys. Custom keyboard and mouse bindings have the same roles. Under **Accessibility settings → Auto input**, choose **One switch** (either button selects) or **Select + Pause** (button 1 pauses or resumes, button 2 selects). The Hub saves this per player for automatic scanning, including inside games. Manual scanning keeps Next and Select.
 
-New players start with automatic scanning, a two-second scan interval, speech and Pause switch enabled. Existing preferences are retained. See [the accessibility specification](accessibility.md) for all settings, scan behaviour and limitations.
+New players start with automatic scanning, a two-second scan interval and speech enabled. Profiles without an explicit input choice start in One switch for automatic scanning, even if a helper previously used Select. Two-switch automatic players should set Select + Pause before playing. See [the accessibility specification](accessibility.md) for all settings, scan behaviour and limitations.
 
 ## Games
 
@@ -56,7 +56,7 @@ The first five are the original registered games. The catalogue supports additio
 - **Select profile:** four local slots, active-player label, automatic preference saving and separate history and milestones.
 - **Recently played:** up to five distinct recent games per player, with a quick replay option.
 - **Achievements:** optional personal milestones and game-specific achievements, with earned/not-yet-earned labels and a hide/show preference.
-- **Accessibility settings:** automatic/manual scanning, scan interval, speech, Pause switch and a choice of switch keys or mouse clicks (under Test and calibrate switches); advanced display, speech and scanning settings.
+- **Accessibility settings:** automatic/manual scanning, scan interval, speech, automatic input mode and a choice of switch keys or mouse clicks (under Test and calibrate switches); advanced display, speech and scanning settings.
 - **Practice:** calibration counters, input filtering, a selectable practice target and a guided one-/two-switch tutorial that does not change saved controls.
 - **Teachers and carers:** guidance on setup, play sessions, troubleshooting and privacy; read-only player summaries and confirmed local profile deletion.
 - **About:** accessible design overview with spoken information.

@@ -342,3 +342,30 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  :root[data-season=christmas] header::after{content:"";position:absolute;inset:0 10px auto;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='18'%3E%3Cpath d='M0 1Q30 9 60 1Q90 9 120 1' fill='none' stroke='%238fb8a6' stroke-width='1.5'/%3E%3Crect x='13' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='15' cy='10' rx='3.6' ry='4.8' fill='%23ff6b6b'/%3E%3Crect x='43' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='45' cy='10' rx='3.6' ry='4.8' fill='%237fd8ff'/%3E%3Crect x='73' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='75' cy='10' rx='3.6' ry='4.8' fill='%23ffffff'/%3E%3Crect x='103' y='3' width='4' height='3' fill='%23d3dcf0'/%3E%3Cellipse cx='105' cy='10' rx='3.6' ry='4.8' fill='%236fe08f'/%3E%3C/svg%3E") repeat-x;pointer-events:none}
 }
 @media(max-width:600px){:root[data-season=christmas] .brand::before{width:30px}}
+
+/* On phones, use rows with a thumbnail beside the title. Minimum heights and
+   normal document flow allow reflow rather than clipping at larger text sizes. */
+@media(max-width:600px){
+ body:has(#menu:not([hidden])){gap:6px}
+ body:has(#menu:not([hidden])) header{gap:5px}
+ body:has(#menu:not([hidden])) #status{height:calc(3lh + 14px);min-height:calc(3lh + 14px)}
+ #menu{gap:7px;grid-template-rows:auto minmax(min-content,1fr)}
+ #menu .comic-navigation{padding:6px;gap:7px;grid-auto-rows:minmax(46px,auto)}
+ #menu .comic-navigation :is(.comic-home,.comic-heading,.symbol){display:none}
+ #menu .comic-navigation .game{display:flex;align-items:center;text-align:center;min-height:46px;padding:3px 5px}
+ #menu .comic-navigation .game strong{padding:0}
+ #menu .comic-gallery{padding:5px;gap:7px}
+ #menu .comic-cards{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(64px,1fr);gap:8px;align-content:start}
+ #menu .comic-game{grid-template-columns:25% minmax(0,1fr);grid-template-rows:auto auto;gap:3px 8px;padding:5px;align-content:center}
+ #menu .comic-game .cover{grid-row:1 / 3;aspect-ratio:auto;height:0;min-height:100%}
+ #menu .comic-game strong{grid-area:1 / 2;padding:0}
+ #menu .comic-game .genre-tags{grid-area:2 / 2;padding:0}
+ #menu .comic-game:is(.no-preview,[data-unavailable]){grid-template-columns:minmax(0,1fr);justify-items:start;text-align:left}
+ #menu .comic-game:is(.no-preview,[data-unavailable]) strong{grid-area:1 / 1}
+ #menu .comic-game.no-preview .genre-tags{grid-area:2 / 1}
+ #menu .comic-game .symbol{display:none}
+ #menu .comic-paging{flex-direction:row;gap:8px}
+ #menu .comic-paging button{flex:1 1 0;min-height:48px}
+ #menu .comic-paging button strong{font-size:16px}
+ #menu .comic-paging button .symbol{display:none}
+}

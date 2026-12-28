@@ -149,7 +149,7 @@ try{
    await page.addInitScript(()=>{const voice={name:'Microsoft George - English (United Kingdom)',lang:'en-GB',default:true,localService:true,voiceURI:'george'};try{Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[voice]})}catch{}});
    await page.addInitScript(p=>localStorage.setItem('switch-hub-v1',JSON.stringify(p)),{ttsEnabled:false,autoScan:false,largeText:!!config.largeText,highContrast:!!config.highContrast});
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length>=5);
+   await page.waitForFunction(()=>document.querySelector('#menu .comic-game'));
    // WCAG 1.4.12: every override at once, applied the way a user style sheet would.
    if(config.textSpacing)await page.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
    const click=async(s,label)=>page.locator(s+' button').filter({has:page.locator('strong').filter({hasText:label})}).first().click();
@@ -169,7 +169,9 @@ try{
     for(const id of selected)visited.add(id);
     assert.deepEqual(await geometry(),baseline,config.name+' menu shifted during scan: '+selected.join(', '));
    }
-   assert.ok(visited.has('merlin'),config.name+' Merlin was not scanned');
+   const visibleIds=await page.locator('#menu .comic-game').evaluateAll(bs=>bs.map(b=>b.dataset.game));
+   for(const id of visibleIds)assert.ok(visited.has(id),config.name+' gallery missed '+id);
+   if(config.name==='mobile')assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Default mobile menu must fit');
    console.log(config.name,'PASS menu geometry stable through '+visited.size+' scan stops');
    await click('#menu','Select profile');await inspect(page,'profiles',config);await click('#profile-controls','Back to games');
    await click('#menu','Accessibility settings');await inspect(page,'settings',config);

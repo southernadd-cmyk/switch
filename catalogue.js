@@ -71,10 +71,13 @@ export function previewGames(search,hidden=hiddenGames){
 }
 export function catalogueGenres(list){return genreNames.filter(name=>list.some(game=>gameGenres(game).includes(name)))}
 export function filterCatalogue(list,genre){return genre?list.filter(game=>gameGenres(game).includes(genre)):list}
-// Six tile positions: up to six games fit on one page; larger catalogues
-// use five game tiles plus a combined previous/next paging tile.
-export function cataloguePage(list,page){
- const size=list.length<=6?Math.max(1,list.length):5;
+// Desktop reserves the sixth position for paging only when needed.
+// Portrait has a separate paging row, so every slot can hold a game.
+export function catalogueSize(count,capacity=6){
+ return capacity===6&&count>6?5:Math.max(1,capacity);
+}
+export function cataloguePage(list,page,capacity=6){
+ const size=catalogueSize(list.length,capacity);
  const pages=Math.max(1,Math.ceil(list.length/size)),index=Math.min(Math.max(0,page),pages-1);
  return {entries:list.slice(index*size,(index+1)*size),index,pages};
 }

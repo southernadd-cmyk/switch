@@ -150,8 +150,7 @@ try{
   await game.evaluate(()=>{document.activeElement.blur();log.length=0});
   assert.deepEqual(await codes('Space'),chosen);assert.deepEqual(await codes('Space'),chosen,'Every press chooses');
   assert.deepEqual(await codes('Enter'),chosen);
-  for(let i=0;i<4;i++)assert.deepEqual(await codes('Space'),paused,'The second switch pauses');
-  assert.deepEqual(await codes('Space'),chosen,'A lone switch is not left only pausing');
+  assert.deepEqual(await codes('Space'),chosen,'A helper cannot change the mapping');
   await game.locator('#name').focus();await page.keyboard.type('a b');assert.equal(await game.locator('#name').inputValue(),'a b');
   // The game can turn automatic scanning off; Next must then move, never choose.
   await page.evaluate(()=>NarbeScanManager.updateSettings({autoScan:false}));
@@ -160,6 +159,14 @@ try{
   await page.evaluate(()=>NarbeScanManager.updateSettings({autoScan:true}));
   await game.evaluate(()=>{leave=true});await page.waitForTimeout(100);await page.keyboard.press('Space');
   await page.locator('#menu').waitFor();
+ });
+ await check('Select + Pause never converts a pause to Select in a game',async()=>{
+  const page=await open({autoScan:true,autoInput:'dual',nextKey:'KeyA',selectKey:'F8'}),game=await play(page);
+  await game.evaluate(()=>{document.activeElement.blur();log.length=0});
+  for(let i=0;i<10;i++)await page.keyboard.press('a');
+  assert.deepEqual(await game.evaluate(()=>log.splice(0)),Array(10).fill(['keydown:Space: :32','keyup:Space: :32']).flat());
+  await page.keyboard.press('F8');
+  assert.deepEqual(await game.evaluate(()=>log.splice(0)),['keydown:Enter:Enter:13','keyup:Enter:Enter:13']);
  });
  await check('one chosen key or click chooses inside a game as either button',async()=>{
   for(const nextKey of ['KeyA','MouseLeft']){
