@@ -129,12 +129,16 @@ try{
    await page.frameLocator('#game').getByRole('button',{name:'Return to games'}).tap();
    await page.locator('#menu').waitFor({state:'visible'});
    assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true);
-   const initial=page.viewportSize();
+   const initial=page.viewportSize(),portraitCount=await page.locator('#menu .comic-game').count();
    await page.setViewportSize({width:844,height:390});
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
    await page.setViewportSize(initial);
-   await page.waitForFunction(()=>document.querySelector('#menu .comic-game.scanned')===document.activeElement&&document.activeElement?.dataset.game==='taxi');
-   assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'A returning player still fits in portrait');
+   // WebKit can retain the focused landscape card until the media-query change
+   // fires. Wait for the portrait cards first, then test focus and fit separately.
+   await page.waitForFunction(count=>innerWidth<=600&&document.querySelectorAll('#menu .comic-game').length===count,portraitCount);
+   assert.ok(await page.evaluate(()=>document.querySelector('#menu .comic-game.scanned')===document.activeElement&&document.activeElement?.dataset.game==='taxi'),'Rotation must preserve focus and scan on the returning game');
+   const layout=await page.evaluate(()=>({width:innerWidth,height:innerHeight,scrollHeight:document.documentElement.scrollHeight}));
+   assert.ok(layout.scrollHeight<=layout.height+1,'A returning player still fits in portrait: '+JSON.stringify(layout));
    await page.screenshot({path:'hub-audit/mobile-'+(engine===webkit?'webkit':'chromium')+'.png',fullPage:true});
    await auditCataloguePaging(browser,device);
    results.push({name,passed:true});
