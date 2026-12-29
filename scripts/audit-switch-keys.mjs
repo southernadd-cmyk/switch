@@ -30,9 +30,11 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const url='http://127.0.0.1:'+server.address().port+'/switch/';
 const browser=await chromium.launch();
-async function open(prefs={}){
+async function open(prefs={},{clock=false}={}){
  const page=await(await browser.newContext({viewport:{width:1280,height:720},serviceWorkers:'block'})).newPage();
  page.setDefaultTimeout(10000);
+ // Before the page loads: timers set by the real clock could not be cancelled later.
+ if(clock)await page.clock.install();
  await page.addInitScript(p=>{if(window===top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify(p))},{autoScan:false,ttsEnabled:false,...prefs});
  await page.goto(url);await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
  return page;
@@ -50,7 +52,8 @@ async function scanTo(page,panel,name,next){
 const openKeys=async page=>{await click(page,'#menu','Accessibility settings');await click(page,'#settings','Test and calibrate');await click(page,'#calibration-controls','Choose switch keys')};
 async function play(page){await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.click());await click(page,'#info-controls','Play');await page.frameLocator('#game').locator('h1').waitFor();return page.frames()[1]}
 let failures=0;
-async function check(name,run){try{await run();console.log('PASS '+name)}catch(e){failures++;console.error('FAIL '+name+': '+e.message)}}
+// Close each check's windows: left open, they slow the later ones until the browser runs out of resources.
+async function check(name,run){try{await run();console.log('PASS '+name)}catch(e){failures++;console.error('FAIL '+name+': '+e.message)}finally{for(const context of browser.contexts())await context.close()}}
 try{
  await check('a switch player chooses both keys, then uses only those keys',async()=>{
   const page=await open();await openKeys(page);
@@ -180,6 +183,63 @@ try{
   const page=await open(),game=await play(page);
   await game.evaluate(()=>{window.trusted=[];addEventListener('keydown',e=>trusted.push(e.isTrusted))});
   await game.locator('#b').focus();await page.keyboard.press('Enter');assert.deepEqual(await game.evaluate(()=>trusted),[true]);
+ });
+ const mode=page=>page.evaluate(()=>{const p=JSON.parse(localStorage.getItem('switch-hub-v1'));return p.autoScan?p.autoInput:'manual'});
+ const shown=(page,id)=>page.waitForFunction(id=>!document.querySelector(id).hidden,id);
+ // Chosen by switch through automatic scanning: only that route needs the check.
+ const scanChoose=async(page,panel,name)=>{
+  for(let i=0;i<60;i++){if(await page.locator(panel+' button.scanned').filter({hasText:name}).count()){await page.keyboard.press('Enter');return}await page.clock.runFor(250)}
+  throw Error('Scan never reached '+name);
+ };
+ const askFor=async(page,name)=>{await click(page,'#menu','Accessibility settings');await scanChoose(page,'#settings',name);await shown(page,'#mode-check')};
+ await check('one switch cannot be locked out by a scanning mode',async()=>{
+  for(const [name,key] of [['Auto Scan','Space'],['Auto Scan','Enter'],['Auto input','Space']]){
+   const page=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});await askFor(page,name);
+   for(let i=0;i<12;i++){await page.clock.runFor(1500);await page.keyboard.press(key)}
+   assert.equal(await page.locator('#mode-check').isVisible(),true,name+' '+key+' cannot keep a mode it cannot use');
+   assert.equal(await mode(page),'single','A mode on trial is not saved');
+   await page.clock.fastForward(20000);await shown(page,'#settings');assert.equal(await mode(page),'single');
+   await page.waitForFunction(()=>/One switch mode/.test(document.querySelector('#switch-mode').textContent));
+  }
+ });
+ await check('two switches keep a new scanning mode',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});await askFor(page,'Auto Scan');
+  await page.clock.runFor(500);await page.keyboard.press('Space');await page.clock.runFor(500);
+  assert.match(await page.locator('#mode-check .scanned').innerText(),/Keep this mode/);
+  await page.keyboard.press('Enter');await shown(page,'#settings');assert.equal(await mode(page),'manual');
+  await page.clock.fastForward(60000);assert.equal(await mode(page),'manual');
+  const dual=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});await askFor(dual,'Auto input');
+  await dual.clock.runFor(1200);assert.match(await dual.locator('#mode-check .scanned').innerText(),/Keep this mode/);
+  await dual.keyboard.press('Enter');await shown(dual,'#settings');assert.equal(await mode(dual),'dual');
+ });
+ await check('leaving the check or using a pointer never strands the player',async()=>{
+  const page=await open({autoScan:true,autoInput:'single'},{clock:true});await askFor(page,'Auto input');
+  await page.reload();assert.equal(await mode(page),'single');
+  await click(page,'#menu','Accessibility settings');const input=page.locator('#settings button').filter({hasText:'Auto input'});
+  await input.focus();await page.keyboard.press('Enter');assert.equal(await mode(page),'dual','Native keyboard choices apply at once');
+  await click(page,'#settings','Back to games');
+  await click(page,'#menu','Accessibility settings');await page.locator('#settings button').filter({hasText:'Auto Scan'}).click();
+  assert.equal(await page.locator('#mode-check').isVisible(),false);assert.equal(await mode(page),'manual');
+ });
+ const gameTurnsScanOff=game=>game.evaluate(()=>{document.activeElement.blur();const off=()=>{removeEventListener('keydown',off);parent.postMessage({type:'narbe-scan-settings-changed',settings:{autoScan:false}},location.origin)};addEventListener('keydown',off)});
+ await check('one switch recovers when a game turns automatic scanning off',async()=>{
+  for(const key of ['Space','Enter']){
+   const page=await open({autoScan:true,autoInput:'single'},{clock:true});const game=await play(page);await gameTurnsScanOff(game);
+   await page.keyboard.press(key);await page.waitForTimeout(100);assert.equal(await mode(page),'manual');
+   for(let i=0;i<5;i++){await page.clock.runFor(1000);await page.keyboard.press(key)}
+   assert.equal(await mode(page),'manual','Not before the player has had time');
+   await page.clock.fastForward(31000);assert.equal(await mode(page),'single',key);
+  }
+ });
+ await check('two switches keep a mode chosen inside a game, and an untried one is asked about on leaving',async()=>{
+  const page=await open({autoScan:true,autoInput:'single'},{clock:true});const game=await play(page);await gameTurnsScanOff(game);
+  await page.keyboard.press('Enter');await page.waitForTimeout(100);
+  for(let i=0;i<6;i++){await page.clock.runFor(500);await page.keyboard.press('Space')}
+  await page.clock.fastForward(60000);assert.equal(await mode(page),'manual');
+  const other=await open({autoScan:true,autoInput:'single'},{clock:true});const second=await play(other);await gameTurnsScanOff(second);
+  await other.keyboard.press('Space');await other.waitForTimeout(100);assert.equal(await mode(other),'manual');
+  await other.locator('#back').click();await shown(other,'#mode-check');assert.equal(await mode(other),'single');
+  await other.clock.fastForward(60000);await shown(other,'#menu');assert.equal(await mode(other),'single');
  });
 }finally{await browser.close();server.close()}
 process.exitCode=failures?1:0;
