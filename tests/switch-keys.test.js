@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch,autoPause,needsModeCheck} from '../core.js';
+import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch,autoPause,needsModeCheck,needsProfileCheck} from '../core.js';
 import {scanState,messages} from '../protocol.js';
 const key=(code,k=code)=>({code,key:k});
 test('standard keys are the default and need no translation',()=>{
@@ -70,4 +70,12 @@ test('normal switch hints name switch roles, not physical keyboard keys',async()
  assert.match(switchModeHelp(true,true),/your switch to resume/);
  assert.doesNotMatch(switchModeHelp(true,true),/Pause switch/,'One switch is named, not a second one');
  for(const state of [[true],[false],[true,true],[true,false,true]])assert.doesNotMatch(switchModeHelp(...state),/\b(?:Space|Enter|Tab|Escape)\b/);
+});
+test('changing player is checked when the switches in use might stop working',()=>{
+ const one=preferences({autoScan:true,autoInput:'single'}),two=preferences({autoScan:false}),dual=preferences({autoScan:true,autoInput:'dual'});
+ assert.equal(needsProfileCheck(one,two),true);assert.equal(needsProfileCheck(one,dual),true);
+ assert.equal(needsProfileCheck(two,one),false);assert.equal(needsProfileCheck(one,{...one,scanInterval:4000}),false);
+ const own={...one,nextKey:'KeyA'};
+ assert.equal(needsProfileCheck(own,one),true,'KeyA does nothing for the other player');
+ assert.equal(needsProfileCheck(one,own),false,'Space and Enter still work for the other player');
 });
