@@ -127,9 +127,9 @@ export function selectProfile(state,index,current){
 
 const descriptions={
 'clockwork-nightingale':[
-'A music box sits by a garden window at dusk. Choose two or three notes, wind the key, and a bird may land on the sill and answer with its real song.',
-'Each clue hints at a call. Find any two window birds and six more wait in the hedge. Can you collect all eighteen in your field journal?',
-'Play one call at a time. Nothing is timed, wrong calls cost nothing, and your journal is saved for this player.'
+'At dawn, birds sing in each other’s silences. Each one has its own rhythm of singing and resting, and you decide when it comes in.',
+'Fill every beat, and let nobody sing over anybody. There are 24 choruses in four gardens, and the birds fly in and perform each one you solve.',
+'Nothing is timed, and you can move any bird as often as you like. In free play you can still collect all eighteen garden birds.'
 ],
  'the-goblins-rest':[
   'You run a goblin tavern in a fantasy town. The King expects tribute at his feast in twelve days, and your regulars belong to rival factions.',

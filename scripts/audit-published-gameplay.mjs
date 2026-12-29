@@ -238,14 +238,15 @@ try{
      break;
     }
     case 'clockwork-nightingale':{
-     await capture('landing',/^Rise$/i);
-     await choose(/^Rise$/i);await choose(/^Rise$/i);
-     await capture('call-ready',/^Wind the key$/i);
-     await choose(/^Wind the key$/i);
-     await page.waitForTimeout(2500);
-     await capture('bird-visit',/Menu.*journal/i);
-     await choose(/Menu.*journal/i);
-     await capture('journal',/Journal|Repeat|Settings/i);
+     await capture('landing',/^Start Story$/i);
+     await choose(/^Start Story$/i);
+     await capture('chorus',/^Dunnock/i);
+     await choose(/^Dunnock/i);
+     await capture('placing',/^Beat 1$/i);
+     await choose(/^Beat 1$/i);
+     await choose(/^Chaffinch/i);await choose(/^Beat 3$/i);
+     await choose(/^Great tit/i);await choose(/^Beat 5$/i);
+     await capture('solved',/^Next chorus$/i);
      break;
     }
   
