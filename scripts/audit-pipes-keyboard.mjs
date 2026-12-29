@@ -96,6 +96,8 @@ try{
    await focusAction(label);
    await page.keyboard.press(key);
   }
+  // Everything that is not a row or a placement is on its own page.
+  async function control(label,key){await go('Board controls');await go(label,key)}
   await focusAction('How to play');
   await page.keyboard.press('Tab');
   assert.equal((await active()).label,'Start game');
@@ -124,7 +126,7 @@ try{
   assert.equal(await frame.evaluate(()=>b.used),1);
   await go('Undo placement');
   assert.equal(await frame.evaluate(()=>b.used),0);
-  await go('Inspect board');
+  await control('Inspect board');
   await go('Inspect rows');
   await go('Row 1');
   await go('Column 1','Space');
@@ -132,7 +134,7 @@ try{
   await visual.capture(page,frame,'board-detail');
   await go('Return to game');
   assert.equal(await frame.evaluate(()=>b.used),0,'inspection is read only');
-  await go('Pause');
+  await control('Pause');
   await go('Options');
   assert.equal(await frame.evaluate(()=>scan.getSettings().autoScan&&!items.some(a=>a.label.startsWith('Auto Scan'))),true);
   await go('Back');
@@ -145,7 +147,7 @@ try{
    await go('Row '+(Math.floor(i/width)+1));
    await go('Place · Col '+(i%width+1),'Space');
   }
-  await go('Run water…');
+  await control('Run water…');
   await go('Run water now','Space');
   await frame.waitForFunction(()=>mode==='result'&&cleared(b),null,{timeout:15000});
   await visual.capture(page,frame,'round-result');
@@ -153,7 +155,7 @@ try{
   await go('Next round');
   while(await frame.evaluate(()=>mode==='specialIntro'))await go('Continue');
   assert.equal(await frame.evaluate(()=>round===1&&mode==='row'),true);
-  await go('Pause','Space');
+  await control('Pause','Space');
   await go('Exit game…');
   await go('Exit to Hub');
   await page.locator('#menu').waitFor({state:'visible',timeout:15000});

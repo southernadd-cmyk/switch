@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
+import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -203,15 +203,21 @@ function chooseMode(next){
 }
 // Long enough for the instructions and a few slow scan steps.
 const modeCheckSeconds=p=>30+4*p.scanInterval/1000;
-function startModeCheck(next){
- const seconds=modeCheckSeconds(next);
- modeCheck={previous:prefs,origin:panel,timer:setTimeout(()=>finishModeCheck(false),seconds*1000)};
+// `players` is set when the settings on trial are another player's: which player to try.
+function startModeCheck(next,players=null){
+ const seconds=modeCheckSeconds(next),was='Player '+(profiles.selected+1);
+ modeCheck={previous:prefs,previousProfiles:profiles,was,players,origin:panel,timer:setTimeout(()=>finishModeCheck(false),seconds*1000)};
  prefs=next;
  modeTitle.textContent=next.autoScan?'Keep Select + Pause?':'Keep two-switch scanning?';
  modeText.textContent='This mode needs two switches. '+(next.autoScan?'Wait for the highlight to reach Keep this mode, then press Select switch.':'Press Next switch to move to Keep this mode, then press Select switch.')+' If you do not choose within '+seconds+' seconds, your old mode comes back.';
+ if(players){
+  profiles=players;const name='Player '+(players.selected+1);
+  modeTitle.textContent='Change to '+name+'?';
+  modeText.textContent=name+(next.autoScan&&!autoPause(next)?' uses other switches. ':' uses two switches. ')+(next.autoScan?'Wait for the highlight to reach Keep '+name+', then press '+(autoPause(next)?'Select switch':'the switch that '+name+' uses')+'.':'Press Next switch to move to Keep '+name+', then press Select switch.')+' If you do not choose within '+seconds+' seconds, '+was+' comes back.';
+ }
  modeControls.replaceChildren();
- button(modeControls,'Keep this mode',()=>finishModeCheck(true));
- button(modeControls,'Go back',()=>finishModeCheck(false),'Return to your old mode');
+ button(modeControls,players?'Keep Player '+(players.selected+1):'Keep this mode',()=>finishModeCheck(true));
+ button(modeControls,'Go back',()=>finishModeCheck(false),'Return to '+(players?was:'your old mode'));
  show(modePanel);
  const message=modeTitle.textContent+' '+modeText.textContent;
  announceStatus(modeTitle.textContent);say(message,schedule);
@@ -219,18 +225,18 @@ function startModeCheck(next){
 function endModeCheck(keep=false){
  if(!modeCheck)return;
  clearTimeout(modeCheck.timer);
- if(!keep)prefs=modeCheck.previous;
+ if(!keep){prefs=modeCheck.previous;profiles=modeCheck.previousProfiles}
  modeCheck=null;
 }
 function finishModeCheck(keep){
- const {origin}=modeCheck;
+ const {origin,players,was}=modeCheck;
  endModeCheck(keep);
  // The last press may still be held or bounce. Do not treat it as a choice.
  const now=performance.now();lastInput={Space:now,Enter:now};held={Space:true,Enter:true};
  persist();
- if(origin===calibration)renderCalibration();else if(origin===settings)renderSettings();
+ if(origin===calibration)renderCalibration();else if(origin===settings)renderSettings();else if(origin===profilePanel)renderProfiles();
  show(origin);
- const message=keep?'New mode kept.':'Your old mode is back.';
+ const message=players?(keep?'Player '+(profiles.selected+1)+' selected.':was+' is back.'):keep?'New mode kept.':'Your old mode is back.';
  announceStatus(message);say(message,schedule);
 }
 // Games change the same setting, but own the screen. If a switch press turned on a mode
@@ -329,7 +335,10 @@ function captureKey(e){
 }
 function renderProfiles(){
  profileControls.replaceChildren();
- profiles.slots.forEach((slot,i)=>{const current=i===profiles.selected;const b=button(profileControls,'Player '+(i+1)+(current?' — active':slot?'':' — new'),()=>{profiles=selectProfile(profiles,i,prefs);prefs=preferences(profiles.slots[i]);persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan&&!autoPause(slot)?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
+ profiles.slots.forEach((slot,i)=>{const current=i===profiles.selected;const b=button(profileControls,'Player '+(i+1)+(current?' — active':slot?'':' — new'),()=>{const players=selectProfile(profiles,i,prefs),next=preferences(players.slots[i]);
+  // The next player's settings may need switches this player does not have.
+  if(switchChoosing&&needsProfileCheck(prefs,next)){startModeCheck(next,players);return}
+  profiles=players;prefs=next;persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan&&!autoPause(slot)?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
  button(profileControls,'Back to games',()=>show(menu));
 }
 function show(p){endCapture();if(p!==modePanel)endModeCheck();modePanel.hidden=p!==modePanel;genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}

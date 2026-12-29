@@ -221,6 +221,36 @@ try{
   await click(page,'#menu','Accessibility settings');await page.locator('#settings button').filter({hasText:'Auto Scan'}).click();
   assert.equal(await page.locator('#mode-check').isVisible(),false);assert.equal(await mode(page),'manual');
  });
+ // Player 1 plays with one switch; player 2 is already saved with other settings.
+ const withPlayers=(first,second)=>open({autoScan:true,autoInput:'single',scanInterval:1000,...first},{clock:true}).then(async page=>{
+  await page.evaluate(second=>{const p=JSON.parse(localStorage.getItem('switch-hub-v1'));localStorage.setItem('switch-hub-profiles-v1',JSON.stringify({selected:0,slots:[p,{...p,nextKey:'Space',selectKey:'Enter',...second},null,null]}))},second);
+  await page.reload();await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);return page;
+ });
+ const player=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')).selected+1);
+ const choosePlayer=async(page,name,key='Enter')=>{
+  await click(page,'#menu','Select profile');
+  for(let i=0;i<60;i++){if(await page.locator('#profiles button.scanned').filter({hasText:name}).count()){await page.keyboard.press(key);return}await page.clock.runFor(250)}
+  throw Error('Scan never reached '+name);
+ };
+ await check('choosing another player cannot lock out one switch',async()=>{
+  for(const [first,second,key] of [[{},{autoScan:false},'Space'],[{},{autoScan:false},'Enter'],[{},{autoInput:'dual',spaceBrake:true},'Space'],[{nextKey:'KeyA',selectKey:'Enter'},{},'a']]){
+   const page=await withPlayers(first,second);await choosePlayer(page,'Player 2',key);await shown(page,'#mode-check');
+   for(let i=0;i<10;i++){await page.clock.runFor(1500);await page.keyboard.press(key)}
+   assert.equal(await player(page),1,'A player on trial is not saved');
+   await page.clock.fastForward(30000);await shown(page,'#profiles');assert.equal(await player(page),1);assert.equal(await mode(page),'single');
+   const slot=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-profiles-v1')).slots[1]);
+   assert.equal(slot.autoScan,second.autoScan??true,'The other player keeps their own settings');
+  }
+ });
+ await check('two switches keep another player, and an ordinary change is not questioned',async()=>{
+  const page=await withPlayers({},{autoScan:false});await choosePlayer(page,'Player 2');await shown(page,'#mode-check');
+  await page.clock.runFor(500);await page.keyboard.press('Space');await page.clock.runFor(500);
+  assert.match(await page.locator('#mode-check .scanned').innerText(),/Keep Player 2/);
+  await page.keyboard.press('Enter');await shown(page,'#profiles');assert.equal(await player(page),2);assert.equal(await mode(page),'manual');
+  await page.clock.fastForward(60000);assert.equal(await player(page),2);
+  const same=await withPlayers({},{scanInterval:3000});await choosePlayer(same,'Player 2');await same.waitForTimeout(100);
+  assert.equal(await same.locator('#mode-check').isVisible(),false);assert.equal(await player(same),2);
+ });
  const gameTurnsScanOff=game=>game.evaluate(()=>{document.activeElement.blur();const off=()=>{removeEventListener('keydown',off);parent.postMessage({type:'narbe-scan-settings-changed',settings:{autoScan:false}},location.origin)};addEventListener('keydown',off)});
  await check('one switch recovers when a game turns automatic scanning off',async()=>{
   for(const key of ['Space','Enter']){

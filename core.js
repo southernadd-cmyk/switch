@@ -75,6 +75,11 @@ export function needsModeCheck(from,to){
  const demand=p=>!p.autoScan?2:autoPause(p)?1:0;
  return demand(to)>demand(from);
 }
+/** True when another player's settings might not answer to the switches in use now: they
+ *  ask for more buttons, or ignore a key that works for the current player. */
+export function needsProfileCheck(from,to){
+ return needsModeCheck(from,to)||[from.nextKey,from.selectKey].some(id=>!switchCommand({code:id,key:id},to));
+}
 /** Replace a player's chosen switch key inside a game with the Space or Enter it expects. */
 /** role(command,event) may give a press the other button's job; it is asked once per event. */
 export function forwardSwitchKey(e,p,role=command=>command){
