@@ -22,6 +22,10 @@ export function validate(raw,entry,origin){
   if(raw.keyboardNavigation!==undefined&&raw.keyboardNavigation!==1)throw Error('Invalid keyboard navigation version');
   return {...entry,profileSaves:raw.profileSaves,keyboardNavigation:raw.keyboardNavigation,achievements,title:entry.displayTitle??raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
 }
+/** Games whose cover the hub publishes itself: a captured screen, or a file in previews/. */
+const hubCovers=new Set([...games.map(g=>g.id),'clockwork-nightingale']);
+/** Where to look for a game's cover, best first. Never a file known not to exist: waiting for it to fail kept covers blank. */
+export const coverSources=game=>[hubCovers.has(game.id)&&'previews/'+game.id+'.webp',game.image].filter(Boolean);
 // Alphabetical, so a game keeps its place however it joined. A leading article is ignored: The Office is under O.
 const sortTitle=game=>game.title.replace(/^(?:the|an?)\s+/i,'');
 export const byTitle=(a,b)=>sortTitle(a).localeCompare(sortTitle(b),'en',{sensitivity:'base',numeric:true});
