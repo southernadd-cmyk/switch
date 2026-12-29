@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {registry,validate,loadCatalogue} from '../catalogue.js';
+import test from 'node:test';import assert from 'node:assert/strict';import {registry,validate,loadCatalogue,coverSources} from '../catalogue.js';import {readdirSync} from 'node:fs';
 const origin='https://southernadd-cmyk.github.io',entry=registry[0],raw={schemaVersion:1,id:entry.id,title:'Office',description:'Wrestling',version:'1.0',launchPath:'./',image:'cover.png',standalone:true,hubs:{switch:true,benny:true}};
 test('valid manifest updates metadata and confines paths',()=>{const g=validate(raw,entry,origin);assert.equal(g.title,'THE OFFICE - Wrestling Management');assert.equal(g.path,entry.path);assert.equal(g.image,origin+entry.path+'cover.png')});
 test('opt out is respected',()=>assert.equal(validate({...raw,hubs:{switch:false,benny:true}},entry,origin),null));
@@ -63,4 +63,11 @@ test('portrait paging keeps each game reachable exactly once, including filtered
   assert.equal(last.pages,Math.max(1,Math.ceil(count/size)));
   assert.deepEqual(Array.from({length:last.pages},(_,i)=>cataloguePage(list,i,size).entries).flat(),list);
  }
+});
+test('covers are asked for only where they exist',()=>{
+ const image=origin+'/broom/cover.webp';
+ assert.deepEqual(coverSources({id:'broom',image}),[image],'A discovered game uses its own cover');
+ assert.deepEqual(coverSources({id:'taxi',image}),['previews/taxi.webp',image]);
+ assert.deepEqual(coverSources({id:'broom',image:null}),[]);
+ for(const file of readdirSync(new URL('../previews/',import.meta.url)))assert.equal(coverSources({id:file.replace('.webp','')})[0],'previews/'+file);
 });
