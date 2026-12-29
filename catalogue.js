@@ -60,7 +60,7 @@ export function extendRegistry(raw){
  */
 export const publishedGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',manifest:'/civ2/hub.config.json',launchQuery:{switch:'1'},discovered:true},
  {id:'the-goblins-rest',title:"The Goblin's Rest",description:'Fantasy tavern management',symbol:'🍺',path:'/goblins-rest/',manifest:'/goblins-rest/hub.config.json',discovered:true},
- {id:'clockwork-nightingale',title:'The Clockwork Nightingale',description:'Birdsong music box',symbol:'🐦',path:'/clockwork-nightingale-playtest/',manifest:'/clockwork-nightingale-playtest/hub.config.json',discovered:true}
+ {id:'clockwork-nightingale',title:'Dawn Chorus',description:'Birdsong puzzles',symbol:'🐦',path:'/clockwork-nightingale-playtest/',manifest:'/clockwork-nightingale-playtest/hub.config.json',discovered:true}
 ];
 /**
  * Games being tested in the hub before players see them. Listed only when the hub is

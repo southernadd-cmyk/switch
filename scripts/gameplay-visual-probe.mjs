@@ -25,7 +25,7 @@ export const checkpoints = Object.freeze({
  unremembered:['opening-orders','commander-view','commander-actions'],
  civ2:['engine-menu','first-turn','unit-orders'],
  'the-goblins-rest':['hire-helper','buy-stock','daily-special','first-service'],
- 'clockwork-nightingale':['landing','call-ready','bird-visit','journal']
+ 'clockwork-nightingale':['landing','chorus','placing','solved']
 });
 export const conditions = Object.freeze(['desktop','compact-853x480','reflow-320','text-spacing','text-200-proxy','forced-colours']);
 
