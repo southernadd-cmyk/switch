@@ -180,7 +180,12 @@ try{
    await click('#advanced-controls','Enhanced voices');await inspect(page,'advanced-enhanced',config);
    await click('#advanced-controls','Speech options');await click('#advanced-controls','Display options');await click('#advanced-controls','Scanning options');await inspect(page,'advanced-scan',config);
    await click('#advanced-controls','Back to settings');
-   await click('#settings','Test and calibrate switches');await inspect(page,'calibration',config);await click('#calibration-controls','Choose switch keys');await inspect(page,'switch-keys',config);await click('#switch-keys-controls','Set both buttons');await inspect(page,'switch-keys-waiting',config);await click('#switch-keys-controls','Cancel');await click('#switch-keys-controls','Back to switch test');await click('#calibration-controls','Back to settings');
+   await click('#settings','Test and calibrate switches');await inspect(page,'calibration',config);await click('#calibration-controls','Choose switch keys');await inspect(page,'switch-keys',config);await click('#switch-keys-controls','Set both buttons');await inspect(page,'switch-keys-waiting',config);await click('#switch-keys-controls','Cancel');await click('#switch-keys-controls','Back to switch test');
+   // Only a switch press opens the mode check, so let automatic scanning reach the button.
+   const changeMode=()=>page.locator('#calibration-controls button').filter({hasText:'Change scanning mode'}).click();
+   await changeMode();await page.locator('#calibration-controls button.scanned').filter({hasText:'Change scanning mode'}).waitFor();await page.keyboard.press('Enter');
+   await inspect(page,'mode-check',config);await click('#mode-check-controls','Go back');await changeMode();
+   await click('#calibration-controls','Back to settings');
    await click('#settings','Getting started');await inspect(page,'tutorial',config);await click('#tutorial-controls','Back to games');
    await click('#menu','Accessibility settings');
    await click('#settings','Teachers and carers');await inspect(page,'support',config);await click('#support-controls','Back to settings');

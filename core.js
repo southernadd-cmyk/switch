@@ -69,6 +69,12 @@ const isTextField=el=>el?.isContentEditable||el?.tagName==='TEXTAREA'||el?.tagNa
 // A player's hardware setup is a profile choice, never inferred from input history.
 // Both buttons must work as Select for a lone switch, including after a helper's press.
 export function autoPause(p){return p.autoScan&&p.autoInput==='dual'}
+/** True when a change asks more of the player's switches than before: automatic One switch
+ *  needs any button, Select + Pause needs button 2, and manual scanning needs both. */
+export function needsModeCheck(from,to){
+ const demand=p=>!p.autoScan?2:autoPause(p)?1:0;
+ return demand(to)>demand(from);
+}
 /** Replace a player's chosen switch key inside a game with the Space or Enter it expects. */
 /** role(command,event) may give a press the other button's job; it is asked once per event. */
 export function forwardSwitchKey(e,p,role=command=>command){

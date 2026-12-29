@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch,autoPause} from '../core.js';
+import {preferences,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,assignSwitchKey,customSwitchKeys,profileState,createMouseSwitch,autoPause,needsModeCheck} from '../core.js';
 import {scanState,messages} from '../protocol.js';
 const key=(code,k=code)=>({code,key:k});
 test('standard keys are the default and need no translation',()=>{
@@ -39,6 +39,13 @@ test('automatic input roles are explicit, validated and local to a player',()=>{
  assert.equal(autoPause({...dual,autoScan:false}),false);
  assert.equal(autoPause(profileState(null,dual).slots[0]),true);
  assert.ok(!('autoInput' in scanState(dual)),'A game cannot change the physical input mode');
+});
+
+test('only a mode that asks more of the switches needs checking first',()=>{
+ const one=preferences({}),dual=preferences({autoInput:'dual'}),manual=preferences({autoScan:false});
+ for(const [from,to] of [[one,dual],[one,manual],[dual,manual]]){assert.equal(needsModeCheck(from,to),true);assert.equal(needsModeCheck(to,from),false)}
+ for(const p of [one,dual,manual])assert.equal(needsModeCheck(p,{...p,scanInterval:5000}),false);
+ assert.equal(needsModeCheck(manual,preferences({autoScan:false,autoInput:'dual'})),false);
 });
 
 test('a claimed mouse press is hidden to its end, once, and Shift, touch and keyboard clicks are not',()=>{
