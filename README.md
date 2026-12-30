@@ -8,24 +8,33 @@ Switch Game Hub brings together games built around accessible choice-making rath
 
 ## Getting started
 
-1. Open the hub in a modern browser. No account or installation is required.
-2. Choose **Start here**, the first option, to practise with one or two switches, or **Select profile** to choose one of four local player slots.
-3. Connect your switches. Enter and Space work straight away; for switches that send other keys or mouse clicks, use **Choose switch keys** under **Accessibility settings → Test and calibrate switches**. A keyboard can be used for practice.
-4. Open **Accessibility settings** to change scan mode, speed or speech, or use **Test and calibrate switches** and **Getting started**.
-5. Select a game to read its description, controls, session type and save behaviour, then choose Play. The Recently played shortcut can launch directly.
-6. Use the game's return-to-hub action when finished.
+1. [Open the Hub](https://southernadd-cmyk.github.io/switch/) in a modern browser. There is no account or installation.
+2. On the welcome screen, read about the project or follow the links to Benny's Hub, the GitHub project and the accessibility guide. Choose **Enter the Hub** or **Enter & don’t show again**; About → Welcome screen reopens it at any time.
+3. Select **Start here** to practise with one or two switches, or **Select profile** to choose one of four local player slots. If a player has already played, Start here is also available in the game library.
+4. Connect your switches. Use **Accessibility settings → Test and calibrate switches → Choose switch keys** to configure a different keyboard or mouse mapping if needed. Configure your scan mode, speed, speech and input filtering before playing.
+5. Choose a game, read its information, then select Play. **Continue playing** opens the most recent game for the selected player; **Surprise me** suggests a game and never launches it without a choice.
+6. Use the game's **Return to Hub** or **Exit** action when finished.
 
-| Input | Automatic scanning | Two-switch manual scanning |
-| --- | --- | --- |
-| Enter | Select highlighted choice; resume a paused or parked scan | Select highlighted choice |
-| Space | One switch: choose. Select + Pause: pause or resume, never choose. Both modes resume a parked scan. | Advance to next choice |
-| Mouse/touch | Select a visible button | Select a visible button |
+### Switch controls
 
-The table shows the standard keys. Custom keyboard and mouse bindings have the same roles. Under **Accessibility settings → Auto input**, choose **One switch** (either button selects) or **Select + Pause** (button 1 pauses or resumes, button 2 selects). The Hub saves this per player for automatic scanning, including inside games. Manual scanning keeps Next and Select.
+| Mode | How to play |
+| --- | --- |
+| One switch (automatic scanning) | Wait for the highlight, then press your switch to choose. |
+| Two switches (manual scanning) | Next switch advances the highlight; Select switch chooses. |
+| Two switches (automatic scanning, Select + Pause) | Pause switch pauses or resumes scanning; Select switch chooses. |
+| Mouse or touch | Select a visible control directly. |
 
-New players start with automatic scanning, a two-second scan interval and speech enabled. Profiles without an explicit input choice start in One switch for automatic scanning, even if a helper previously used Select. Two-switch automatic players should set Select + Pause before playing. See [the accessibility specification](accessibility.md) for all settings, scan behaviour and limitations.
+When scanning is paused or parked, resume it with a switch before choosing. Routine switch play does not require precise timing, holding switches or pressing a pair together. Many games use untimed or turn-based decisions; individual game rules vary.
+
+New players start with automatic scanning, a two-second scan interval and speech enabled. Under Accessibility settings → Auto input, choose One switch or Select + Pause explicitly. Two-switch automatic players should configure Select + Pause before playing. Manual mode retains Next and Select. For keyboard equivalents and custom mappings, see the setup/calibration screens and [accessibility specification](accessibility.md).
+
+### Browsing games
+
+**Choose a game** opens the alphabetical game library. On larger landscape screens a list of titles sits next to a preview that updates as the scan highlight moves; the preview is not an additional switch stop. Compact displays show short summaries instead. Select a title for more detailed information and a Play action. Browse by genre, Recently played and paginated browsing provide alternative paths. Larger text and shorter screens reduce the number of choices per page rather than shrinking the text. [Open the library directly](https://southernadd-cmyk.github.io/switch/?view=library) to skip the welcome and home screens.
 
 ## Games
+
+The catalogue includes 20 games as of 30 December 2026. All are in development; the [live library](https://southernadd-cmyk.github.io/switch/?view=library) is the current catalogue.
 
 | Game | Style | Play / source |
 | --- | --- | --- |
@@ -50,20 +59,22 @@ New players start with automatic scanning, a two-second scan interval and speech
 | Far Lantern | Untimed space trading, odd jobs and exploration in a whole galaxy, with dry humour | [Play](https://southernadd-cmyk.github.io/far-lantern/) · [Source](https://github.com/southernadd-cmyk/far-lantern) |
 | Thornmoot | Hidden-role game: question five bluffing goblins and find the tyrant among them | [Play](https://southernadd-cmyk.github.io/thornmoot/) · [Source](https://github.com/southernadd-cmyk/thornmoot) |
 
-**Hardware testing:** the project maintainer has tested the most recent version of every game then in this table with physical switches, using both one and two switches (reported 23 December 2026). The switches were a [Pretorian SimplyWorks Switch Set](https://www.pretorianuk.com/simplyworks-switch-set/): two wireless buttons and a USB receiver. Testing was in Google Chrome on Windows 11, across all settings. See [the testing details](accessibility.md#evidence-available).
+**Hardware testing:** on 23 December 2026 the maintainer reported one- and two-switch testing of the 14 games available at that time, with a [Pretorian SimplyWorks Switch Set](https://www.pretorianuk.com/simplyworks-switch-set/) in Chrome on Windows 11. This evidence does not cover games added later or every subsequent release. See [the named games and testing details](accessibility.md#evidence-available). Automated browser testing is separate from physical-switch and audible-speech verification.
 
 The first five are the original registered games. The catalogue supports additional games and pagination. Direct play links launch standalone editions; use the hub for profile-aware launches and shared access preferences.
 
 ## Hub features
 
+- **Welcome:** a switch-accessible introduction, credit to Benny's Hub, project and accessibility-guide links, persistent optional dismissal, and reopening through About.
+- **Home:** personalised play-again, discovery and surprise choices, or a guided introduction for new players.
 - **Select profile:** four local slots, active-player label, automatic preference saving and separate history and milestones.
 - **Recently played:** up to five distinct recent games per player, with a quick replay option.
 - **Achievements:** optional personal milestones and game-specific achievements, with earned/not-yet-earned labels and a hide/show preference.
 - **Accessibility settings:** automatic/manual scanning, scan interval, speech, automatic input mode and a choice of switch keys or mouse clicks (under Test and calibrate switches); advanced display, speech and scanning settings.
 - **Practice:** calibration counters, input filtering, a selectable practice target and a guided one-/two-switch tutorial that does not change saved controls.
 - **Teachers and carers:** guidance on setup, play sessions, troubleshooting and privacy; read-only player summaries and confirmed local profile deletion.
-- **About:** accessible design overview with spoken information.
-- **Game catalogue:** real previews, game information, validated live manifests and paginated browsing as the catalogue grows.
+- **About:** accessible design overview with spoken information, feedback, accessibility statement and the welcome screen.
+- **Game catalogue:** alphabetical list with scan-linked artwork and descriptions on larger screens, compact summaries on smaller screens, detailed game information, validated live manifests and pagination.
 
 ## Profiles, progress and privacy
 
@@ -77,7 +88,7 @@ Achievements are for enjoyment. They are not grades, clinical outcomes, measures
 
 ## Accessibility approach
 
-The launcher provides scan highlighting and text status, optional browser speech, adjustable scan speed, neutral scan stops, input filtering, parking, speech wait, high contrast, larger text and reduced motion. Routine desktop interaction is designed to fit one screen; narrow displays may scroll. Each game must independently implement accessible gameplay, exit routes and compatible shared preferences.
+The launcher provides scan highlighting and text status, optional browser speech, adjustable scan speed, neutral scan stops, input filtering, parking, speech wait, high contrast, larger text and reduced motion. Routine desktop interaction is designed to fit one screen; narrow displays, browser zoom and enlarged text may require reflow or scrolling. Each game must independently implement accessible gameplay, exit routes and compatible shared preferences.
 
 See [accessibility.md](accessibility.md) for the current implementation, developer requirements, game-specific acceptance criteria, physical-switch evidence and known limitations. WCAG 2.2 AA is a design target, not a certification claim.
 
@@ -139,6 +150,6 @@ The hub's own code is available under the [MIT licence](LICENSE). This does not 
 
 ## Credits and reporting
 
-The hub retains compatibility with [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Functional typography uses Lexend; display headings use Mooli (both SIL Open Font License). See individual game repositories for their code, art, audio, narrative and third-party licence notices. Do not assume that all game assets share a single licence.
+The Hub is inspired by [Benny's Hub (SwitchedGames)](https://switchedgames.org/) and its work making games accessible to switch users. It retains compatibility with [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). Functional typography uses Lexend; display headings use Mooli (both SIL Open Font License). See individual game repositories for their code, art, audio, narrative and third-party licence notices. Do not assume that all game assets share a single licence.
 
 When reporting a problem, include the game, browser/device, switch mode, access settings, steps to reproduce, expected and actual behaviour. Do not include personal learner information. Physical switch feedback is particularly valuable.
