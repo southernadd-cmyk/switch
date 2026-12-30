@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {registry,validate,loadCatalogue,coverSources} from '../catalogue.js';import {readdirSync} from 'node:fs';
+import test from 'node:test';import assert from 'node:assert/strict';import {registry,validate,loadCatalogue,coverSources,withHubPreviews} from '../catalogue.js';import {readdirSync} from 'node:fs';
 const origin='https://southernadd-cmyk.github.io',entry=registry[0],raw={schemaVersion:1,id:entry.id,title:'Office',description:'Wrestling',version:'1.0',launchPath:'./',image:'cover.png',standalone:true,hubs:{switch:true,benny:true}};
 test('valid manifest updates metadata and confines paths',()=>{const g=validate(raw,entry,origin);assert.equal(g.title,'THE OFFICE - Wrestling Management');assert.equal(g.path,entry.path);assert.equal(g.image,origin+entry.path+'cover.png')});
 test('opt out is respected',()=>assert.equal(validate({...raw,hubs:{switch:false,benny:true}},entry,origin),null));
@@ -70,4 +70,16 @@ test('covers are asked for only where they exist',()=>{
  assert.deepEqual(coverSources({id:'taxi',image}),['previews/taxi.webp',image]);
  assert.deepEqual(coverSources({id:'broom',image:null}),[]);
  for(const file of readdirSync(new URL('../previews/',import.meta.url)))assert.equal(coverSources({id:file.replace('.webp','')})[0],'previews/'+file);
+});
+
+test('optimized cover hints apply only to the exact same owner-controlled manifest image',()=>{
+ const image=origin+'/broom/cover.webp',entry=extendRegistry([{id:'broom',path:'/broom/'}]).at(-1);
+ const [g]=withHubPreviews([entry],{schemaVersion:1,covers:[{id:'broom',source:image}]},origin);
+ assert.deepEqual(coverSources({...g,image}),['previews/broom.webp',image]);
+ assert.deepEqual(coverSources({...g,image:origin+'/broom/new.webp'}),[origin+'/broom/new.webp']);
+ for(const source of ['https://untrusted.example/broom/cover.webp',origin+'/taxi/cover.webp',image+'?other=1']){
+  const [candidate]=withHubPreviews([entry],{schemaVersion:1,covers:[{id:'broom',source}]},origin);
+  assert.deepEqual(coverSources({...candidate,image}),[image]);
+ }
+ assert.deepEqual(coverSources({...withHubPreviews([entry],null,origin)[0],image}),[image]);
 });
