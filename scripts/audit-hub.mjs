@@ -319,14 +319,14 @@ try{
    assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
     
-    await document.fonts.load('24px Lexend');await document.fonts.load('600 24px Lexend');await document.fonts.load('24px Mooli');
+    await document.fonts.load('24px Lexend');await document.fonts.load('600 24px Lexend');
     const rect=e=>e.getBoundingClientRect();
     const tiles=[...document.querySelectorAll('#menu button')].map(b=>{
      const r=rect(b),parent=rect(b.closest('.comic-gallery,.comic-navigation'));return {label:b.innerText,fit:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&(innerWidth<=600||r.bottom<=innerHeight+1)&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1&&r.left>=parent.left-1&&r.right<=parent.right+1,labels:[...b.querySelectorAll('strong,small,.symbol')].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const t=rect(e);return t.top>=r.top-1&&t.left>=r.left-1&&t.bottom<=r.bottom+1&&t.right<=r.right+1&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1})};
     });
     return {tiles,images:document.querySelectorAll('#menu .comic-game img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,0,'No thumbnail in each game row');assert.ok(await page.locator('#menu .comic-game .game-blurb').evaluateAll(els=>els.every(e=>e.textContent.trim())));assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.library-quick').isVisible());assert.ok(await page.locator('.library-tools').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
+   assert.equal(result.images,0,'No thumbnail in each game row');assert.ok(await page.locator('#menu .comic-game .game-blurb').evaluateAll(els=>els.every(e=>e.textContent.trim())));assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.library-quick').isVisible());assert.ok(await page.locator('.library-tools').isVisible());assert.ok(result.fonts.includes('Lexend')&&!result.fonts.includes('Mooli'),JSON.stringify(result));assert.equal(await page.locator('link[rel=preload][href*=Mooli]').count(),0,'Unused display font must not be preloaded');
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
