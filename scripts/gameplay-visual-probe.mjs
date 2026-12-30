@@ -6,7 +6,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 export const publishedGameplayGames=Object.freeze({
  bass:'/bass/',broom:'/broom/','football-manager':'/footballManager/',headswap:'/headswap/',
  'hell-descent':'/doom/','ink-ember':'/ink-ember-unity/',scree:'/scree/','swamp-gate':'/swamp-gate/',
- unremembered:'/scp/',civ2:'/civ2/','the-goblins-rest':'/goblins-rest/','clockwork-nightingale':'/clockwork-nightingale-playtest/'
+ unremembered:'/scp/',civ2:'/civ2/','the-goblins-rest':'/goblins-rest/','clockwork-nightingale':'/clockwork-nightingale-playtest/',
+ scrapzilla:'/scrapzilla/'
 });
 export const checkpoints = Object.freeze({
  taxi:['driving-settings','junction-start','driving-pause','junction-arrival'],
@@ -25,7 +26,8 @@ export const checkpoints = Object.freeze({
  unremembered:['opening-orders','commander-view','commander-actions'],
  civ2:['engine-menu','first-turn','unit-orders'],
  'the-goblins-rest':['hire-helper','buy-stock','daily-special','first-service'],
- 'clockwork-nightingale':['landing','chorus','placing','solved']
+ 'clockwork-nightingale':['landing','chorus','placing','solved'],
+ scrapzilla:['salvage','garage','yard-fight','fight-menu']
 });
 export const conditions = Object.freeze(['desktop','compact-853x480','reflow-320','text-spacing','text-200-proxy','forced-colours']);
 
