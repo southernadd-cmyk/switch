@@ -698,3 +698,141 @@ button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;
  #menu .comic-cards[data-capacity="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
  #menu .comic-cards[data-capacity="2"] .comic-paging{grid-column:1/-1}
 }
+
+/* Play Station + Signal Console. One coherent console palette, with high
+   contrast and user-selected scan colours still driven by shared preferences. */
+:root:not([data-contrast=high]){
+ --ink:#211438;--screen:#2c1e45;--panel:#382958;--panel-hover:#49366c;
+ --scan-bg:#4a3c6a;--line:#a391c1;--text:#fff8ee;--muted:#dfd4f2;--signal:#d8ccff;
+}
+#home{display:flex;flex:1 0 auto;flex-direction:column;gap:clamp(10px,2vh,22px);min-height:0}
+.station-intro{display:flex;justify-content:space-between;align-items:end;gap:18px}
+.station-intro h2{font-size:clamp(32px,min(5vw,7vh),72px);line-height:1.06;letter-spacing:-.045em}
+.station-intro p{font-size:clamp(16px,min(1.55vw,2.6vh),24px);max-width:25em;text-align:right;line-height:1.3;color:var(--muted)}
+.station-actions{display:grid;flex:1 1 auto;grid-template-columns:1.12fr 1fr;grid-template-rows:repeat(2,minmax(min-content,1fr));gap:clamp(10px,1.65vw,22px);min-height:0}
+.station-card{padding:clamp(9px,2.1vw,32px);display:flex;flex-direction:column;gap:clamp(6px,1.5vh,18px);justify-content:center;align-items:flex-start;min-height:0;overflow:visible;border:0;border-radius:clamp(10px,1.5vw,22px);text-align:left}
+.station-primary{grid-row:1/3}
+.station-card strong{font-size:clamp(23px,min(3.3vw,5.9vh),49px);line-height:1.12;letter-spacing:-.035em}
+.station-primary strong{font-size:clamp(26px,min(4.4vw,7vh),62px)}
+.station-card small{color:inherit;font-size:clamp(16px,min(1.55vw,2.65vh),23px);line-height:1.35;max-width:32em}
+.station-kicker{text-transform:uppercase;font-size:clamp(12px,1vw,15px);letter-spacing:.1em;font-weight:650}
+.station-card .symbol{font-size:clamp(23px,min(4vw,6vh),50px);line-height:1.2}
+.station-primary .symbol{display:grid;width:1.8em;height:1.8em;place-items:center;background:#1f2b17;color:#e4f6a9;border-radius:50%}
+:root:not([data-contrast=high]) .station-primary{background:#e4f6a9;color:#1f2b17}
+:root:not([data-contrast=high]) .station-library{background:#c8baf7;color:#261b44}
+:root:not([data-contrast=high]) .station-surprise{background:#ffcbbb;color:#492a32}
+:root:not([data-contrast=high]) .station-card:hover:not(.scanned){filter:brightness(.96)}
+.station-card.scanned{outline-offset:4px;box-shadow:0 0 0 4px var(--ink)}
+.station-tools{display:flex;justify-content:flex-end;gap:var(--gap)}
+.station-tools button{flex:1 1 0;min-height:44px;align-items:center;text-align:center;background:var(--screen);padding:7px 12px}
+.station-tools button strong{font-size:clamp(14px,min(1.4vw,2.35vh),22px)}
+.station-tools button small{display:none}
+body:has(#home:not([hidden])) #status{min-height:calc(2lh + 12px);height:calc(2lh + 12px);overflow:hidden}
+.console-body{display:contents}
+.console-preview{display:none}
+@media(min-width:1001px) and (min-height:651px){
+ #menu .console-body{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(14px,2vw,30px);flex:1 0 auto;min-height:0}
+ #menu .comic-cards{display:flex;flex-direction:column;gap:3px;align-content:start;min-height:0}
+ #menu .comic-game,#menu .comic-game[data-unavailable]{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;min-height:clamp(39px,5.2vh,55px);padding:5px 8px;flex:0 0 auto}
+ #menu .comic-game strong{font-size:clamp(16px,min(1.5vw,2.6vh),23px);line-height:1.2;align-self:center;flex:1;min-width:0;order:0}
+ #menu .comic-game .game-blurb{display:none}
+ #menu .comic-game .genre-tags{order:0;align-self:center;justify-content:flex-end;flex:0 0 34%;gap:4px;text-align:right}
+ #menu .comic-game.scanned{background:var(--accent);color:var(--ink);border-radius:6px}
+ #menu .comic-game.scanned .genre-tag{color:var(--ink);border-color:var(--ink)}
+ #menu .comic-paging{flex-direction:row;min-height:44px;gap:var(--gap);margin-top:6px}
+ #menu .comic-paging button{min-height:42px}
+ #menu .comic-future{min-height:60px}
+ .console-preview{display:flex;flex-direction:column;align-items:stretch;gap:clamp(6px,1vh,12px);min-height:0;background:var(--screen);border:1px solid var(--line);border-radius:var(--radius);padding:clamp(9px,1.4vw,20px);overflow:visible}
+ .preview-kicker{text-transform:uppercase;font-weight:650;letter-spacing:.1em;color:var(--signal);font-size:clamp(12px,1vw,15px)}
+ .console-art{display:block;width:100%;height:clamp(90px,24vh,220px);min-height:0;object-fit:contain;border-radius:var(--radius-sm);background:var(--ink)}
+ .preview-title{font-size:clamp(26px,min(3vw,4.8vh),43px);line-height:1.08;letter-spacing:-.035em;margin:0}
+ .preview-genres{font-size:clamp(15px,min(1.2vw,2.2vh),19px);font-weight:650;color:var(--signal)}
+ .preview-description{font-size:clamp(17px,min(1.5vw,2.6vh),23px);line-height:1.35}
+ .preview-hint{font-size:clamp(14px,1.15vw,18px);padding:10px;background:var(--panel);border-radius:var(--radius-sm);margin-top:auto}
+}
+@media(max-width:600px){
+ #home{gap:10px}.station-intro{display:block}.station-intro h2{font-size:30px}.station-intro p{display:none}
+ .station-actions{display:flex;flex-direction:column;flex:1 0 auto;gap:10px}
+ .station-card{flex:1 0 auto;min-height:90px;padding:11px 14px;gap:4px}
+ .station-card .symbol{display:none}.station-card strong,.station-primary strong{font-size:22px}.station-card small{font-size:15px;line-height:1.25}.station-kicker{font-size:11px}
+ .station-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px}.station-tools button{font-size:14px;min-height:42px;padding:5px}
+ #menu .library-tools{grid-template-columns:repeat(2,minmax(0,1fr))}#menu .library-tools .game:last-child{grid-column:auto}
+}
+@media(max-width:360px) and (max-height:719px){
+ #home{gap:6px}.station-intro h2{font-size:25px}.station-card{padding:6px 9px;min-height:72px;gap:2px}.station-card strong,.station-primary strong{font-size:18px}.station-card small{font-size:13px}.station-kicker{font-size:10px}
+ body:has(#home:not([hidden])){padding:7px;gap:5px}.station-tools{gap:5px}.station-tools button{min-height:37px}.station-tools button strong{font-size:13px}
+}
+@media(min-width:601px) and (max-height:500px){
+ #home{gap:7px}.station-intro h2{font-size:30px}.station-intro p{display:none}.station-card{padding:7px 12px;gap:3px}.station-card .symbol{display:none}.station-card strong,.station-primary strong{font-size:23px}.station-card small{font-size:14px;line-height:1.2}.station-kicker{font-size:11px}.station-tools button{min-height:37px;padding:4px}
+}
+:root[data-large-text=true] .station-card small{font-size:clamp(17px,min(2vw,3vh),26px)}
+:root[data-large-text=true] #menu .comic-game strong{font-size:clamp(18px,min(1.7vw,2.9vh),25px)}
+@media(forced-colors:active){
+ :root:not([data-contrast=high]) .station-card{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
+ :root #menu .comic-game.scanned{background:ButtonFace;color:ButtonText}
+ :root #menu .comic-game.scanned .genre-tag{color:ButtonText;border-color:ButtonText}
+}
+@media(min-width:1001px) and (max-height:800px){
+ #home{gap:12px}.station-intro h2{font-size:clamp(32px,4.3vw,52px)}.station-intro p{font-size:19px}
+ .station-actions{gap:14px}
+ .station-card{padding:clamp(12px,1.6vw,22px);gap:9px}
+ .station-card .symbol{font-size:35px}.station-card strong{font-size:clamp(23px,3vw,40px)}.station-primary strong{font-size:clamp(29px,4.2vw,52px)}
+ .station-card small{font-size:clamp(16px,1.35vw,19px)}
+ .console-preview{padding:12px;gap:7px}.console-art{height:clamp(90px,20vh,170px)}
+ .preview-title{font-size:clamp(24px,2.5vw,34px)}.preview-description{font-size:19px}
+ .preview-hint{padding:8px}
+}
+@media(min-width:601px) and (max-height:450px){
+ .station-actions{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(min-content,1fr);gap:8px}
+ .station-primary{grid-row:auto}.station-card{padding:7px 10px;justify-content:center;gap:5px}
+ .station-card strong,.station-primary strong{font-size:clamp(19px,2.7vw,23px)}
+ .station-card small{font-size:13px}
+ body:has(#home:not([hidden])){padding:7px;gap:5px}
+ body:has(#home:not([hidden])) #status{min-height:calc(2lh + 5px);height:calc(2lh + 5px)}
+ .station-tools button{min-height:35px;padding:3px 5px}.station-tools button strong{font-size:14px}
+}
+@media(min-width:1001px) and (min-height:651px){
+ /* Preview content must not alter the geometry of the scanned choices. The
+    library's rows size the grid; the optional preview occupies its reserved
+    column, with full information always available as a separate screen. */
+ #menu .console-body{position:relative;min-height:clamp(340px,45vh,480px)}
+ .console-preview{position:absolute;top:0;bottom:0;right:0;width:calc((100% - clamp(14px,2vw,30px))/2.02);overflow:auto}
+ .console-art{flex:0 0 auto}
+}
+@media(min-width:1001px) and (min-height:651px){
+ .console-art{flex:1 1 0;height:auto;min-height:0;max-height:220px}
+ .console-preview .preview-hint{margin-top:0;flex:0 0 auto}
+ :root[data-large-text=true] #menu .console-body{display:contents;min-height:0}
+ :root[data-large-text=true] #menu .console-preview{display:none}
+ :root[data-large-text=true] #menu .comic-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(min-content,auto);gap:var(--gap)}
+ :root[data-large-text=true] #menu .comic-game{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:9px;gap:4px}
+ :root[data-large-text=true] #menu .comic-game strong{flex:none;align-self:start}
+ :root[data-large-text=true] #menu .comic-game .game-blurb{display:block;font-size:clamp(16px,min(1.55vw,2.5vh),21px);color:inherit}
+ :root[data-large-text=true] #menu .comic-game .genre-tags{flex:none;align-self:start;justify-content:start;text-align:left}
+ :root[data-large-text=true] #menu .comic-game.scanned{color:var(--text);background:var(--scan-bg);border-color:var(--accent)}
+ :root[data-large-text=true] #menu .comic-game.scanned .genre-tag{color:var(--muted);border-color:var(--muted)}
+}
+@media(min-width:1001px) and (max-height:800px){
+ :root[data-large-text=true] .station-actions{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(min-content,1fr);gap:12px}
+ :root[data-large-text=true] .station-primary{grid-row:auto}
+ :root[data-large-text=true] .station-card .symbol{font-size:30px}
+ :root[data-large-text=true] .station-card strong,:root[data-large-text=true] .station-primary strong{font-size:clamp(24px,2.75vw,34px)}
+ :root[data-large-text=true] .station-card small{font-size:20px}
+}
+.console-preview:focus-visible{outline:4px double var(--text);outline-offset:3px}
+@media(max-width:360px) and (max-height:719px){
+ #menu .comic-navigation .game{min-height:35px;padding:3px 4px}
+ #menu .library-quick,#menu .library-tools,#menu .comic-cards{gap:5px}
+ #menu .comic-card,#menu .comic-game[data-unavailable],#menu .comic-game{padding:5px 7px;gap:2px}
+ #menu .comic-paging button{min-height:37px;padding:3px 5px}
+ #menu .comic-paging button strong{font-size:13px}
+ body:has(#menu:not([hidden])) #status{min-height:calc(2lh + 6px);height:auto;padding:3px 6px}
+}
+@media(forced-colors:active){
+ :root:not([data-contrast=high]),:root[data-contrast=high]{
+  --ink:Canvas;--screen:Canvas;--panel:ButtonFace;--panel-hover:ButtonFace;--scan-bg:ButtonFace;
+  --line:CanvasText;--text:CanvasText;--muted:CanvasText;--signal:CanvasText;
+ }
+ :root .station-intro p,:root .preview-kicker,:root .preview-genres,:root .preview-description,:root .preview-hint{color:CanvasText}
+ :root .station-card .symbol{background:ButtonFace;color:ButtonText}
+}

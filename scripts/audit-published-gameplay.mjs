@@ -41,7 +41,7 @@ try{
    const entry=await manifest.json();
    assert.equal(entry.id,id);
    assert.equal(entry.hubs.switch,true,id+' not a published Hub game');
-   await page.goto(origin+'/switch/');
+   await page.goto(origin+'/switch/?view=library');
    await showGamePage(page,id);
    await page.locator('#menu [data-game="'+id+'"]').filter({visible:true}).click();
    await page.locator('#info-controls button').filter({hasText:/^Play /,visible:true}).click();

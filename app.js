@@ -1,7 +1,7 @@
 import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames} from './catalogue.js';
-const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
+const home=document.querySelector('#home'),menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 // Every save goes through here so a full or blocked browser store is visible
 // to the player or their supporter until saving works again.
@@ -67,7 +67,11 @@ let gameProgress=progressState(null);try{gameProgress=progressState(JSON.parse(l
 let gameAwards=gameAwardsState(null);try{gameAwards=gameAwardsState(JSON.parse(localStorage.getItem('switch-hub-game-awards-v1')))}catch{}
 let achievements=achievementState(null,history);
 try{achievements=achievementState(JSON.parse(localStorage.getItem('switch-hub-achievements-v1')),history)}catch{}
-let panel=menu,index=-1,timer=null,active=null,braked=false,parkAfterNarration=false,startAtGallery=false;
+// The library has a direct link for returning visitors and preview URLs. The
+// ordinary public entry point is the personalised Play Station.
+const startsInLibrary=new URLSearchParams(location.search).get('view')==='library'||new URLSearchParams(location.search).has('preview');
+let rootPanel=startsInLibrary?menu:home;
+let panel=rootPanel,index=-1,timer=null,active=null,braked=false,parkAfterNarration=false,startAtGallery=false;
 const calibration=document.querySelector('#calibration'), calibrationControls=document.querySelector('#calibration-controls'), report=document.querySelector('#switch-report');
 const keysPanel=document.querySelector('#switch-keys'),keysControls=document.querySelector('#switch-keys-controls'),keysTitle=document.querySelector('#switch-keys-title'),keysText=document.querySelector('#switch-keys-text');
 const modePanel=document.querySelector('#mode-check'),modeControls=document.querySelector('#mode-check-controls'),modeTitle=document.querySelector('#mode-check-title'),modeText=document.querySelector('#mode-check-text');
@@ -121,7 +125,7 @@ function updateSwitchMode(){
 const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
-function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Press Next switch to scan'):(panel===menu&&innerWidth<=360?choice?.querySelector('strong')?.textContent:choice?.dataset.status)||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked,pauseEnabled());if((panel===keysPanel||panel===calibration)&&usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
+function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));if(panel===menu)updateLibraryPreview(document.activeElement);scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(panel===menu)updateLibraryPreview(choice);if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Press Next switch to scan'):((panel===menu||panel===home)&&innerWidth<=360?choice?.querySelector('strong')?.textContent:choice?.dataset.status)||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked,pauseEnabled());if((panel===keysPanel||panel===calibration)&&usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
 function advance(){
  stop();
  const choices=buttons();
@@ -136,7 +140,7 @@ function parkScanning(){stop();index=-1;parked=true;braked=false;scanLoops=0;pai
 // One page holds every screen, so its title names the one on show.
 const homeTitle=document.title;
 function updateTitle(){
- const title=active?active.title+' | Switch Game Hub':panel===menu?homeTitle:panel.querySelector('h2').textContent+' | Switch Game Hub';
+ const title=active?active.title+' | Switch Game Hub':(panel===menu||panel===home)?homeTitle:panel.querySelector('h2').textContent+' | Switch Game Hub';
  if(document.title!==title)document.title=title;
 }
 function reset(){updateTitle();stop();statusAnnouncement.textContent='';scanAnnouncement.textContent='';document.querySelectorAll('.scanned').forEach(b=>b.classList.remove('scanned'));index=-1;startAtGallery=false;braked=false;parked=false;scanLoops=0;restoreFocus();paint();schedule()}
@@ -180,7 +184,7 @@ function save(){persist();if(panel===calibration)renderCalibration();else if(pan
 function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>chooseMode({...prefs,autoScan:!prefs.autoScan}),'On: wait for the highlight. Off: Next switch moves the highlight.');button(settingsControls,'Scan: '+scanSeconds(),()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Auto input: '+(prefs.autoInput==='dual'?'Select + Pause':'One switch'),()=>{
  const dual=prefs.autoInput!=='dual';
  chooseMode({...prefs,autoInput:dual?'dual':'single',spaceBrake:dual})
-},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settingsControls,'Back to games',()=>show(menu))}
+},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settingsControls,'Back to games',()=>show(rootPanel))}
 function updateReport(){
  report.textContent=nextName()+': '+counts.Space+' · '+selectName()+': '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -339,10 +343,10 @@ function renderProfiles(){
   // The next player's settings may need switches this player does not have.
   if(switchChoosing&&needsProfileCheck(prefs,next)){startModeCheck(next,players);return}
   profiles=players;prefs=next;persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan&&!autoPause(slot)?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
- button(profileControls,'Back to games',()=>show(menu));
+ button(profileControls,'Back to games',()=>show(rootPanel));
 }
-function show(p){endCapture();if(p!==modePanel)endModeCheck();modePanel.hidden=p!==modePanel;genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
-function launch(g,source='catalogue'){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,page:catalogueIndex,genre:catalogueGenre};infoReturn=null;gamePress={command:null,at:-Infinity};infoPanel.hidden=true;recentPanel.hidden=true;stop();active=g;const attempt={game:g,profile:profiles.selected,recorded:false};launchAttempt=attempt;gameRoles={};menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(launchAttempt!==attempt||attempt.recorded)return;const page=framePage();if(!page||!page.ready)failLaunch();else checkLoaded()},30000)}
+function show(p){if(p===home||p===menu)rootPanel=p;home.hidden=p!==home;if(p===home)renderHome();endCapture();if(p!==modePanel)endModeCheck();modePanel.hidden=p!==modePanel;genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
+function launch(g,source='catalogue',homeKey=null){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,homeKey,page:catalogueIndex,genre:catalogueGenre};infoReturn=null;gamePress={command:null,at:-Infinity};infoPanel.hidden=true;recentPanel.hidden=true;stop();active=g;const attempt={game:g,profile:profiles.selected,recorded:false};launchAttempt=attempt;gameRoles={};home.hidden=true;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(launchAttempt!==attempt||attempt.recorded)return;const page=framePage();if(!page||!page.ready)failLaunch();else checkLoaded()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null,launchAttempt=null;
@@ -407,9 +411,10 @@ function exit(){
  if(target){catalogueIndex=target.page;catalogueGenre=target.genre}
  // Keep the catalogue page and restore by stable identity, not old numeric index:
  // a first launch inserts the Recently played button and shifts scan positions.
- show(menu);
+ show(target?.source==='home'?home:menu);
  if(untried){startModeCheck(untried);return}
  const all=buttons();
+ if(target?.source==='home'){landOnChoice(all.find(b=>b.dataset.focusKey===target.homeKey)||all[0]);return}
  let choice=target?.source==='recent'?all.find(b=>b.dataset.returnRecent==='true'):all.find(b=>b.dataset.game===target?.id);
  if(!choice&&target){let list=filterCatalogue(catalogue,catalogueGenre);let destination=pageForGame(list,target.id);
   if(destination<0){catalogueGenre=null;destination=pageForGame(catalogue,target.id)}
@@ -503,8 +508,8 @@ function loadCover(image,g,missing){
  const next=()=>{const src=sources.shift();if(src)image.src=src;else missing()};
  image.onerror=next;next();
 }
-function showGameInfo(g){
- infoReturn={id:g.id,page:catalogueIndex,genre:catalogueGenre};
+function showGameInfo(g,source='catalogue',homeKey=null){
+ infoReturn={id:g.id,source,homeKey,page:catalogueIndex,genre:catalogueGenre};
  document.querySelector('#info-title').textContent=g.title;
  const image=document.querySelector('#info-image');image.hidden=false;loadCover(image,g,()=>{image.hidden=true});
  infoContent.replaceChildren();
@@ -515,16 +520,18 @@ function showGameInfo(g){
  const note=document.createElement('p');note.textContent=saveNote;infoContent.append(note);
  const spoken=gameDescriptionSpeech(g);
  infoControls.replaceChildren();
- button(infoControls,'Play '+g.title,()=>launch(g),'Launch game').dataset.speech=gameScanLabel(g,{action:'Play'});
+ button(infoControls,'Play '+g.title,()=>launch(g,source,homeKey),'Launch game').dataset.speech=gameScanLabel(g,{action:'Play'});
  button(infoControls,'Read information',()=>{stop();say(spoken,schedule)},'Repeat spoken description');
+ if(source==='home'&&homeKey==='home-surprise')button(infoControls,'Another suggestion',()=>suggestGame(g.id),'Choose a different game');
  button(infoControls,'Back to games',closeGameInfo);
  show(infoPanel);stop();say(spoken,schedule);
 }
 // The information screen is opened from a card, so leaving it returns there.
 function closeGameInfo(){
  const target=infoReturn;infoReturn=null;
- show(menu);
+ show(target?.source==='home'?home:menu);
  if(!target)return;
+ if(target.source==='home'){landOnChoice(buttons().find(b=>b.dataset.focusKey===target.homeKey)||buttons()[0]);return}
  const targetPage=pageForGame(filterCatalogue(catalogue,catalogueGenre),target.id);
  if(targetPage>=0&&targetPage!==catalogueIndex){catalogueIndex=targetPage;renderCatalogue(catalogue)}
  const card=buttons().find(b=>b.dataset.game===target.id);
@@ -634,7 +641,7 @@ function renderTutorial(){
   add('Practise again',()=>{lessonMode=prefs.autoScan;goLesson(0)});
  }
  add('Repeat instructions',readLesson);
- add('Back to games',()=>show(menu));
+ add('Back to games',()=>show(rootPanel));
 }
 function award(event,id){
  achievements=achievementEvent(achievements,profiles.selected,event,id,catalogue);
@@ -656,7 +663,7 @@ function renderAchievements(){
  }
  if(p.visible&&catalogue.some(g=>g.achievements?.length))button(achievementControls,'Game achievements',()=>{achievementGame='';gameListPage=0;renderAchievements();reset()});
  button(achievementControls,p.visible?'Hide milestones':'Show milestones',()=>{award('visibility');achievementPage=0;renderAchievements();reset()}).dataset.focusKey='visibility';
- button(achievementControls,'Back to games',()=>show(menu));
+ button(achievementControls,'Back to games',()=>show(rootPanel));
 }
 function renderGameAwards(){
  const entries=catalogue.filter(g=>!g.unavailable&&g.achievements?.length);
@@ -691,7 +698,7 @@ function renderRecent(){
  const entries=history[profiles.selected].map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)).filter(Boolean);
  recentNote.textContent=entries.length?'Launch a recently played game. Saved progress, if any, is managed by the game.':'No recently launched games for this player.';
  entries.forEach((g,i)=>{button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g,'recent'),i===0?'Most recently launched':'Launch game again').dataset.speech=gameScanLabel(g,{action:'Play again'});});
- button(recentControls,'Back to games',()=>show(menu));
+ button(recentControls,'Back to games',()=>show(rootPanel));
 }
 function renderGenres(){
  genreControls.replaceChildren();
@@ -723,15 +730,95 @@ function renderGenres(){
  }
  if(genrePage>0)button(genreControls,'Previous genres',()=>{genrePage--;renderGenres();reset()}).dataset.focusKey='genre-prev';
  if(genrePage+1<pages)button(genreControls,'More genres',()=>{genrePage++;renderGenres();reset()}).dataset.focusKey='genre-next';
- button(genreControls,'Back to games',()=>show(menu));
+ button(genreControls,'Back to games',()=>show(rootPanel));
+}
+
+function openLibrary(){
+ catalogueGenre=null;catalogueIndex=0;show(menu);
+ // The initial library scan starts with the games, not the utilities.
+ const first=buttons().find(b=>b.dataset.game);
+ if(keyboardMode()){if(first)landOnChoice(first)}
+ else if(autoMode()){startAtGallery=true;schedule()}
+ else if(first)landOnChoice(first);
+}
+function suggestGame(exclude=null){
+ const ready=catalogue.filter(g=>!g.unavailable&&g.id!==exclude);
+ const unplayed=ready.filter(g=>!achievements[profiles.selected]?.played?.includes(g.id));
+ const choices=unplayed.length?unplayed:ready;
+ if(!choices.length){announceStatus(catalogueLoading?'Games are still loading. Try again shortly.':'No games are available for a suggestion.');say(status.textContent);return}
+ showGameInfo(choices[Math.floor(Math.random()*choices.length)],'home','home-surprise');
+}
+function renderHome(){
+ home.replaceChildren();
+ const intro=document.createElement('div');intro.className='station-intro';
+ const title=document.createElement('h2');title.id='home-title';title.textContent='Ready to play?';
+ const subtitle=document.createElement('p');subtitle.textContent='Pick up where you left off, find a new game, or try something unexpected.';
+ intro.append(title,subtitle);home.append(intro);
+ const grid=document.createElement('div');grid.className='station-actions';home.append(grid);
+ const lastId=history[profiles.selected][0],last=catalogue.find(g=>g.id===lastId&&!g.unavailable);
+ const card=(label,action,description,cls,kicker,icon,key)=>{
+  const b=button(grid,label,action,description,icon);b.classList.add('station-card',cls);b.dataset.focusKey=key;b.dataset.status=label;
+  const eyebrow=document.createElement('span');eyebrow.className='station-kicker';eyebrow.textContent=kicker;eyebrow.setAttribute('aria-hidden','true');b.prepend(eyebrow);
+  const descriptionNode=b.querySelector('small');if(descriptionNode){b.insertBefore(document.createTextNode(' '),descriptionNode);b.setAttribute('aria-labelledby',b.getAttribute('aria-labelledby')+' '+descriptionNode.id);b.removeAttribute('aria-describedby')}
+  return b;
+ };
+ if(lastId){
+  const again=card(last?last.title:'Play again',()=>{
+   const g=catalogue.find(c=>c.id===lastId&&!c.unavailable);
+   if(g){launch(g,'home','home-primary');return}
+   if(catalogueLoading){announceStatus('Your last game is still loading. Try again shortly.');say(status.textContent);return}
+   renderRecent();show(recentPanel);
+  },last?gameCatalogueSummary(last)+ ' Continue your saved game if available.':'Open your last played game when it is available.','station-primary','Continue playing','▷','home-primary');
+  again.dataset.speech=last?gameScanLabel(last,{action:'Play again'}):'Play again';
+  card('Choose a game',openLibrary,'Browse the game library or find your favourite genre.','station-library','Discover','▤','home-library');
+ }else{
+  card('Choose a game',openLibrary,'Browse the game library and find something you enjoy.','station-primary','Discover','▷','home-primary');
+  card('Start here',openTutorial,'Learn how to play with one or two switches.','station-library','Learn your switches','▤','home-library');
+ }
+ card('Surprise me',()=>suggestGame(),'Find something different, starting with games you have not tried.','station-surprise','Something new','✧','home-surprise');
+ const tools=document.createElement('nav');tools.className='station-tools';tools.setAttribute('aria-label','Player tools and help');home.append(tools);
+ button(tools,'Select profile',()=>{renderProfiles();show(profilePanel)},'Choose your player');
+ button(tools,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Personal milestones');
+ button(tools,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences');
+ button(tools,'About',openAbout,'Accessibility and feedback');
+}
+let libraryObserver=null;
+function updatePreviewTabStop(preview){
+ // This noninteractive preview is never a switch stop. If enlarged or spaced
+ // text makes it scroll, native keyboard users can focus and scroll it.
+ if(preview.getClientRects().length&&preview.scrollHeight>preview.clientHeight+1)preview.tabIndex=0;
+ else preview.removeAttribute('tabindex');
+}
+function updateLibraryPreview(choice){
+ const preview=menu.querySelector('.console-preview');if(!preview)return;
+ const candidate=choice?.dataset?.game&&catalogue.find(g=>g.id===choice.dataset.game);
+ const fallback=menu.querySelector('.comic-game')?.dataset.game;
+ const game=candidate||catalogue.find(g=>g.id===fallback);
+ if(!game){preview.replaceChildren();const p=document.createElement('p');p.textContent=catalogueLoading?'Loading game library…':'Choose a genre or return Home.';preview.append(p);return}
+ // Keep the last preview while navigating utility choices; a new title replaces
+ // it, never stealing focus or extending the scan dwell.
+ if(!candidate&&preview.dataset.previewGame)return;
+ if(preview.dataset.previewGame===game.id)return;
+ preview.dataset.previewGame=game.id;
+ preview.replaceChildren();
+ const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
+ preview.append(el('p','preview-kicker','Game preview'));
+ if(!game.unavailable&&!prefs.largeText&&matchMedia('(min-width:1001px) and (min-height:651px)').matches){
+  const img=document.createElement('img');img.alt='';img.className='console-art';preview.append(img);loadCover(img,game,()=>img.remove());
+ }
+ preview.append(el('h3','preview-title',game.title),el('p','preview-genres',gameGenres(game).join(' · ')),el('p','preview-description',game.unavailable?'Unavailable. Select to try again.':gameCatalogueSummary(game)));
+ const hint=el('p','preview-hint',game.unavailable?'Select to retry.':'Choose a game title to open its information.');preview.append(hint);
+ libraryObserver?.disconnect();libraryObserver=new ResizeObserver(()=>updatePreviewTabStop(preview));libraryObserver.observe(preview);for(const child of preview.children)libraryObserver.observe(child);requestAnimationFrame(()=>updatePreviewTabStop(preview));
 }
 const narrowMenu=matchMedia('(max-width:600px)');
 const shortMenu=matchMedia('(max-height:810px)');
 const smallMenu=matchMedia('(max-height:719px)');
 const roomyMenu=matchMedia('(min-width:1100px) and (min-height:760px)');
 const microLandscape=matchMedia('(min-width:601px) and (max-width:720px) and (max-height:400px)');
+const shortLandscape=matchMedia('(min-width:601px) and (max-height:500px)');
+const consoleWide=matchMedia('(min-width:1001px) and (min-height:651px)');
 const tinyLandscape=matchMedia('(min-width:601px) and (max-height:400px)');
-const capacity=()=>narrowMenu.matches?(smallMenu.matches?1:shortMenu.matches?2:3):microLandscape.matches?2:tinyLandscape.matches?4:roomyMenu.matches?9:6;
+const capacity=()=>narrowMenu.matches?(smallMenu.matches?1:shortMenu.matches?2:3):microLandscape.matches?2:tinyLandscape.matches?4:roomyMenu.matches&&!prefs.largeText?9:6;
 let galleryCapacity=capacity();
 function pageForGame(list,id){
  const position=list.findIndex(g=>g.id===id);
@@ -739,7 +826,7 @@ function pageForGame(list,id){
 }
 function renderCatalogue(list){
  galleryCapacity=capacity();
- menu.replaceChildren();
+ libraryObserver?.disconnect();menu.replaceChildren();
  const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
  const filtered=filterCatalogue(list,catalogueGenre);
  const page=cataloguePage(filtered,catalogueIndex,galleryCapacity);catalogueIndex=page.index;
@@ -757,7 +844,9 @@ function renderCatalogue(list){
  heading.append(el('h2','comic-heading',catalogueGenre?catalogueGenre+' games':'Your game library'));
  const count=el('p','library-count',catalogueLoading&&!filtered.length?'Loading games…':filtered.length+' '+(filtered.length===1?'game':'games')+(page.pages>1?' · Page '+(page.index+1)+' of '+page.pages:''));
  heading.append(count);gallery.append(heading);
- const cards=el('div','comic-cards');cards.dataset.capacity=String(galleryCapacity);gallery.append(cards);menu.append(gallery);
+ const consoleBody=el('div','console-body');gallery.append(consoleBody);
+ const cards=el('div','comic-cards');cards.dataset.capacity=String(galleryCapacity);consoleBody.append(cards);
+ const preview=el('aside','console-preview');preview.setAttribute('aria-label','Game preview');consoleBody.append(preview);menu.append(gallery);
  for(const g of page.entries){
   const unavailable=g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):'';
   const summary=unavailable||gameCatalogueSummary(g);
@@ -765,11 +854,12 @@ function renderCatalogue(list){
   b.classList.add('comic-game');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
   const blurb=b.querySelector('small');if(blurb)blurb.className='game-blurb';
   b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?'Select to retry when online.':'Open game information.');
-  if(blurb){b.insertBefore(document.createTextNode(' '),blurb);b.setAttribute('aria-labelledby',b.getAttribute('aria-labelledby')+' '+blurb.id)}
+  if(blurb)b.insertBefore(document.createTextNode(' '),blurb);
   if(!g.unavailable){
    // Include visible genre text in the accessible name after the title and summary (WCAG 2.5.3).
-   if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.querySelector('strong').id;tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[b.getAttribute('aria-labelledby'),...[...tags.children].map(tag=>tag.id)].join(' '));b.append(' ',tags)}
+   if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.querySelector('strong').id;tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[b.getAttribute('aria-labelledby'),...[...tags.children].map(tag=>tag.id)].join(' '));b.insertBefore(tags,blurb);b.insertBefore(document.createTextNode(' '),blurb)}
   }
+  if(blurb){const refs=b.getAttribute('aria-labelledby').split(' ');b.setAttribute('aria-labelledby',shortLandscape.matches?[refs[0],blurb.id,...refs.slice(1)].join(' '):[...refs,blurb.id].join(' '))}
  }
  if(page.pages>1){
   const paging=el('div','comic-paging');cards.append(paging);
@@ -810,23 +900,27 @@ function renderCatalogue(list){
  button(tools,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
  button(tools,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
  button(tools,'About',openAbout,'Accessibility and feedback','ⓘ');
+ button(tools,'Home',()=>show(home),'Return to Play Station','⌂');
  menu.append(tools);
+ updateLibraryPreview();
 }
 
 // Re-page only when the number of available slots changes. Keep the scanned or
 // focused game visible through rotation; never reset the scan timer on resize.
 function resizeCatalogue(){
- if(panel!==menu||active||galleryCapacity===capacity())return;
+ if(panel!==menu||active)return;
+ if(galleryCapacity===capacity()){redrawMenu();return}
  const anchor=menu.querySelector('.comic-game.scanned')||menu.querySelector('.comic-game:focus')||menu.querySelector('.comic-game');
  if(anchor)catalogueIndex=Math.max(0,pageForGame(filterCatalogue(catalogue,catalogueGenre),anchor.dataset.game));
  redrawMenu();
 }
-for(const query of [narrowMenu,shortMenu,smallMenu,roomyMenu,tinyLandscape,microLandscape])query.addEventListener('change',resizeCatalogue);
-renderCatalogue([]);
+for(const query of [narrowMenu,shortMenu,smallMenu,roomyMenu,tinyLandscape,microLandscape,shortLandscape,consoleWide])query.addEventListener('change',resizeCatalogue);
+renderCatalogue([]);renderHome();home.hidden=startsInLibrary;menu.hidden=!startsInLibrary;
 if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('offline-worker.js',document.baseURI)).catch(()=>{});
 let catalogueEpoch=0;
 // The catalogue can change at any moment. Keep the highlighted choice, pause and
 // parking exactly as the player left them; pending timers and speech carry on.
+function redrawRoot(){if(panel===menu)return redrawMenu();if(panel===home){const key=buttons()[index]&&focusKey(buttons()[index]);renderHome();restoreFocus();index=key?buttons().findIndex(b=>focusKey(b)===key):-1;paint();if(parked)announceStatus('Scanning parked. Press your switch to resume.');else if(braked)announceStatus('Scanning paused')}}
 function redrawMenu(){
  const current=buttons()[index],key=current&&focusKey(current);
  renderCatalogue(catalogue);restoreFocus();
@@ -858,7 +952,7 @@ async function findSlowGames(epoch,delays=[2000,5000,15000]){
  if(epoch!==refreshEpoch)return;
  wanted.forEach(e=>askedGames.add(e.id));slowGames=failed;indexMissing=missing;
  const fresh=found.filter(g=>!catalogue.some(c=>c.id===g.id));
- if(fresh.length){catalogue=[...catalogue,...fresh].sort(byTitle);if(!active&&panel===menu)redrawMenu()}
+ if(fresh.length){catalogue=[...catalogue,...fresh].sort(byTitle);if(!active&&(panel===menu||panel===home))redrawRoot()}
  return findSlowGames(epoch,delays.slice(1));
 }
 let refreshEpoch=0,askedGames=new Set();
@@ -873,13 +967,11 @@ async function refreshCatalogue(){
  if(epoch!==catalogueEpoch)return;
  catalogueLoading=false;catalogue=list;slowGames=failed;indexMissing=missing;askedGames=new Set(asked.map(g=>g.id));
  void findSlowGames(refresh);
- if(!active&&panel===menu){
-  redrawMenu();
- }
+ if(!active&&(panel===menu||panel===home))redrawRoot();
  // One quiet retry covers a brief network fault; after that the player chooses.
  if(navigator.onLine&&list.some(g=>g.unavailable))setTimeout(async()=>{
   if(epoch!==catalogueEpoch||!await reloadUnavailable())return;
-  if(!active&&panel===menu)redrawMenu();
+  if(!active&&(panel===menu||panel===home))redrawRoot();
  },2000);
 }
 // Re-request only the missing games. True when the catalogue changed.
@@ -925,6 +1017,7 @@ window.addEventListener('pagehide',()=>{if(gameWatch)restoreGameMode()});
 document.addEventListener('focusin',e=>{
  passiveFocus=null;
  lastFocus=e.target instanceof HTMLButtonElement&&panel.contains(e.target)?{button:e.target,panel,key:focusKey(e.target),passive:false}:null;
+ if(panel===menu&&e.target instanceof HTMLButtonElement&&e.target.dataset.game&&(keyboardMode()||index<0))updateLibraryPreview(e.target);
 });
 document.addEventListener('click',e=>{
  // detail is 0 for keyboard, scanner and assistive-technology activation.
@@ -1044,7 +1137,7 @@ function openAbout(){
  paragraph.append(' Email '+email+'.');
  supportText.replaceChildren(paragraph,list);
  button(supportControls,'Read information',()=>{stop();say([paragraph.textContent,...[...list.children].map(item=>item.textContent)].join(' '),schedule)});
- button(supportControls,'Back to games',()=>show(menu));
+ button(supportControls,'Back to games',()=>show(rootPanel));
  button(supportControls,'Email feedback',()=>{location.href='mailto:'+email+'?subject='+encodeURIComponent('Switch Game Hub feedback')});
  button(supportControls,'Accessibility statement',()=>openStatement(0));
  show(supportPanel);

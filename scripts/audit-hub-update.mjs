@@ -64,7 +64,7 @@ try{
  // Prevent desktop speech from making this unrelated switch-safety test depend
  // on the machine's available speech engine. Set large text through the actual UI.
  await context.addInitScript(()=>{if(window===top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false}))});
- await player.goto(root);
+ await player.goto(root+'?view=library');
  await settled(player,legacyName);
  await player.getByRole('button',{name:'Accessibility settings'}).click();
  await player.getByRole('button',{name:'Advanced accessibility'}).click();
@@ -135,7 +135,7 @@ try{
  assert.equal(await returning.locator('html').getAttribute('data-large-text'),'true');
  assert.match(await returning.locator('#status').innerText(),/Offline/);
  await context.setOffline(false);
- await returning.goto(root);
+ await returning.goto(root+'?view=library');
  await card(returning,'taxi').waitFor();
  assert.equal(await card(returning,hiddenId).count(),0);
  console.log('PASS failed install stays on old shell; updated shell works offline; ordinary catalogue remains unlisted');

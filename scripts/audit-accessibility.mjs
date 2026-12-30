@@ -26,6 +26,7 @@ async function inspect(page,screen,config){
  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:axeSource});
  const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},rules:{region:{enabled:true},'empty-heading':{enabled:true}}});
   // Game cards must be named by all their visible text. Other buttons keep their help text in a description.
+  if(!document.querySelector('#home').hidden)r.violations.push(...(await window.axe.run('#home .station-card',{runOnly:{type:'rule',values:['label-content-name-mismatch']}})).violations);
   if(!document.querySelector('#menu').hidden)r.violations.push(...(await window.axe.run('#menu .comic-game',{runOnly:{type:'rule',values:['label-content-name-mismatch']}})).violations);
   return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
  const layout=await page.evaluate(()=>{
@@ -57,7 +58,10 @@ async function inspect(page,screen,config){
    const name=ids.map(id=>document.getElementById(id)?.textContent||'').join(' ').trim();
    const label=b.querySelector('strong')?.textContent.trim();
    // The game name includes visible title, genre tags and catalogue summary.
-   const shown=[label,...(b.querySelector('.game-blurb')?[b.querySelector('.game-blurb').textContent.trim()]:[]),...[...b.querySelectorAll('.genre-tag')].map(tag=>tag.textContent.trim())].join(' ');
+   const tags=[...b.querySelectorAll('.genre-tag')].map(tag=>tag.textContent.trim());
+   const blurb=b.querySelector('.game-blurb,.station-card small');
+   const summary=blurb?[blurb.textContent.trim()]:[];
+   const shown=(b.dataset.game&&matchMedia('(min-width:601px) and (max-height:500px)').matches?[label,...summary,...tags]:[label,...tags,...summary]).join(' ');
    if(!name||name!==shown)issues.push('control-name:'+label);
    for(const id of (b.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean))if(!document.getElementById(id)?.textContent.trim())issues.push('missing-description:'+id);
    if(b.dataset.game&&!b.getAttribute('aria-description'))issues.push('missing-game-description:'+b.dataset.game);
@@ -149,12 +153,15 @@ try{
    await page.addInitScript(()=>{const voice={name:'Microsoft George - English (United Kingdom)',lang:'en-GB',default:true,localService:true,voiceURI:'george'};try{Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[voice]})}catch{}});
    await page.addInitScript(p=>localStorage.setItem('switch-hub-v1',JSON.stringify(p)),{ttsEnabled:false,autoScan:false,largeText:!!config.largeText,highContrast:!!config.highContrast});
    await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelector('#menu .comic-game'));
+   await page.locator('#home .station-primary').waitFor();
    // WCAG 1.4.12: every override at once, applied the way a user style sheet would.
    if(config.textSpacing)await page.addStyleTag({content:'*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}'});
    const click=async(s,label)=>page.locator(s+' button').filter({has:page.locator('strong').filter({hasText:label})}).first().click();
    if(config.forcedColors)assert.equal(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),true);
    if(config.reducedMotion)assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
+   await inspect(page,'home',config);
+   await page.locator('#home .station-primary').click();
+   await page.waitForFunction(()=>document.querySelector('#menu .comic-game'));
    await inspect(page,'menu',config);
    // Exercise the real manual scan path (the same paint function as auto scan).
    // The status text must not change any menu panel or game card geometry.
