@@ -38,9 +38,17 @@ try {
    await showGamePage(page,id);
    assert.equal(await card.locator('img').count(),0,'Library stays text-first');
    await card.click();
-   await page.locator('#info-image[src$="hub-cover.webp"]').evaluate(async image=>{
-    await image.decode();if(image.hidden||!image.naturalWidth)throw Error('Game information cover is unavailable');
-   });
+   // The Hub may serve the verified, content-addressed optimized copy instead
+   // of the original game artwork. Read the live index and assert the exact
+   // matching source/hash, while retaining the original fallback check.
+   const indexResponse=await page.request.get(origin+'/switch/cover-index.json');
+   const index=indexResponse.ok()?await indexResponse.json():null;
+   const original=new URL(data.image,origin+'/goblins-rest/').href;
+   const cover=index?.covers?.find(c=>c.id===id&&c.source===original&&/^[a-f0-9]{64}$/.test(c.sha256));
+   const expected=cover?origin+'/switch/previews/'+id+'.webp?asset='+cover.sha256:original;
+   await page.waitForFunction(expected=>{const image=document.querySelector('#info-image');return image?.currentSrc===expected&&image.complete&&!image.hidden&&image.naturalWidth>0},expected);
+   const artwork=await page.locator('#info-image').evaluate(image=>({width:image.naturalWidth,height:image.naturalHeight}));
+   if(cover){assert.deepEqual(artwork,{width:cover.width,height:cover.height});assert.ok(cover.bytes<=96*1024,'Optimized information artwork stays within budget');}
    const info=page.locator('#info-content');
    assert.match(await info.innerText(),/300 shards/);
    assert.match(await info.innerText(),/saved separately/);
