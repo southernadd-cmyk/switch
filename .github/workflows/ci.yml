@@ -85,6 +85,7 @@ jobs:
           path: |
             site/previews
             site/catalogue-index.json
+            site/cover-index.json
           key: hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-
@@ -113,9 +114,8 @@ jobs:
             echo "brand=true" >> "$GITHUB_OUTPUT"
           fi
           echo '[]' > site/catalogue-index.json
-      - name: Install image tools when needed
-        if: steps.mode.outputs.full == 'true' || steps.mode.outputs.brand == 'true'
-        run: command -v convert >/dev/null && fc-match 'DejaVu Sans' | grep -qi dejavu || bash scripts/install-preview-deps.sh
+      - name: Install image tools when missing
+        run: command -v convert >/dev/null && command -v identify >/dev/null && fc-match 'DejaVu Sans' | grep -qi dejavu || bash scripts/install-preview-deps.sh
       - name: Rebuild branding only when missing
         if: steps.mode.outputs.brand == 'true'
         run: bash scripts/build-branding.sh
@@ -124,14 +124,13 @@ jobs:
         run: npm ci --ignore-scripts && npx playwright install --with-deps chromium
       - name: Capture previews on preview cache miss
         if: steps.mode.outputs.full == 'true'
-        run: |
-          node scripts/capture-previews.mjs site/previews
-          for f in site/previews/*.png; do
-            convert "$f" -quality 86 "${f%.png}.webp"
-            rm "$f"
-          done
-      - name: Copy curated Clockwork preview
+        run: node scripts/capture-previews.mjs site/previews
+      - name: Copy curated Dawn Chorus preview
         run: mkdir -p site/previews && cp previews/clockwork-nightingale.webp site/previews/
+      - name: Optimize and validate built-in covers
+        run: |
+          node scripts/optimize-previews.mjs site --builtins-only
+          node scripts/audit-preview-optimization.mjs
       - run: node scripts/validate-assets.mjs site
       - run: node scripts/version-offline.mjs site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

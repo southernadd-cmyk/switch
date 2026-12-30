@@ -39,6 +39,7 @@ jobs:
           path: |
             site/previews
             site/catalogue-index.json
+            site/cover-index.json
           key: hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             hub-previews-v2-${{ hashFiles('scripts/capture-previews.mjs', 'scripts/discover-games.mjs', 'scripts/validate-previews.mjs') }}-
@@ -51,6 +52,7 @@ jobs:
             site/fonts
             site/previews
             site/catalogue-index.json
+            site/cover-index.json
             site/favicon.png
             site/apple-touch-icon.png
             site/social-preview.png
@@ -76,7 +78,7 @@ jobs:
         run: |
           if [ "$FORCE_REFRESH" = true ] || ! node scripts/validate-previews.mjs site; then
             echo "full=true" >> "$GITHUB_OUTPUT"
-            rm -rf site/previews site/catalogue-index.json
+            rm -rf site/previews site/catalogue-index.json site/cover-index.json
             echo "Full game preview refresh" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "full=false" >> "$GITHUB_OUTPUT"
@@ -89,9 +91,8 @@ jobs:
           else
             echo "brand=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Install image conversion tools
-        if: steps.mode.outputs.full == 'true' || steps.mode.outputs.brand == 'true'
-        run: command -v convert >/dev/null && fc-match 'DejaVu Sans' | grep -qi dejavu || bash scripts/install-preview-deps.sh
+      - name: Install image conversion tools when missing
+        run: command -v convert >/dev/null && command -v identify >/dev/null && fc-match 'DejaVu Sans' | grep -qi dejavu || bash scripts/install-preview-deps.sh
       - name: Build branding assets
         if: steps.mode.outputs.brand == 'true'
         run: bash scripts/build-branding.sh
@@ -108,15 +109,16 @@ jobs:
       - name: Capture live game previews
         if: steps.mode.outputs.full == 'true'
         run: node scripts/capture-previews.mjs site/previews
-      - name: Convert previews
-        if: steps.mode.outputs.full == 'true'
-        run: |
-          for f in site/previews/*.png; do
-            convert "$f" -quality 86 "${f%.png}.webp"
-            rm "$f"
-          done
-      - name: Copy curated Clockwork preview
+      - name: Copy curated Dawn Chorus preview
         run: mkdir -p site/previews && cp previews/clockwork-nightingale.webp site/previews/
+      - name: Optimize and index game covers
+        id: optimized
+        env:
+          FULL_REFRESH: ${{ steps.mode.outputs.full }}
+        run: |
+          args=()
+          if [ "$FULL_REFRESH" = true ]; then args+=(--refresh); fi
+          node scripts/optimize-previews.mjs site "${args[@]}"
       - name: Resolve game vocabulary source revisions
         id: game_sources
         run: |
@@ -166,12 +168,13 @@ jobs:
         if: steps.mode.outputs.full == 'true'
         run: node scripts/audit-hub.mjs
       - name: Save independent game preview cache
-        if: steps.mode.outputs.full == 'true' || steps.previews.outputs.cache-matched-key == ''
+        if: steps.mode.outputs.full == 'true' || steps.previews.outputs.cache-matched-key == '' || steps.optimized.outputs.changed == 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: |
             site/previews
             site/catalogue-index.json
+            site/cover-index.json
           key: ${{ steps.previews.outputs.cache-primary-key }}
       - name: Save independent branding cache
         if: steps.branding.outputs.cache-hit != 'true'

@@ -1,6 +1,6 @@
 import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
-import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames} from './catalogue.js';
+import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames,withHubPreviews} from './catalogue.js';
 const home=document.querySelector('#home'),menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 const welcome=document.querySelector('#welcome'),welcomeActions=document.querySelector('#welcome-actions'),welcomeFooter=document.querySelector('#welcome-footer');
@@ -538,6 +538,7 @@ function watchGameKeys(){
 back.addEventListener('click',exit);
 // Show the first cover that loads, or report that the game has none.
 function loadCover(image,g,missing){
+ image.decoding='async';
  const sources=coverSources(g).map(path=>new URL(path,document.baseURI).href);
  const next=()=>{const src=sources.shift();if(src)image.src=src;else missing()};
  image.onerror=next;next();
@@ -981,10 +982,11 @@ function redrawMenu(){
 // one that is slow is asked for again, more patiently, and joins the list then.
 let slowGames=[],indexMissing=false;
 async function catalogueEntries(timeout){
- const extra=await fetch(new URL('catalogue-index.json',document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(timeout)}).then(r=>{if(!r.ok)throw Error('Catalogue index unavailable');return r.json()}).catch(()=>null);
+ const readIndex=(path,ms)=>fetch(new URL(path,document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(ms)}).then(r=>{if(!r.ok)throw Error('Index unavailable');return r.json()}).catch(()=>null);
+ const [extra,coverIndex]=await Promise.all([readIndex('catalogue-index.json',timeout),readIndex('cover-index.json',Math.min(timeout,1500))]);
  const entries=extendRegistry([{id:"unremembered",path:"/scp/"},...(Array.isArray(extra)?extra:[])]);
  entries.push(...publishedGames.filter(g=>!entries.some(e=>e.id===g.id||e.path===g.path)));
- return {entries:[...entries,...previewGames(location.search).filter(g=>!entries.some(e=>e.id===g.id))],missing:!Array.isArray(extra)};
+ return {entries:withHubPreviews([...entries,...previewGames(location.search).filter(g=>!entries.some(e=>e.id===g.id))],coverIndex,location.origin),missing:!Array.isArray(extra)};
 }
 async function findSlowGames(epoch,delays=[2000,5000,15000]){
  if(!delays.length||!slowGames.length&&!indexMissing)return;

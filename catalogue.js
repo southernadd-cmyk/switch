@@ -23,9 +23,23 @@ export function validate(raw,entry,origin){
   return {...entry,profileSaves:raw.profileSaves,keyboardNavigation:raw.keyboardNavigation,achievements,title:entry.displayTitle??raw.title,description:raw.description,version:raw.version,path:launch.pathname,image,hubs:raw.hubs};
 }
 /** Games whose cover the hub publishes itself: a captured screen, or a file in previews/. */
-const hubCovers=new Set([...games.map(g=>g.id),'clockwork-nightingale']);
-/** Where to look for a game's cover, best first. Never a file known not to exist: waiting for it to fail kept covers blank. */
-export const coverSources=game=>[hubCovers.has(game.id)&&'previews/'+game.id+'.webp',game.image].filter(Boolean);
+export const hubCoverIds=new Set([...games.map(g=>g.id),'clockwork-nightingale']);
+/** The build indexes only existing optimized copies of the exact manifest image.
+ * Keep discovery/launch data independent, and ignore invalid or stale cover hints. */
+export function withHubPreviews(entries,index,origin){
+ const hints=new Map(index?.schemaVersion===1&&Array.isArray(index.covers)?index.covers.filter(x=>validAchievementId(x?.id)&&typeof x.source==='string').map(x=>[x.id,x.source]):[]);
+ return entries.map(entry=>{
+  if(!hints.has(entry.id))return entry;
+  try{
+   const source=new URL(hints.get(entry.id),origin),root=new URL(entry.path,origin);
+   if(source.origin===root.origin&&source.pathname.startsWith(root.pathname)&&!source.search&&!source.hash)return {...entry,hubPreviewImage:source.href};
+  }catch{}
+  return entry;
+ });
+}
+/** The generated same-origin copy is preferred only when it is known to exist
+ * and still refers to the manifest's image. Otherwise use the original. */
+export const coverSources=game=>[(hubCoverIds.has(game.id)||game.image&&game.hubPreviewImage===game.image)&&'previews/'+game.id+'.webp',game.image].filter(Boolean);
 // Alphabetical, so a game keeps its place however it joined. A leading article is ignored: The Office is under O.
 const sortTitle=game=>game.title.replace(/^(?:the|an?)\s+/i,'');
 export const byTitle=(a,b)=>sortTitle(a).localeCompare(sortTitle(b),'en',{sensitivity:'base',numeric:true});
