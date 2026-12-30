@@ -1,10 +1,9 @@
 /* Switch Game Hub
-   Mooli: display headings only. Lexend: all functional text (labels, body, status).
+   Lexend: headings and functional text (labels, body, status).
    Accessible display modes (high contrast, larger text, forced colours) use Lexend throughout.
    Scan order, panel ids and control classes are driven by app.js; keep them stable. */
 
 @font-face{font-family:Lexend;src:url('fonts/Lexend.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:Mooli;src:url('fonts/Mooli-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 
 /* ---------- Tokens ----------
    Keep scan and keyboard focus distinct by outline shape as well as colour. */
@@ -14,7 +13,7 @@
  --line:#93aac1;--text:#d0ebff;--muted:#bdd8ec;--signal:#8edcff;
  --accent:#ffdf5d;
  --radius:14px;--radius-sm:10px;
- --display:Mooli,Lexend,system-ui,sans-serif;--body:Lexend,system-ui,sans-serif;
+ --display:Lexend,system-ui,sans-serif;--body:Lexend,system-ui,sans-serif;
  --gap:clamp(8px,1vw,16px);
 }
 :root[data-highlight=cyan]{--accent:#65faff}

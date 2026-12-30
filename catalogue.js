@@ -27,19 +27,20 @@ export const hubCoverIds=new Set([...games.map(g=>g.id),'clockwork-nightingale']
 /** The build indexes only existing optimized copies of the exact manifest image.
  * Keep discovery/launch data independent, and ignore invalid or stale cover hints. */
 export function withHubPreviews(entries,index,origin){
- const hints=new Map(index?.schemaVersion===1&&Array.isArray(index.covers)?index.covers.filter(x=>validAchievementId(x?.id)&&typeof x.source==='string').map(x=>[x.id,x.source]):[]);
+ const hints=new Map(index?.schemaVersion===1&&Array.isArray(index.covers)?index.covers.filter(x=>validAchievementId(x?.id)).map(x=>[x.id,x]):[]);
  return entries.map(entry=>{
-  if(!hints.has(entry.id))return entry;
+  const hint=hints.get(entry.id);if(!hint)return entry;
+  const sha=typeof hint.sha256==='string'&&/^[a-f0-9]{64}$/.test(hint.sha256)?hint.sha256:null;
+  if(hubCoverIds.has(entry.id)&&sha)return {...entry,hubPreviewHash:sha};
+  if(typeof hint.source!=='string')return entry;
   try{
-   const source=new URL(hints.get(entry.id),origin),root=new URL(entry.path,origin);
-   if(source.origin===root.origin&&source.pathname.startsWith(root.pathname)&&!source.search&&!source.hash)return {...entry,hubPreviewImage:source.href};
+   const source=new URL(hint.source,origin),root=new URL(entry.path,origin);
+   if(source.origin===root.origin&&source.pathname.startsWith(root.pathname)&&!source.search&&!source.hash)return {...entry,hubPreviewImage:source.href,...(sha?{hubPreviewHash:sha}:{})};
   }catch{}
   return entry;
  });
 }
-/** The generated same-origin copy is preferred only when it is known to exist
- * and still refers to the manifest's image. Otherwise use the original. */
-export const coverSources=game=>[(hubCoverIds.has(game.id)||game.image&&game.hubPreviewImage===game.image)&&'previews/'+game.id+'.webp',game.image].filter(Boolean);
+export const coverSources=game=>[(hubCoverIds.has(game.id)||game.image&&game.hubPreviewImage===game.image)&&'previews/'+game.id+'.webp'+(game.hubPreviewHash?'?asset='+game.hubPreviewHash:''),game.image].filter(Boolean);
 // Alphabetical, so a game keeps its place however it joined. A leading article is ignored: The Office is under O.
 const sortTitle=game=>game.title.replace(/^(?:the|an?)\s+/i,'');
 export const byTitle=(a,b)=>sortTitle(a).localeCompare(sortTitle(b),'en',{sensitivity:'base',numeric:true});
@@ -101,4 +102,37 @@ export function cataloguePage(list,page,capacity=6){
  const size=catalogueSize(list.length,capacity);
  const pages=Math.max(1,Math.ceil(list.length/size)),index=Math.min(Math.max(0,page),pages-1);
  return {entries:list.slice(index*size,(index+1)*size),index,pages};
+}
+
+// The same owner-controlled registry is used by the build and the live fallback.
+export function publicEntries(extra,coverIndex,origin){
+ const entries=extendRegistry([{id:'unremembered',path:'/scp/'},...(Array.isArray(extra)?extra:[])]);
+ for(const game of publishedGames){
+  const match=entries.findIndex(e=>e.id===game.id&&e.path===game.path);
+  if(match>=0)entries[match]={...entries[match],...game};
+  else if(!entries.some(e=>e.id===game.id||e.path===game.path))entries.push(game);
+ }
+ return withHubPreviews(entries,coverIndex,origin);
+}
+// A snapshot is only an initial browsing view; game launches from it must
+// revalidate the current manifest. Never use it for hidden preview sessions.
+export function snapshotCatalogue(raw,origin,now=Date.now()){
+ if(raw?.schemaVersion!==1||!Number.isFinite(raw.generatedAt)||raw.generatedAt>now+60000||now-raw.generatedAt>36*60*60*1000||!Array.isArray(raw.discovery)||!Array.isArray(raw.manifests)||raw.manifests.length>500)return null;
+ const entries=publicEntries(raw.discovery,raw.coverIndex,origin);
+ const records=new Map();
+ for(const m of raw.manifests){
+  if(typeof m?.manifest!=='string'||records.has(m.manifest))return null;
+  records.set(m.manifest,m);
+ }
+ const games=[];
+ for(const entry of entries){
+  const record=records.get(entry.manifest);
+  if(!record||record.id!==entry.id)return null; // partial snapshot: use live discovery
+  try{
+   const game=record.status===404?(entry.discovered?null:{...entry,legacy:true}):record.status===200?validate(record.raw,entry,origin):undefined;
+   if(game===undefined)return null;
+   if(game)games.push({...game,snapshotEntry:entry});
+  }catch{return null}
+ }
+ return games.sort(byTitle);
 }

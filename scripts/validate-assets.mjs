@@ -7,11 +7,13 @@ import {createHash} from 'node:crypto';
 const root=process.argv[2]||'site';
 const branding=["favicon.png","apple-touch-icon.png","social-preview.png","fonts/Lexend.woff2","fonts/Lexend-OFL.txt","fonts/Mooli-Regular.woff2","fonts/Mooli-OFL.txt"];
 const brandingOnly=process.argv.includes('--branding-only');
-const files=brandingOnly?branding:[...branding,...games.map(g=>'previews/'+g.id+'.webp'),'catalogue-index.json','cover-index.json'];
+const files=brandingOnly?branding:[...branding,...games.map(g=>'previews/'+g.id+'.webp'),'catalogue-index.json','cover-index.json','catalogue-snapshot.json'];
 for(const file of files){const s=await stat(join(root,file));if(!s.isFile()||!s.size)throw Error('Missing or empty asset: '+file)}
 if(!brandingOnly){
  const index=JSON.parse(await readFile(join(root,'catalogue-index.json'),'utf8'));
  if(!Array.isArray(index)||extendRegistry(index).length!==games.length+index.length)throw Error('Invalid discovered catalogue');
+ const snapshot=JSON.parse(await readFile(join(root,'catalogue-snapshot.json'),'utf8'));
+ if(snapshot.schemaVersion!==1||!Array.isArray(snapshot.manifests)||!Array.isArray(snapshot.discovery)||(await stat(join(root,'catalogue-snapshot.json'))).size>512*1024+1)throw Error('Invalid catalogue snapshot');
  const optimized=JSON.parse(await readFile(join(root,'cover-index.json'),'utf8'));
  if(optimized.schemaVersion!==1||!Array.isArray(optimized.covers))throw Error('Invalid optimized cover index');
  const ids=new Set();

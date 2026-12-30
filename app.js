@@ -1,6 +1,6 @@
 import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
-import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames,withHubPreviews} from './catalogue.js';
+import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames,publicEntries,snapshotCatalogue} from './catalogue.js';
 const home=document.querySelector('#home'),menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 const welcome=document.querySelector('#welcome'),welcomeActions=document.querySelector('#welcome-actions'),welcomeFooter=document.querySelector('#welcome-footer');
@@ -379,8 +379,25 @@ function renderProfiles(){
   profiles=players;prefs=next;persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan&&!autoPause(slot)?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
  button(profileControls,'Back to games',()=>show(rootPanel));
 }
-function show(p){if(p===home||p===menu){rootPanel=p;settingsFromInfo=false;}home.hidden=p!==home;if(p===home)renderHome();endCapture();if(p!==modePanel)endModeCheck();modePanel.hidden=p!==modePanel;genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
-function launch(g,source='catalogue',homeKey=null){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,homeKey,page:catalogueIndex,genre:catalogueGenre};infoReturn=null;gamePress={command:null,at:-Infinity};infoPanel.hidden=true;recentPanel.hidden=true;stop();active=g;const attempt={game:g,profile:profiles.selected,recorded:false};launchAttempt=attempt;gameRoles={};home.hidden=true;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(launchAttempt!==attempt||attempt.recorded)return;const page=framePage();if(!page||!page.ready)failLaunch();else checkLoaded()},30000)}
+function show(p){checkingLaunch=null;if(p===home||p===menu){rootPanel=p;settingsFromInfo=false;}home.hidden=p!==home;if(p===home)renderHome();endCapture();if(p!==modePanel)endModeCheck();modePanel.hidden=p!==modePanel;genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
+let checkingLaunch=null;
+async function checkSnapshotLaunch(g,source,homeKey){
+ if(checkingLaunch)return;
+ const attempt={panel,info:infoReturn,profile:profiles.selected};checkingLaunch=attempt;
+ announceStatus('Checking '+g.title+'…');say(status.textContent);
+ try{
+  const [fresh]=await loadCatalogue(location.origin,fetch,[g.snapshotEntry]);
+  if(checkingLaunch!==attempt||active||panel!==attempt.panel||infoReturn!==attempt.info||profiles.selected!==attempt.profile)return;
+  if(fresh&&!fresh.unavailable){launch(fresh,source,homeKey);return}
+  // An expired listing or unreachable manifest cannot launch.
+  if(!fresh)catalogue=catalogue.filter(item=>item.id!==g.id);
+  else catalogue=catalogue.map(item=>item.id===g.id?{...item,unavailable:true}:item);
+  if(source==='home')show(home);else show(menu);
+  const message=g.title+' could not be verified. It may be unavailable or no longer listed.';
+  announceStatus(message);say(message,schedule);
+ }finally{if(checkingLaunch===attempt)checkingLaunch=null}
+}
+function launch(g,source='catalogue',homeKey=null){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}if(g.snapshotEntry){void checkSnapshotLaunch(g,source,homeKey);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,homeKey,page:catalogueIndex,genre:catalogueGenre};infoReturn=null;gamePress={command:null,at:-Infinity};infoPanel.hidden=true;recentPanel.hidden=true;stop();active=g;const attempt={game:g,profile:profiles.selected,recorded:false};launchAttempt=attempt;gameRoles={};home.hidden=true;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(launchAttempt!==attempt||attempt.recorded)return;const page=framePage();if(!page||!page.ready)failLaunch();else checkLoaded()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null,launchAttempt=null;
@@ -981,12 +998,11 @@ function redrawMenu(){
 // Games found by discovery have no details to show until their manifest arrives, so
 // one that is slow is asked for again, more patiently, and joins the list then.
 let slowGames=[],indexMissing=false;
+const readIndex=(path,ms)=>fetch(new URL(path,document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(ms)}).then(r=>{if(!r.ok)throw Error('Index unavailable');return r.json()}).catch(()=>null);
 async function catalogueEntries(timeout){
- const readIndex=(path,ms)=>fetch(new URL(path,document.baseURI),{cache:'no-store',signal:AbortSignal.timeout(ms)}).then(r=>{if(!r.ok)throw Error('Index unavailable');return r.json()}).catch(()=>null);
  const [extra,coverIndex]=await Promise.all([readIndex('catalogue-index.json',timeout),readIndex('cover-index.json',Math.min(timeout,1500))]);
- const entries=extendRegistry([{id:"unremembered",path:"/scp/"},...(Array.isArray(extra)?extra:[])]);
- entries.push(...publishedGames.filter(g=>!entries.some(e=>e.id===g.id||e.path===g.path)));
- return {entries:withHubPreviews([...entries,...previewGames(location.search).filter(g=>!entries.some(e=>e.id===g.id))],coverIndex,location.origin),missing:!Array.isArray(extra)};
+ const entries=publicEntries(extra,coverIndex,location.origin);
+ return {entries:[...entries,...previewGames(location.search).filter(g=>!entries.some(e=>e.id===g.id))],missing:!Array.isArray(extra)};
 }
 async function findSlowGames(epoch,delays=[2000,5000,15000]){
  if(!delays.length||!slowGames.length&&!indexMissing)return;
@@ -1006,8 +1022,25 @@ async function findSlowGames(epoch,delays=[2000,5000,15000]){
  return findSlowGames(epoch,delays.slice(1));
 }
 let refreshEpoch=0,askedGames=new Set();
+let triedSnapshot=false;
 async function refreshCatalogue(){
  const epoch=++catalogueEpoch,refresh=++refreshEpoch,failed=[];
+ // First visit: render the validated published snapshot before any individual
+ // game request. The opt-in, current version and launch path are rechecked
+ // in the background and on any launch that uses a snapshot button.
+ if(!triedSnapshot&&navigator.onLine&&!new URLSearchParams(location.search).has('preview')){
+  triedSnapshot=true;
+  const raw=await readIndex('catalogue-snapshot.json',1500);
+  if(epoch!==catalogueEpoch)return;
+  const initial=snapshotCatalogue(raw,location.origin);
+  if(initial){
+   catalogueLoading=false;catalogue=initial;
+   if(!active&&(panel===menu||panel===home))redrawRoot();
+   await new Promise(resolve=>setTimeout(resolve,1200));
+   if(epoch!==catalogueEpoch||!navigator.onLine)return;
+  }
+ }
+
  let list,asked=[],missing=false;
  if(!navigator.onLine)list=extendRegistry([]).map(g=>({...g,unavailable:true}));
  else {
@@ -1015,9 +1048,10 @@ async function refreshCatalogue(){
   list=await loadCatalogue(location.origin,fetch,asked,{failed});
  }
  if(epoch!==catalogueEpoch)return;
+ const changed=catalogueLoading||JSON.stringify(catalogue.map(({snapshotEntry,...g})=>g))!==JSON.stringify(list);
  catalogueLoading=false;catalogue=list;slowGames=failed;indexMissing=missing;askedGames=new Set(asked.map(g=>g.id));
  void findSlowGames(refresh);
- if(!active&&(panel===menu||panel===home))redrawRoot();
+ if(changed&&!active&&(panel===menu||panel===home))redrawRoot();
  // One quiet retry covers a brief network fault; after that the player chooses.
  if(navigator.onLine&&list.some(g=>g.unavailable))setTimeout(async()=>{
   if(epoch!==catalogueEpoch||!await reloadUnavailable())return;

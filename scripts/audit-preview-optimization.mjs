@@ -29,7 +29,7 @@ try{
  const cover=first.covers.find(g=>g.id==='preview-fixture');assert.ok(cover.bytes<=previewLimits.bytes&&cover.bytes<source.length);
  assert.ok(cover.width<=previewLimits.width&&cover.height<=previewLimits.height);
  const [entry]=withHubPreviews([{id:'preview-fixture',path:'/preview-fixture/'}],{schemaVersion:1,covers:first.covers},origin);
- assert.deepEqual(coverSources({...entry,image}),['previews/preview-fixture.webp',image]);
+ assert.deepEqual(coverSources({...entry,image}),['previews/preview-fixture.webp?asset='+cover.sha256,image]);
  assert.deepEqual(coverSources({...entry,image:origin+'/preview-fixture/changed.png'}),[origin+'/preview-fixture/changed.png']);
  const warm=await buildHubPreviews(root,{fetcher});assert.equal(warm.changed,false);assert.equal(downloads,1);
  // A transient manifest outage preserves the checked copy, not a 404.

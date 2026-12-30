@@ -1,14 +1,39 @@
 // Only the launcher shell is cached. Games and optional voice assets have independent lifecycles.
 const SHELL='switch-hub-shell-',VERSIONED=SHELL+'v3-',CACHE=VERSIONED+'__BUILD_ID__';
 const base=new URL('./',self.location.href);
-const files=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg','fonts/Lexend.woff2','fonts/Mooli-Regular.woff2'];
+const MEDIA='switch-hub-media-v1',FONT='__FONT_HASH__';
+const fontPath='fonts/Lexend.woff2',fontUrl=new URL(fontPath+'?asset='+FONT,base).href;
+const files=['index.html','style.css','app.js','core.js','catalogue.js','protocol.js','favicon.svg'];
 const urls=files.map(p=>new URL(p,base).href);
 let previous;
+const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+async function mediaResponse(request,hash,limit=96*1024){
+ const cache=await caches.open(MEDIA),hit=await cache.match(request.url);
+ if(hit)return hit;
+ const response=await fetch(request);
+ if(!response.ok||response.type!=='basic')return response;
+ const bytes=await response.clone().arrayBuffer();
+ if(bytes.byteLength>limit||await digest(bytes)!==hash)return Response.error();
+ try{
+  await cache.put(request.url,response.clone());
+  // Content-addressed copies survive shell revisions, but never grow without bound.
+  const images=(await cache.keys()).filter(key=>new URL(key.url).pathname.includes('/previews/'));
+  for(const key of images.slice(0,Math.max(0,images.length-100)))await cache.delete(key);
+  const fonts=(await cache.keys()).filter(key=>new URL(key.url).pathname.endsWith('/Lexend.woff2'));
+  for(const key of fonts.slice(0,Math.max(0,fonts.length-3)))await cache.delete(key);
+ }catch{}
+ return response;
+}
+
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE);
  try{
   // Bypass the HTTP cache: two quick deployments can otherwise share stale files.
   await cache.addAll(urls.map(url=>new Request(url,{cache:'reload'})));
+  // The unchanged font lives in a content-addressed cache, shared by releases.
+  let face=await mediaResponse(new Request(fontUrl),FONT,256*1024);
+  if(!face.ok)face=await mediaResponse(new Request(fontUrl,{cache:'reload'}),FONT,256*1024);
+  if(!face.ok)throw Error('Incomplete Hub font deployment');
   // A host can briefly serve files from adjacent deployments even on a cache
   // bypass. Keep the running shell if any of the replacement's code is stale.
   const marker='hub shell '+CACHE.slice(VERSIONED.length);
@@ -35,7 +60,11 @@ self.addEventListener('fetch',e=>{
  const req=e.request,url=new URL(req.url);
  if(req.method!=='GET'||url.origin!==base.origin||!url.pathname.startsWith(base.pathname))return;
  const path=url.pathname.slice(base.pathname.length);
- const asset=files.includes(path)&&path!=='index.html';
+ const legacyFont=/^fonts\/(?:Lexend|Mooli-Regular)\.woff2$/.test(path);
+ const asset=(files.includes(path)&&path!=='index.html')||legacyFont;
+ const fingerprint=url.searchParams.get('asset');
+ const hashedMedia=(path===fontPath||/^previews\/[a-zA-Z0-9_-]+\.webp$/.test(path))&&/^[a-f0-9]{64}$/.test(fingerprint??'');
+ if(hashedMedia){e.respondWith(mediaResponse(req,fingerprint,path===fontPath?256*1024:96*1024).catch(()=>Response.error()));return}
  const navigation=req.mode==='navigate'&&(path===''||path==='index.html');
  const optional=/^previews\/[a-zA-Z0-9_-]+\.webp$/.test(path);
  if(!asset&&!navigation&&!optional)return;
@@ -58,7 +87,7 @@ self.addEventListener('fetch',e=>{
     const old=await caches.match(key,{cacheName:legacy});
     if(old)return old;
    }
-   return await caches.match(key,{cacheName:CACHE})||fetch(req);
+   return await caches.match(key,{cacheName:CACHE})||(path===fontPath?await caches.match(fontUrl,{cacheName:MEDIA}):null)||fetch(req);
   }
   const cache=await caches.open(CACHE);
   if(navigation){
