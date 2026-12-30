@@ -46,6 +46,7 @@ New players start with automatic scanning, a two-second scan interval and speech
 | Beneath a Steel Sky | Point-and-click adventure from 1994, with its original voices | [Play](https://southernadd-cmyk.github.io/bass/) · [Source](https://github.com/southernadd-cmyk/bass) |
 | The Goblin's Rest | Fantasy tavern management: twelve days to save 300 shards and find a legendary prize for the King | [Play](https://southernadd-cmyk.github.io/goblins-rest/) · [Source](https://github.com/southernadd-cmyk/goblins-rest) |
 | Dawn Chorus | Birdsong puzzles: decide when each bird comes in, so that every silence is filled and nobody sings over anybody | [Play](https://southernadd-cmyk.github.io/clockwork-nightingale-playtest/) · [Source](https://github.com/southernadd-cmyk/clockwork-nightingale-playtest) |
+| Scrapzilla | Turn-based robot fights: build from scrap and shove rivals into the crusher | [Play](https://southernadd-cmyk.github.io/scrapzilla/) · [Source](https://github.com/southernadd-cmyk/scrapzilla) |
 
 **Hardware testing:** the project maintainer has tested the most recent version of every game then in this table with physical switches, using both one and two switches (reported 23 December 2026). The switches were a [Pretorian SimplyWorks Switch Set](https://www.pretorianuk.com/simplyworks-switch-set/): two wireless buttons and a USB receiver. Testing was in Google Chrome on Windows 11, across all settings. See [the testing details](accessibility.md#evidence-available).
 

@@ -249,6 +249,44 @@ try{
      await capture('solved',/^Next chorus$/i);
      break;
     }
+    case 'scrapzilla':{
+     // Unity draws every choice on its canvas, so there are no page buttons to find.
+     // Play with real switch presses and read the state the game publishes for tests.
+     // Software rendering is slow here, so each step waits for the game rather than a clock.
+     const until=async(ready,what,timeout=120000)=>{
+      const end=Date.now()+timeout;let state;
+      while(Date.now()<end){
+       state=await frame.evaluate(()=>window.yardState).catch(()=>null);
+       if(state&&!state.busy&&ready(state))return state;
+       await page.waitForTimeout(150);
+      }
+      throw Error('Scrapzilla did not reach '+what+': '+JSON.stringify(state));
+     };
+     const press=async key=>{await page.keyboard.down(key);await page.waitForTimeout(250);await page.keyboard.up(key);await page.waitForTimeout(250);};
+     const pick=async name=>{
+      for(let n=0;n<9;n++){
+       const state=await until(s=>s.choices.length>0,'choices');
+       if(state.choices[state.cursor]===name)return press('Enter');
+       await press('Space');
+       await until(s=>s.cursor!==state.cursor,'the next choice');
+      }
+      throw Error('Scrapzilla never highlighted '+name);
+     };
+     const start=await until(s=>s.mode==='wreck','its first salvage choice',240000);
+     await visual.capture(page,frame,'salvage');
+     await pick(start.choices[0]);
+     await until(s=>s.mode==='garage','the garage');
+     await visual.capture(page,frame,'garage');
+     await pick('Start yard');
+     const fight=await until(s=>s.mode==='fight','the first yard');
+     await visual.capture(page,frame,'yard-fight');
+     await pick(fight.choices[0]);
+     await until(s=>s.mode!=='fight'||s.fight.turn>fight.fight.turn,'the end of a turn');
+     await pick('Menu');
+     await until(s=>s.mode==='menu','its menu');
+     await visual.capture(page,frame,'fight-menu');
+     break;
+    }
   
     }
    await visual.finish();

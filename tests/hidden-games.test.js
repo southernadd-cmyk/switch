@@ -74,12 +74,15 @@ test('BrowserCol is hidden until it has been tested, and opens its game with a p
  assert.notEqual(gameInformation(g).challenge,'Varies');
 });
 
-test('Scrapzilla is hidden until it has been tested, and opens its game with a player of its own',async()=>{
- const entries=previewGames('?preview=scrapzilla');
- assert.deepEqual(entries.map(g=>g.id),['scrapzilla']);
- assert.ok(![...registry,...publishedGames].some(g=>g.id==='scrapzilla'||g.path==='/scrapzilla/'));
+test('Scrapzilla is listed only while its manifest opts in, and opens with a player of its own',async()=>{
+ const entries=publishedGames.filter(g=>g.id==='scrapzilla');
+ assert.equal(entries.length,1);
+ assert.deepEqual(previewGames('?preview=scrapzilla'),[]);
+ assert.ok(![...registry,...hiddenGames].some(g=>g.id==='scrapzilla'||g.path==='/scrapzilla/'));
  const raw={...manifest,id:'scrapzilla',title:'Scrapzilla',image:'cover.webp'};
- const [g]=await loadCatalogue(origin,async()=>({ok:true,status:200,json:async()=>raw}),entries);
+ const catalogue=data=>loadCatalogue(origin,async()=>({ok:true,status:200,json:async()=>data}),entries);
+ assert.deepEqual(await catalogue({...raw,hubs:{switch:false,benny:false}}),[]);
+ const [g]=await catalogue({...raw,hubs:{switch:true,benny:false}});
  assert.equal(profileLaunchUrl(g,origin,id),origin+'/scrapzilla/?hubProfile='+id);
  assert.notEqual(gameInformation(g).challenge,'Varies');
 });

@@ -60,7 +60,8 @@ export function extendRegistry(raw){
  */
 export const publishedGames=[{id:'civ2',title:'Civilization II',description:'Build an empire across history',symbol:'🏛️',path:'/civ2/',manifest:'/civ2/hub.config.json',launchQuery:{switch:'1'},discovered:true},
  {id:'the-goblins-rest',title:"The Goblin's Rest",description:'Fantasy tavern management',symbol:'🍺',path:'/goblins-rest/',manifest:'/goblins-rest/hub.config.json',discovered:true},
- {id:'clockwork-nightingale',title:'Dawn Chorus',description:'Birdsong puzzles',symbol:'🐦',path:'/clockwork-nightingale-playtest/',manifest:'/clockwork-nightingale-playtest/hub.config.json',discovered:true}
+ {id:'clockwork-nightingale',title:'Dawn Chorus',description:'Birdsong puzzles',symbol:'🐦',path:'/clockwork-nightingale-playtest/',manifest:'/clockwork-nightingale-playtest/hub.config.json',discovered:true},
+ {id:'scrapzilla',title:'Scrapzilla',description:'Build a robot from scrap and fight five yards',symbol:'🤖',path:'/scrapzilla/',manifest:'/scrapzilla/hub.config.json',discovered:true}
 ];
 /**
  * Games being tested in the hub before players see them. Listed only when the hub is
@@ -68,7 +69,7 @@ export const publishedGames=[{id:'civ2',title:'Civilization II',description:'Bui
  * manifest is used once it has one, whatever its hubs.switch flag says. To publish a game,
  * set that flag in its manifest and move its entry to publishedGames.
  */
-export const hiddenGames=[{id:'browsercol',title:'BrowserCol',description:'Settle the New World',symbol:'⛵',path:'/browsercol/'},{id:'scrapzilla',title:'Scrapzilla',description:'Build a robot from scrap and fight five yards',symbol:'🤖',path:'/scrapzilla/'}];
+export const hiddenGames=[{id:'browsercol',title:'BrowserCol',description:'Settle the New World',symbol:'⛵',path:'/browsercol/'}];
 export function previewGames(search,hidden=hiddenGames){
  const ids=new URLSearchParams(search).getAll('preview');
  return hidden.filter(g=>ids.includes(g.id)).map(g=>({...g,manifest:g.path+'hub.config.json',hidden:true}));
