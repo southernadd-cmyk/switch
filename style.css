@@ -836,3 +836,12 @@ body:has(#home:not([hidden])) #status{min-height:calc(2lh + 12px);height:calc(2l
  :root .station-intro p,:root .preview-kicker,:root .preview-genres,:root .preview-description,:root .preview-hint{color:CanvasText}
  :root .station-card .symbol{background:ButtonFace;color:ButtonText}
 }
+/* At standard 720p and similar short desktop heights, leave headroom for
+   different font/emoji metrics and wrapped descriptions. Keep the asymmetric
+   Play Station layout and full readable labels rather than clipping text. */
+@media(min-width:1001px) and (min-height:501px) and (max-height:740px){
+ #home{gap:9px}
+ .station-actions{gap:10px}
+ .station-card{padding:12px 18px;gap:6px}
+ .station-card:not(.station-primary) .symbol{font-size:27px}
+}
