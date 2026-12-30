@@ -204,11 +204,20 @@ try{
    await scanTo(page,'#menu .comic-game[data-game=deadsignal]');
    for(const [width,height] of [[1400,622],[1170,518],[1024,501]]){
     await page.setViewportSize({width,height});
-    await page.waitForFunction(()=>document.querySelector('.console-preview')?.dataset.previewGame==='deadsignal');
+    // A resized browser may report the new viewport before its media-query
+    // change handler, font metrics and responsive catalogue redraw settle.
+    // Wait for the complete expected state, not just the old preview id.
+    await page.waitForFunction(({width,height})=>{
+     const title=document.querySelector('#menu .comic-game[data-game=deadsignal] strong'),p=document.querySelector('.console-preview');
+     return innerWidth===width&&innerHeight===height&&document.documentElement.dataset.largeText==='true'&&
+      p?.dataset.previewGame==='deadsignal'&&p.getBoundingClientRect().width>0&&title?.closest('button').classList.contains('scanned')&&
+      parseFloat(getComputedStyle(title).fontSize)>=19;
+    },{width,height},{timeout:5000});
     assert.ok(await preview.isVisible(),'Short desktop keeps console at '+width+'x'+height);
     assert.equal(await page.locator('#menu .comic-game.scanned').getAttribute('data-game'),'deadsignal');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Short desktop fits at '+width+'x'+height);
-    assert.ok(await page.locator('#menu .comic-game[data-game=deadsignal] strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=19));
+    const fontSize=await page.locator('#menu .comic-game[data-game=deadsignal] strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+    assert.ok(fontSize>=19,'Larger game title at '+width+'x'+height+': '+fontSize+'px');
    }
    await page.setViewportSize({width:390,height:844});
    assert.equal(await preview.isVisible(),false,'Narrow layout uses readable text cards');
