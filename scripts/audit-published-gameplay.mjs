@@ -249,6 +249,15 @@ try{
      await capture('solved',/^Next chorus$/i);
      break;
     }
+    case 'far-lantern':
+     await capture('title',/^New journey/i);
+     await choose(/^New journey/i);
+     await capture('story',/^Go on$/i);
+     await choose(/^Skip the story$/i);
+     await capture('station',/^Market/i);
+     await choose(/^Market/i);
+     await capture('market',/^Back/i);
+     break;
     case 'scrapzilla':{
      // Unity draws every choice on its canvas, so there are no page buttons to find.
      // Play with real switch presses and read the state the game publishes for tests.
