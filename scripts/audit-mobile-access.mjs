@@ -133,7 +133,12 @@ try{
    assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true);
    const initial=page.viewportSize(),portraitCount=await page.locator('#menu .comic-game').count();
    await page.setViewportSize({width:844,height:390});
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===3);
+   // This short landscape has three game slots and a paging control. Taxi
+   // belongs to the two-card final page, so wait for that page rather than
+   // assuming that every page is full.
+   await page.waitForFunction(()=>innerWidth>600&&document.querySelector('.comic-cards')?.dataset.capacity==='4'&&document.querySelector('#menu .comic-game[data-game="taxi"]'));
+   assert.equal(await page.locator('#menu .comic-game').count(),2);
+   assert.ok(await page.evaluate(()=>document.querySelector('#menu .comic-game.scanned')===document.activeElement&&document.activeElement?.dataset.game==='taxi'),'Landscape rotation preserves the returning game');
    await page.setViewportSize(initial);
    // WebKit can retain the focused landscape card until the media-query change
    // fires. Wait for the portrait cards first, then test focus and fit separately.
@@ -144,7 +149,7 @@ try{
    await page.screenshot({path:'hub-audit/mobile-'+(engine===webkit?'webkit':'chromium')+'.png',fullPage:true});
    await auditCataloguePaging(browser,device);
    results.push({name,passed:true});
-  }catch(e){results.push({name,passed:false,error:String(e)});}
+  }catch(e){results.push({name,passed:false,error:e.stack||String(e)});}
   finally{await browser.close()}
  }
 }finally{server.close();await writeFile('hub-audit/mobile-access-report.json',JSON.stringify({scope:'Mobile browser emulation, not physical OS Switch Control or actual game gameplay',results},null,2))}
