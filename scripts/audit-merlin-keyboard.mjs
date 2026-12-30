@@ -1,3 +1,4 @@
+import { showGamePage } from './catalogue-page.mjs';
 import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
@@ -55,6 +56,7 @@ try{
   }
   await hubGo(hubButton('#advanced-controls','Back to settings'));
   await hubGo(hubButton('#settings','Back to games'),'Space');
+  await showGamePage(page,'merlin',more=>hubGo(more));
   await hubGo(card);
   assert.match(await page.locator('#info-content').innerText(),/native keyboard mode supported/i);
   await hubGo(playButton);
@@ -154,6 +156,7 @@ try{
   assert.equal(await page.evaluate(()=>localStorage.getItem('merlin-battle-v1')),null,'standalone save untouched');
   await page.screenshot({path:'hub-audit/merlin-keyboard-return.png'});
   // Reopen through the real Hub player, not by assigning the iframe URL.
+  await showGamePage(page,'merlin',more=>hubGo(more));
   await hubGo(card);await hubGo(playButton);
   frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
   await frame.waitForURL(u=>u.origin===origin&&u.pathname.startsWith('/merlin/')&&u.searchParams.get('hubKeyboard')==='1'&&u.searchParams.get('hubProfile')===profile,{timeout:30000});
@@ -164,7 +167,7 @@ try{
 
   // Reload returns to ordinary switch scanning without changing preferences
   // or creating a different save identity. Use the actual scanner to continue.
-  await page.reload();await card.waitFor({timeout:20000});await card.click();await playButton.click();
+  await page.reload();await showGamePage(page,'merlin');await card.click();await playButton.click();
   frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
   await frame.waitForURL(u=>u.origin===origin&&u.pathname.startsWith('/merlin/')&&u.searchParams.get('hubProfile')===profile,{timeout:30000});
   await button('continue').waitFor({timeout:60000});
