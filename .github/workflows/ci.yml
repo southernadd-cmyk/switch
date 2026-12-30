@@ -131,6 +131,7 @@ jobs:
         run: |
           node scripts/optimize-previews.mjs site --builtins-only
           node scripts/audit-preview-optimization.mjs
+      - run: node scripts/build-catalogue-snapshot.mjs site --fixture
       - run: node scripts/validate-assets.mjs site
       - run: node scripts/version-offline.mjs site
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -199,7 +200,7 @@ jobs:
             scripts: audit-hub audit-mobile-access
           - name: switch-safety
             browsers: chromium
-            scripts: audit-gameplay-text-fixture audit-switch-safety audit-switch-keys audit-offline audit-hub-update
+            scripts: audit-gameplay-text-fixture audit-switch-safety audit-switch-keys audit-offline audit-hub-update audit-fast-start
     name: hub (${{ matrix.name }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

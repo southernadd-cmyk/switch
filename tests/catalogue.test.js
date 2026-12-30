@@ -83,3 +83,42 @@ test('optimized cover hints apply only to the exact same owner-controlled manife
  }
  assert.deepEqual(coverSources({...withHubPreviews([entry],null,origin)[0],image}),[image]);
 });
+
+import {publicEntries,snapshotCatalogue} from '../catalogue.js';
+test('startup snapshot uses the same registry and validation, never hidden previews',()=>{
+ const discovery=[{id:'broom',path:'/broom/'},{id:'civ2',path:'/civ2/'}];
+ const records=publicEntries(discovery,null,origin).map(e=>({id:e.id,manifest:e.manifest,status:200,raw:{...raw,id:e.id,title:e.id,hubs:{switch:e.id!=='merlin',benny:true}}}));
+ const base={schemaVersion:1,generatedAt:Date.now(),discovery,coverIndex:null,manifests:records};
+ const result=snapshotCatalogue(base,origin);
+ assert.ok(result.find(g=>g.id==='broom').snapshotEntry);
+ assert.deepEqual(result.find(g=>g.id==='civ2').launchQuery,{switch:'1'});
+ assert.ok(!result.some(g=>g.id==='merlin'||g.id==='browsercol'));
+ for(const bad of [{...base,generatedAt:0},{...base,manifests:records.slice(1)},{...base,manifests:[...records,records[0]]},{...base,manifests:records.map(e=>e.id==='broom'?{...e,raw:{...e.raw,launchPath:'https://other.example/'}}:e)}])assert.equal(snapshotCatalogue(bad,origin),null);
+});
+test('asset content hashes are attached only to matching generated covers',()=>{
+ const sha='a'.repeat(64),image=origin+'/broom/cover.webp',entry=extendRegistry([{id:'broom',path:'/broom/'}]).at(-1);
+ const index={schemaVersion:1,covers:[{id:'broom',source:image,sha256:sha},{id:'taxi',source:null,sha256:sha}]};
+ const [g,taxi]=withHubPreviews([entry,registry.find(r=>r.id==='taxi')],index,origin);
+ assert.deepEqual(coverSources({...g,image}),['previews/broom.webp?asset='+sha,image]);
+ assert.deepEqual(coverSources({...g,image:origin+'/broom/new.webp'}),[origin+'/broom/new.webp']);
+ assert.equal(coverSources(taxi)[0],'previews/taxi.webp?asset='+sha);
+ assert.equal(coverSources({...withHubPreviews([entry],{...index,covers:[{...index.covers[0],sha256:'invalid'}]},origin)[0],image})[0],'previews/broom.webp');
+});
+
+import {mkdtemp,writeFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {buildSnapshot} from '../scripts/build-catalogue-snapshot.mjs';
+test('build snapshot records checked live replies; omits failures and preserves opt-outs',async()=>{
+ const root=await mkdtemp(join(tmpdir(),'hub-snapshot-'));
+ try{
+  const discovery=[{id:'broom',path:'/broom/'}];
+  await writeFile(join(root,'catalogue-index.json'),JSON.stringify(discovery));
+  await writeFile(join(root,'cover-index.json'),JSON.stringify({schemaVersion:1,covers:[]}));
+  const good=await buildSnapshot(root,{origin,fetcher:async url=>url.pathname==='/broom/hub.config.json'?new Response(JSON.stringify({...raw,id:'broom',hubs:{switch:false,benny:true}})):new Response(null,{status:404})});
+  assert.ok(snapshotCatalogue(good,origin));
+  assert.ok(!snapshotCatalogue(good,origin).some(g=>g.id==='broom'));
+  const partial=await buildSnapshot(root,{origin,fetcher:async url=>new Response(null,{status:url.pathname==='/broom/hub.config.json'?503:404})});
+  assert.equal(snapshotCatalogue(partial,origin),null);
+ }finally{await rm(root,{recursive:true,force:true})}
+});
