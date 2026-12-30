@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 await mkdir('hub-audit',{recursive:true});
-const hub='http://127.0.0.1:'+server.address().port+'/switch/';
+const hub='http://127.0.0.1:'+server.address().port+'/switch/?view=library';
 
 async function auditCataloguePaging(browser,device){
  const page=await browser.newPage({...device,viewport:{width:390,height:740},serviceWorkers:'block'});
@@ -69,7 +69,7 @@ async function auditCataloguePaging(browser,device){
   await tick();
   assert.equal(await game(),await cards.nth(1).getAttribute('data-game'),'The next tick continues to the next card');
   await seek(more);
-  for(const label of ['Achievements','Accessibility settings','About']){await tick();assert.equal(await scanned.getAttribute('data-speech'),label,'Player tools follow the library in scan order');}
+  for(const label of ['Achievements','Accessibility settings','About','Home']){await tick();assert.equal(await scanned.getAttribute('data-speech'),label,'Player tools follow the library in scan order');}
   await tick();
   assert.equal(await scanned.count(),0,'The full scan still wraps through neutral');
   await tick();

@@ -39,7 +39,7 @@ const server=createServer(async(req,res)=>{
  }catch{res.writeHead(404);res.end()}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const url='http://127.0.0.1:'+server.address().port+'/switch/';
+const url='http://127.0.0.1:'+server.address().port+'/switch/?view=library';
 const browser=await chromium.launch();
 async function open(prefs={},{clock=false,serviceWorkers='block'}={}){
  const context=await browser.newContext({viewport:{width:1280,height:720},serviceWorkers}),page=await context.newPage();
@@ -154,15 +154,18 @@ try{
   try{
    await page.setViewportSize({width:1366,height:768});
    await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===8);
+   await scanTo(page,'#menu .comic-game[data-game=broom]');
+   assert.equal(await page.locator('.console-preview').getAttribute('data-preview-game'),'broom','Preview follows the switch cursor');
+   assert.match(await page.locator('.console-preview .preview-title').innerText(),/Broom/);
    const seen=new Set();
    for(let i=0;i<2;i++){
     const cards=await page.locator('#menu .comic-game').evaluateAll(bs=>bs.map(b=>({
      id:b.dataset.game,description:b.querySelector('.game-blurb')?.textContent,
-     visible:b.querySelector('.game-blurb')?.getClientRects().length>0,
+     accessible:b.getAttribute('aria-labelledby')?.includes(b.querySelector('.game-blurb')?.id),
      fits:b.getBoundingClientRect().bottom<=innerHeight+1
     })));
-    for(const card of cards){assert.ok(card.description&&card.visible&&card.fits,JSON.stringify(card));seen.add(card.id)}
-    assert.equal(await page.locator('#menu img').count(),0);
+    for(const card of cards){assert.ok(card.description&&card.accessible&&card.fits,JSON.stringify(card));seen.add(card.id)}
+    assert.equal(await page.locator('#menu .comic-game img').count(),0);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
     if(i===0)await page.locator('#menu .comic-more').click();
    }
@@ -738,7 +741,7 @@ try{
    await panel('support','');
    await activate('support','Back to games');
    for(const g of games){
-    await activate('menu',[g.title,gameCatalogueSummary(g),...gameGenres(g)].join(' '));
+    await activate('menu',[g.title,...gameGenres(g),gameCatalogueSummary(g)].join(' '));
     await panel('game-info',g.title);
     await activate('game-info','Back to games');
    }

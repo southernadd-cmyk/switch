@@ -42,7 +42,7 @@ try{
   const response=await page.request.get(origin+'/taxi/hub.config.json',{maxRedirects:0,timeout:20000});
   assert.equal(response.status(),200,'published Switch Cab manifest');
   assert.equal((await response.json()).keyboardNavigation,1,'published native keyboard capability');
-  await page.goto(origin+'/switch/');
+  await page.goto(origin+'/switch/?view=library');
   const hubButton=(selector,label)=>page.locator(selector+' button').filter({hasText:label,visible:true});
   // Opt in through the real settings UI. All subsequent actions use only keys.
   await hubButton('#menu','Accessibility settings').click();

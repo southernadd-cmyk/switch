@@ -115,7 +115,7 @@ try{
     setInterval(wrap,25);
    });
    await page.addInitScript(()=>{if(window===window.top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,scanInterval:3000,inputSensitivity:100,spaceBrake:true,enhancedSpeech:true}))});
-   await page.goto(origin+'/switch/');
+   await page.goto(origin+'/switch/?view=library');
    await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
    await page.locator('#settings button').filter({hasText:'Advanced accessibility'}).click();
    for(const label of ['High contrast:','Larger text:','Reduced motion:','Highlight colour:']){

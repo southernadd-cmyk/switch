@@ -37,7 +37,7 @@ try{
   const manifest=await response.json();
   assert.equal(manifest.keyboardNavigation,1,'published native keyboard capability');
   assert.equal(manifest.profileSaves,1,'profile-scoped saved battle');
-  await page.goto(origin+'/switch/');
+  await page.goto(origin+'/switch/?view=library');
   const hubButton=(selector,label)=>page.locator(selector+' button').filter({hasText:label,visible:true});
   const card=page.locator('#menu [data-game="merlin"][aria-description*="Open game information."]').filter({visible:true});
   const playButton=hubButton('#info-controls',/Play MERLIN/i);

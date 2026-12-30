@@ -32,7 +32,7 @@ try {
   assert.deepEqual(data.hubs,{switch:true,benny:false},'only Switch is opted in');
   assert.equal(data.image,'hub-cover.webp');
   assert.equal(data.profileSaves,1);assert.equal(data.achievements.length,6);
-  await page.goto(origin+'/switch/',{waitUntil:'domcontentloaded',timeout:90000});
+  await page.goto(origin+'/switch/?view=library',{waitUntil:'domcontentloaded',timeout:90000});
   const card=page.locator('#menu [data-game="'+id+'"]');
   async function launch(){
    await showGamePage(page,id);

@@ -28,7 +28,7 @@ const server=createServer(async(req,res)=>{
  }catch{res.writeHead(404);res.end()}
 });
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
-const url='http://127.0.0.1:'+server.address().port+'/switch/';
+const url='http://127.0.0.1:'+server.address().port+'/switch/?view=library';
 const browser=await chromium.launch();
 async function open(prefs={},{clock=false}={}){
  const page=await(await browser.newContext({viewport:{width:1280,height:720},serviceWorkers:'block'})).newPage();

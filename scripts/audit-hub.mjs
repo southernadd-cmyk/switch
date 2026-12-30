@@ -22,9 +22,50 @@ const server=createServer(async(req,res)=>{
 await new Promise(r=>server.listen(0,'127.0.0.1',r));
 const browser=await chromium.launch();
 try{
+ // Exercise the actual default entry point before the bookmarked library audits.
+ const station=await browser.newPage({viewport:{width:1366,height:768}});
+ try{
+  await station.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false,autoScan:false})));
+  await station.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  const home=station.locator('#home'),menu=station.locator('#menu');
+  await home.waitFor({state:'visible'});assert.equal(await menu.isVisible(),false);
+  assert.equal(await home.locator('.station-card').count(),3);
+  await station.keyboard.press('Space');
+  assert.equal(await home.locator('.scanned').getAttribute('data-focus-key'),'home-primary');
+  await station.keyboard.press('Enter');
+  await menu.waitFor({state:'visible'});
+  await menu.locator('[data-game=taxi]').waitFor();
+  await menu.locator('[data-game=taxi]').click();
+  await station.getByRole('button',{name:'Play Switch Cab'}).click();
+  await station.waitForFunction(()=>document.querySelector('#status').textContent==='Playing Switch Cab');
+  await station.locator('#back').click();
+  await menu.getByRole('button',{name:'Home',exact:true}).click();
+  await home.waitFor({state:'visible'});
+  assert.match(await home.locator('.station-primary strong').innerText(),/Switch Cab/);
+  await home.locator('.station-primary').click();
+  await station.waitForFunction(()=>document.querySelector('#status').textContent==='Playing Switch Cab');
+  await station.locator('#back').click();
+  await home.waitFor({state:'visible'});
+  assert.equal(await home.locator('.scanned').getAttribute('data-focus-key'),'home-primary');
+  await home.getByRole('button',{name:/^Surprise me/}).click();
+  await station.locator('#game-info').waitFor({state:'visible'});
+  assert.equal(await station.locator('#player').isVisible(),false,'Surprise must never launch automatically');
+  const first=await station.locator('#info-title').innerText();
+  assert.notEqual(first,'Switch Cab','Suggest an unplayed game first');
+  await station.getByRole('button',{name:'Another suggestion',exact:true}).click();
+  assert.notEqual(await station.locator('#info-title').innerText(),first);
+  await station.getByRole('button',{name:'Back to games',exact:true}).click();
+  await home.waitFor({state:'visible'});
+  assert.equal(await home.locator('.scanned').getAttribute('data-focus-key'),'home-surprise');
+  await home.getByRole('button',{name:'Select profile',exact:true}).click();
+  await station.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
+  await station.getByRole('button',{name:'Back to games',exact:true}).click();
+  assert.equal(await home.locator('.station-primary strong').innerText(),'Choose a game','Other profile does not inherit history');
+  console.log('PASS Play Station: first entry, switch choice, profile-specific continue, surprise, return focus');
+ }finally{await station.close()}
  const fresh=await browser.newPage();
  try{
-  await fresh.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  await fresh.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
   await fresh.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
   assert.equal(await fresh.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).autoScan),true);
   assert.equal(await fresh.locator('#switch-mode').innerText(),'One switch mode');
@@ -44,7 +85,7 @@ try{
   try{
    await page.clock.install();
    await page.addInitScript(autoScan=>localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan,ttsEnabled:false,scanInterval:1000})),autoScan);
-   await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+   await page.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
    await page.waitForFunction(()=>document.querySelector('#menu .comic-game'));
    const before=await page.evaluate(()=>localStorage.getItem('switch-hub-v1'));
    const choose=async label=>{
@@ -85,7 +126,7 @@ try{
    },configurable:true});
    window.__finishSpeech=()=>{const u=utterance;utterance=null;u?.onend?.()};
   });
-  await timing.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  await timing.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
   await timing.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
   // Start speech with a neutral press, before a choice is highlighted.
   await timing.waitForFunction(()=>document.querySelectorAll('#menu .scanned').length===0);
@@ -157,7 +198,7 @@ try{
    export function cancelPreview(){const old=pending;pending=null;old?.resolve('cancelled')}
    export function speakEnhanced(text,prefs){window.__enhancedLog.push({text,voice:prefs.enhancedVoice});return new Promise((resolve,reject)=>pending={resolve,reject})}
   `}));
-  await enhancedTiming.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  await enhancedTiming.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
   // Start speech with a neutral press, before a choice is highlighted.
   await enhancedTiming.waitForFunction(()=>document.querySelectorAll('#menu .scanned').length===0);
   await enhancedTiming.keyboard.press('Enter');
@@ -195,8 +236,8 @@ try{
   const page=await browser.newPage({viewport:{width,height}});
   try{
    await page.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false,autoScan:false})));
-   await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===(innerWidth<=600?3:5) && document.querySelectorAll('#menu button').length===(innerWidth<=600?9:10));
+   await page.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===(innerWidth<=600?3:5) && document.querySelectorAll('#menu button').length===(innerWidth<=600?10:11));
    await page.evaluate(()=>document.fonts.ready);
    const logo=page.locator('header img.brand-icon');
    const logoUrl=new URL(await logo.evaluate(img=>img.src));
@@ -212,13 +253,13 @@ try{
     const tiles=[...document.querySelectorAll('#menu button')].map(b=>{
      const r=rect(b),parent=rect(b.closest('.comic-gallery,.comic-navigation'));return {label:b.innerText,fit:r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&(innerWidth<=600||r.bottom<=innerHeight+1)&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1&&r.left>=parent.left-1&&r.right<=parent.right+1,labels:[...b.querySelectorAll('strong,small,.symbol')].filter(e=>getComputedStyle(e).display!=='none').every(e=>{const t=rect(e);return t.top>=r.top-1&&t.left>=r.left-1&&t.bottom<=r.bottom+1&&t.right<=r.right+1&&e.scrollWidth<=e.clientWidth+1&&e.scrollHeight<=e.clientHeight+1})};
     });
-    return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
+    return {tiles,images:document.querySelectorAll('#menu .comic-game img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,0,'No cover art in the library');assert.ok(await page.locator('#menu .comic-game .game-blurb').evaluateAll(els=>els.every(e=>e.textContent.trim()&&getComputedStyle(e).display!=='none')));assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.library-quick').isVisible());assert.ok(await page.locator('.library-tools').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
+   assert.equal(result.images,0,'No thumbnail in each game row');assert.ok(await page.locator('#menu .comic-game .game-blurb').evaluateAll(els=>els.every(e=>e.textContent.trim())));assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.library-quick').isVisible());assert.ok(await page.locator('.library-tools').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
-   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),[...Array(2).fill('nav'),...Array(width<=600?4:5).fill('gallery'),...Array(3).fill('nav')]);
+   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),[...Array(2).fill('nav'),...Array(width<=600?4:5).fill('gallery'),...Array(4).fill('nav')]);
    await page.keyboard.press('Tab');
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
