@@ -36,8 +36,11 @@ try {
   const card=page.locator('#menu [data-game="'+id+'"]');
   async function launch(){
    await showGamePage(page,id);
-   await card.locator('img[src$="hub-cover.webp"]').evaluate(image=>image.decode());
+   assert.equal(await card.locator('img').count(),0,'Library stays text-first');
    await card.click();
+   await page.locator('#info-image[src$="hub-cover.webp"]').evaluate(async image=>{
+    await image.decode();if(image.hidden||!image.naturalWidth)throw Error('Game information cover is unavailable');
+   });
    const info=page.locator('#info-content');
    assert.match(await info.innerText(),/300 shards/);
    assert.match(await info.innerText(),/saved separately/);

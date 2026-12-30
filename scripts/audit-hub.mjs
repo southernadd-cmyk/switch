@@ -206,7 +206,7 @@ try{
    assert.equal(logoUrl.href,new URL('favicon.svg?shell='+version,page.url()).href);
    assert.ok(await logo.evaluate(async img=>{await img.decode();return img.naturalWidth>0&&img.getBoundingClientRect().width>0}));
    const result=await page.evaluate(async()=>{
-    await Promise.all([...document.querySelectorAll('#menu img')].map(async i=>{try{await i.decode()}catch(error){throw Error('Preview decode failed: '+i.src+' '+error.message)}}));
+    
     await document.fonts.load('24px Lexend');await document.fonts.load('600 24px Lexend');await document.fonts.load('24px Mooli');
     const rect=e=>e.getBoundingClientRect();
     const tiles=[...document.querySelectorAll('#menu button')].map(b=>{
@@ -214,7 +214,7 @@ try{
     });
     return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,width<=600?3:5);assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.library-quick').isVisible());assert.ok(await page.locator('.library-tools').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
+   assert.equal(result.images,0,'No cover art in the library');assert.ok(await page.locator('#menu .comic-game .game-blurb').evaluateAll(els=>els.every(e=>e.textContent.trim()&&getComputedStyle(e).display!=='none')));assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.library-quick').isVisible());assert.ok(await page.locator('.library-tools').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
@@ -230,6 +230,7 @@ try{
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
    await showGamePage(page,'taxi');
    await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').click();
+   assert.ok(await page.locator('#info-image').evaluate(async img=>{await img.decode();return !img.hidden&&img.naturalWidth>0}),'Cover remains on the game information page');
    await page.locator('#info-controls button').first().click();
    assert.ok(await page.locator('#player').isVisible());
    assert.match(await page.locator('#game').getAttribute('src'),/\/taxi\/$/);

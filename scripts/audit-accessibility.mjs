@@ -56,8 +56,8 @@ async function inspect(page,screen,config){
    const ids=(b.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean);
    const name=ids.map(id=>document.getElementById(id)?.textContent||'').join(' ').trim();
    const label=b.querySelector('strong')?.textContent.trim();
-   // The name is the title, then any genre tags shown on the card.
-   const shown=[label,...[...b.querySelectorAll('.genre-tag')].map(tag=>tag.textContent.trim())].join(' ');
+   // The game name includes visible title, genre tags and catalogue summary.
+   const shown=[label,...(b.querySelector('.game-blurb')?[b.querySelector('.game-blurb').textContent.trim()]:[]),...[...b.querySelectorAll('.genre-tag')].map(tag=>tag.textContent.trim())].join(' ');
    if(!name||name!==shown)issues.push('control-name:'+label);
    for(const id of (b.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean))if(!document.getElementById(id)?.textContent.trim())issues.push('missing-description:'+id);
    if(b.dataset.game&&!b.getAttribute('aria-description'))issues.push('missing-game-description:'+b.dataset.game);
