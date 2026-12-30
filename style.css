@@ -849,7 +849,7 @@ body:has(#home:not([hidden])) #status{min-height:calc(2lh + 12px);height:calc(2l
 /* The library is a console in BOTH text-size modes. Retain the responsive
    compact cards only for narrow/short layouts; large type is not a reason
    to remove the library's identity or its sole artwork panel. */
-@media(min-width:1001px) and (min-height:651px){
+@media(min-width:1001px) and (min-height:501px){
  #menu .console-body,:root[data-large-text=true] #menu .console-body{
   display:grid;position:relative;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);
   gap:clamp(14px,2vw,30px);min-height:clamp(300px,43vh,460px);flex:1 0 auto
@@ -895,15 +895,15 @@ body:has(#home:not([hidden])) #status{min-height:calc(2lh + 12px);height:calc(2l
  :root[data-large-text=true] #menu .preview-description{font-size:clamp(20px,min(1.6vw,3vh),25px)}
  #menu .preview-hint{font-size:clamp(14px,min(1.2vw,2.2vh),19px);font-weight:600;padding:8px 10px}
 }
-@media(min-width:1001px) and (max-width:1250px) and (min-height:651px){
+@media(min-width:1001px) and (max-width:1250px) and (min-height:501px){
  #menu .comic-game .genre-tags,:root[data-large-text=true] #menu .comic-game .genre-tags{flex-basis:29%}
  #menu .comic-game .genre-tag{font-size:13px}
 }
-@media(forced-colors:active) and (min-width:1001px) and (min-height:651px){
+@media(forced-colors:active) and (min-width:1001px) and (min-height:501px){
  :root #menu .comic-game.scanned,:root[data-large-text=true] #menu .comic-game.scanned{color:ButtonText;background:ButtonFace;border-color:ButtonText}
  :root #menu .comic-game.scanned::before,:root #menu .comic-game.scanned .genre-tag,:root[data-large-text=true] #menu .comic-game.scanned .genre-tag{color:ButtonText;border-color:ButtonText}
 }
-@media(min-width:1001px) and (min-height:651px){
+@media(min-width:1001px) and (min-height:501px){
  body:has(#menu:not([hidden])){padding:clamp(9px,1vw,16px);gap:8px}
  #menu{gap:9px}
  #menu .comic-navigation .game{min-height:44px;padding:5px 10px}
@@ -912,7 +912,7 @@ body:has(#home:not([hidden])) #status{min-height:calc(2lh + 12px);height:calc(2l
  #menu .comic-game .genre-tags,:root[data-large-text=true] #menu .comic-game .genre-tags{flex-basis:30%}
  #menu .comic-paging{margin-top:6px}
 }
-@media(min-width:1001px) and (min-height:651px){
+@media(min-width:1001px) and (min-height:501px){
  #menu .comic-cards>.comic-game,#menu .comic-cards>.comic-game[data-unavailable],
  :root[data-large-text=true] #menu .comic-cards>.comic-game{flex:1 0 auto}
  #menu .comic-paging{margin-top:auto}
@@ -930,3 +930,50 @@ body:has(#home:not([hidden])) #status{min-height:calc(2lh + 12px);height:calc(2l
  }
 }
 @media(forced-colors:active){#menu .console-art-stage::before{display:none}}
+
+/* Browser zoom and OS display scaling can produce a short CSS viewport
+   even on a physically large desktop. Retain the console down to 501px;
+   arrange artwork and copy side by side to save height. At 550px and
+   below, pagination reduces scan choices rather than shrinking text. */
+@media(min-width:1001px) and (min-height:501px) and (max-height:650px){
+ body:has(#menu:not([hidden])){padding:8px 10px;gap:6px}
+ #menu{gap:7px}
+ #menu .comic-navigation .game{min-height:36px;padding:4px 8px;gap:5px}
+ #menu .comic-navigation .game strong{font-size:clamp(15px,1.35vw,19px)}
+ :root[data-large-text=true] #menu .comic-navigation .game strong{font-size:clamp(16px,1.4vw,20px)}
+ #menu .comic-gallery{gap:6px}
+ #menu .console-body,:root[data-large-text=true] #menu .console-body{min-height:0;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+ #menu .console-preview,:root[data-large-text=true] #menu .console-preview{
+  display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);grid-template-rows:auto auto auto minmax(min-content,1fr) auto;
+  grid-template-areas:"kicker kicker" "art title" "art genres" "art description" "hint hint";
+  width:calc((100% - 12px) * 1.1 / 2.1);padding:9px;gap:5px 9px;align-content:start
+ }
+ #menu .console-preview:not(:has(.console-art-stage)){grid-template-columns:1fr;grid-template-areas:"kicker" "title" "genres" "description" "hint"}
+ #menu .preview-kicker{grid-area:kicker;font-size:12px}
+ #menu .console-art-stage{grid-area:art;min-height:65px;align-self:stretch}
+ #menu .preview-title{grid-area:title;font-size:clamp(22px,min(2.2vw,4.4vh),30px);overflow-wrap:anywhere}
+ #menu .preview-genres{grid-area:genres;font-size:15px;color:var(--signal);font-weight:600}
+ #menu .preview-description{grid-area:description;font-size:clamp(16px,min(1.5vw,2.8vh),19px);line-height:1.3}
+ :root[data-large-text=true] #menu .preview-description{font-size:clamp(18px,min(1.6vw,3.4vh),22px)}
+ #menu .preview-hint{grid-area:hint;font-size:14px;padding:5px 7px;line-height:1.2;background:var(--panel);border-radius:var(--radius-sm)}
+ #menu .comic-game,#menu .comic-game[data-unavailable],:root[data-large-text=true] #menu .comic-game{min-height:32px;padding:3px 6px}
+ #menu .comic-game strong,:root[data-large-text=true] #menu .comic-game strong{font-size:clamp(17px,min(1.65vw,3.2vh),21px)}
+ :root[data-large-text=true] #menu .comic-game strong{font-size:clamp(19px,min(1.8vw,3.5vh),23px)}
+ #menu .comic-paging{min-height:36px;padding:3px 0 0;flex-direction:row}
+ #menu .comic-paging button{min-height:34px;padding:3px 5px}
+ #menu .comic-paging button strong{font-size:15px}
+ body:has(#menu:not([hidden])) #status{height:calc(2lh + 6px);min-height:calc(2lh + 6px);max-height:calc(2lh + 6px);padding:3px 7px}
+}
+@media(min-width:1001px) and (min-height:501px) and (max-height:550px){
+ #menu .comic-game .genre-tags,:root[data-large-text=true] #menu .comic-game .genre-tags{flex-basis:28%}
+ #menu .comic-game .genre-tag{font-size:12px}
+}
+@media(min-width:1001px) and (min-height:501px) and (max-height:550px){
+ #menu .console-preview,:root[data-large-text=true] #menu .console-preview{
+  grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);
+  grid-template-rows:auto auto auto minmax(min-content,1fr);
+  grid-template-areas:"kicker kicker" "art title" "art genres" "art description";
+ }
+ #menu .console-preview:not(:has(.console-art-stage)){grid-template-columns:1fr;grid-template-areas:"kicker" "title" "genres" "description"}
+ #menu .preview-hint{display:none}
+}
