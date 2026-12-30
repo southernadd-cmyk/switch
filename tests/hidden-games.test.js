@@ -73,3 +73,13 @@ test('BrowserCol is hidden until it has been tested, and opens its game with a p
  assert.equal(profileLaunchUrl(g,origin,id),origin+'/browsercol/play/?hubProfile='+id);
  assert.notEqual(gameInformation(g).challenge,'Varies');
 });
+
+test('Scrapzilla is hidden until it has been tested, and opens its game with a player of its own',async()=>{
+ const entries=previewGames('?preview=scrapzilla');
+ assert.deepEqual(entries.map(g=>g.id),['scrapzilla']);
+ assert.ok(![...registry,...publishedGames].some(g=>g.id==='scrapzilla'||g.path==='/scrapzilla/'));
+ const raw={...manifest,id:'scrapzilla',title:'Scrapzilla',image:'cover.webp'};
+ const [g]=await loadCatalogue(origin,async()=>({ok:true,status:200,json:async()=>raw}),entries);
+ assert.equal(profileLaunchUrl(g,origin,id),origin+'/scrapzilla/?hubProfile='+id);
+ assert.notEqual(gameInformation(g).challenge,'Varies');
+});

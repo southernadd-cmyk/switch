@@ -207,6 +207,11 @@ const descriptions={
   'Choose where to settle, give people work and sell what they make in Europe. Other nations are settling too. Will you trade, make peace or fight?',
   'Play one turn at a time. A whole game is long, and winning independence is not ready for switches yet. Your game is saved when you leave.'
  ],
+ scrapzilla:[
+  'You’re Scrapzilla, a robot built from whatever is lying about. Break open a wreck, bolt on its part, then fight your way through five scrapyards.',
+  'Every turn shows what will happen before you choose. Shove rivals into the crusher, over the edge or into each other, and match your parts to the yard.',
+  'A run is five yards, with a boss in the last one. Nothing is timed. If you lose, you keep your parts and can try again. Your run is saved between yards.'
+ ],
  'ink-ember':[
   'You drop stones into a tower to make lines of four, playing against a rival. It is four in a row in three dimensions.',
   'A line of four scores, and the first to two lines wins. Will you complete your line, or block your rival first?',
@@ -225,7 +230,7 @@ const genres={
 'clockwork-nightingale':['Puzzle'],
  office:['Management','Sports'],taxi:['Driving','Strategy'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management'],scrapzilla:['Action','Strategy']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
