@@ -8,6 +8,9 @@ Provide meaningful, independent, enjoyable choice-based play for people who use 
 
 The hub is a browser launcher; individual games implement their own mechanics and access interfaces. The following distinguishes implemented hub behaviour from game requirements and test targets. No independent WCAG certification or universal assistive-device compatibility is claimed.
 
+### First-run welcome
+The normal Hub entry shows a modal introducing its purpose, crediting Benny’s Hub (SwitchedGames), and linking to the GitHub repository and this guide. It follows the same per-player switch mapping, scan interval, neutral stop, pause, speech and parking settings as the rest of the Hub. The first two choices enter the Hub, or enter and persistently dismiss the welcome on this browser. The next three choices are clearly labelled external links; selecting one opens a new tab, never merely highlighting it. External sites have their own access behaviour and may require browser navigation to return. Native modal isolation prevents background input; keyboard focus stays inside, and small or magnified viewports reflow with scan-based reveal. About → Welcome screen reopens it, without clearing dismissal. Direct library bookmarks and game-preview URLs go directly to the requested view.
+
 ## 2. Input contract
 
 | Input | Automatic (one switch or Select + Pause) | Manual (two switches) |
