@@ -1,3 +1,4 @@
+import { showGamePage } from './catalogue-page.mjs';
 import { chromium } from 'playwright';
 import { readFile,mkdir } from 'node:fs/promises';
 import { resolve,extname } from 'node:path';
@@ -57,6 +58,7 @@ try{
   }
   await hubGo(hubButton('#advanced-controls','Back to settings'));
   await hubGo(hubButton('#settings','Back to games'),'Space');
+  await showGamePage(page,'deadsignal',more=>hubGo(more));
   await hubGo(card);
   assert.match(await page.locator('#info-content').innerText(),/native keyboard mode supported/i);
   await hubGo(playButton);
@@ -167,6 +169,7 @@ try{
   const before=await leave();
   assert.equal(await page.evaluate(()=>localStorage.getItem('deadsignal.save.expedition.current')),null,'standalone save untouched');
   await page.screenshot({path:'hub-audit/deadsignal-keyboard-return.png'});
+  await showGamePage(page,'deadsignal',more=>hubGo(more));
   await hubGo(card);await hubGo(playButton);
   frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
   await frame.waitForURL(u=>launchPath(u)&&u.searchParams.getAll('hubKeyboard').join(',')==='1'&&u.searchParams.get('hubProfile')===profile,{timeout:30000});
@@ -177,7 +180,7 @@ try{
 
   // Reload disables the session-only keyboard mode without changing the
   // retained automatic scan preferences or the selected profile identity.
-  await page.reload();await card.waitFor({timeout:20000});await card.click();await playButton.click();
+  await page.reload();await showGamePage(page,'deadsignal');await card.click();await playButton.click();
   frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
   await frame.waitForURL(u=>launchPath(u)&&u.searchParams.get('hubProfile')===profile,{timeout:30000});
   await screen('title');assert.equal(new URL(frame.url()).searchParams.has('hubKeyboard'),false);

@@ -11,7 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 SKIP = {"node_modules", "vendor", "dist", "build", "assets", "tests", "test", "docs", "coverage", "third_party"}
 # Research notes and build tools in the later games hold words no player hears.
-SKIP_LATER = {"research", "tools", "harness", "scripts", "licences", "RulesTests"}
+# Build and Tools are where Unity games keep the engine and old parts. Their own words are in Assets.
+SKIP_LATER = {"Build", "Tools", "research", "tools", "harness", "scripts", "licences", "RulesTests"}
 SCRIPT = {".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".html"}
 EXT = SCRIPT | {".json", ".cs"}
 # Latin letters, including accented ones in players' names.

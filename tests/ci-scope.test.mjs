@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {readdirSync} from 'node:fs';
-import {blocked,scope} from '../scripts/ci-scope.mjs';
+import {readdirSync,readFileSync} from 'node:fs';
+import {blocked,LISTING,newGames,scope} from '../scripts/ci-scope.mjs';
 import {games} from '../core.js';
 import {publishedGameplayGames} from '../scripts/gameplay-visual-probe.mjs';
 const pick=files=>{const {heavy,games,voice}=scope(files);return [heavy,games,voice]};
@@ -27,6 +27,32 @@ test('a full run plays every built-in game with both live checks',()=>{
  const scripts=readdirSync(new URL('../scripts/',import.meta.url));
  for(const id of ids)assert.ok(scripts.includes('audit-'+id+'-keyboard.mjs'),id);
  assert.deepEqual(scope(['style.css']).live.map(l=>l.name),['Pipes']);
+});
+test('listing a new game plays only that game and one other',()=>{
+ const base=Object.fromEntries(LISTING.map(f=>[f,readFileSync(new URL('../'+f,import.meta.url),'utf8').replaceAll('\r\n','\n')]));
+ const edit=(files,file,from,to)=>{assert.ok(files[file].includes(from),from);return {...files,[file]:files[file].replace(from,()=>to)}};
+ const [core,catalogue,probe,journey]=LISTING,ids=[...Object.keys(publishedGameplayGames),'new-game'];
+ let after=edit(base,core,"\n 'ink-ember':[\n","\n 'new-game':[\n  'It’s new: [a, b], {c}.',\n  \"Don't rush.\"\n ],\n 'ink-ember':[\n");
+ after=edit(after,core,"'ink-ember':['Board game']","'ink-ember':['Board game'],'new-game':['Puzzle','Story']");
+ after=edit(after,catalogue,"\n];\n/**\n * Games being tested",",\n {id:'new-game',title:'New Game',description:'A game',symbol:'🎲',path:'/new-game/',manifest:'/new-game/hub.config.json',launchQuery:{switch:'1'},discovered:true}\n];\n/**\n * Games being tested");
+ after=edit(after,probe,"\n});\nexport const checkpoints",",'new-game':'/new-game/'\n});\nexport const checkpoints");
+ after=edit(after,probe,"\n});\nexport const conditions",",\n 'new-game':['title','play','end']\n});\nexport const conditions");
+ for(const block of ["    case 'new-game':\n     await choose(/^Play$/i);\n     break;\n","    case 'new-game':{\n     for(const n of [1]){\n      if(n)break;\n     }\n     break;\n    }\n"]){
+  const listed=edit(after,journey,"    case 'bass':\n",block+"    case 'bass':\n");
+  assert.deepEqual(newGames(base,listed,ids),['new-game']);
+  // Anything else in the same change means every game is played.
+  for(const [file,from,to] of [[core,"'ink-ember':['Board game']","'ink-ember':['Puzzle']"],[core,'export const gameGenres=','const extra=1;export const gameGenres='],[catalogue,"path:'/civ2/'","path:'/new-game/'"],[probe,"bass:'/bass/'","bass:'/other/'"],[journey,"    case 'bass':\n","    case 'bass':\n     await page.reload();\n"]])assert.deepEqual(newGames(base,edit(listed,file,from,to),ids),[],file+' '+to);
+  assert.deepEqual(newGames(base,edit(listed,catalogue,"title:'New Game'","title:alert(1)"),ids),[]);
+  // Publishing a game that was hidden while it was tested is a listing too.
+  const hidden=edit(base,catalogue,"hiddenGames=[","hiddenGames=[{id:'new-game',title:'New Game',description:'A game',symbol:'🎲',path:'/new-game/'},");
+  assert.deepEqual(newGames(hidden,listed,ids),['new-game']);
+ }
+ assert.deepEqual(newGames(base,base),[]);
+ const id=Object.keys(publishedGameplayGames)[0],files=[...LISTING,'README.md','tests/hidden-games.test.js'];
+ const {heavy,games:which,voice,live}=scope(files,[id]);
+ assert.deepEqual([heavy,which,voice,live.map(l=>l.name)],[true,'new','quick',['Pipes',id+' gameplay']]);
+ for(const file of ['protocol.js','app.js','scripts/audit-merlin-keyboard.mjs'])assert.equal(scope([...files,file],[id]).games,'all',file);
+ assert.equal(scope(files).games,'all');
 });
 test('merging is blocked unless every chosen check passed',()=>{
  const run=({heavy='true',planned='quick',found='quick',...results}={})=>blocked(Object.fromEntries(['test','site','screens','hub','live','voice'].map(job=>[job,{result:results[job]??'success',outputs:job==='test'?{heavy,voice:planned}:job==='screens'&&found?{voice:found}:{}}])));
