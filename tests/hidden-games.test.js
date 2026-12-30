@@ -98,3 +98,15 @@ test('Far Lantern is listed only while its manifest opts in, and opens with a pl
  assert.equal(profileLaunchUrl(g,origin,id),origin+'/far-lantern/?hubProfile='+id);
  assert.notEqual(gameInformation(g).challenge,'Varies');
 });
+test('Thornmoot is listed only while its manifest opts in, and opens with a player of its own',async()=>{
+ const entries=publishedGames.filter(g=>g.id==='thornmoot');
+ assert.equal(entries.length,1);
+ assert.deepEqual(previewGames('?preview=thornmoot'),[]);
+ assert.ok(![...registry,...hiddenGames].some(g=>g.id==='thornmoot'||g.path==='/thornmoot/'));
+ const raw={...manifest,id:'thornmoot',title:'Thornmoot',image:'cover.webp'};
+ const catalogue=data=>loadCatalogue(origin,async()=>({ok:true,status:200,json:async()=>data}),entries);
+ assert.deepEqual(await catalogue({...raw,hubs:{switch:false,benny:false}}),[]);
+ const [g]=await catalogue({...raw,hubs:{switch:true,benny:false}});
+ assert.equal(profileLaunchUrl(g,origin,id),origin+'/thornmoot/?hubProfile='+id);
+ assert.notEqual(gameInformation(g).challenge,'Varies');
+});
