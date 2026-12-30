@@ -7,20 +7,19 @@
 @font-face{font-family:Mooli;src:url('fonts/Mooli-Regular.woff2') format('woff2');font-weight:400;font-display:swap}
 
 /* ---------- Tokens ----------
-   WCAG contrast against --ink, --screen, --panel and the scanned fill: --text 9.4:1+, --muted 6.8:1+,
-   --signal 5.8:1+, highlight colours 4.9:1+; --line 4.3:1+ on panels (component boundaries). */
+   Keep scan and keyboard focus distinct by outline shape as well as colour. */
 :root{
  color-scheme:dark;
- --ink:#0f1628;--screen:#17213a;--panel:#1f2c4a;--panel-hover:#2a3b61;--scan-bg:#33456e;
- --line:#7d90bd;--text:#fff;--muted:#d3dcf0;--signal:#9fd0ff;
- --accent:#ffe152;
+ --ink:#070f1b;--screen:#101e30;--panel:#182c42;--panel-hover:#213b56;--scan-bg:#254461;
+ --line:#93aac1;--text:#d0ebff;--muted:#bdd8ec;--signal:#8edcff;
+ --accent:#ffdf5d;
  --radius:14px;--radius-sm:10px;
  --display:Mooli,Lexend,system-ui,sans-serif;--body:Lexend,system-ui,sans-serif;
  --gap:clamp(8px,1vw,16px);
 }
 :root[data-highlight=cyan]{--accent:#65faff}
 :root[data-highlight=white]{--accent:#fff}
-:root[data-highlight=pink]{--accent:#ff9be4}
+:root[data-highlight=pink]{--accent:#ffbce7}
 
 /* ---------- Base ---------- */
 *{box-sizing:border-box}
@@ -78,7 +77,7 @@ button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;
 .game strong{font-size:1.05em;line-height:1.25;font-weight:600;overflow-wrap:anywhere;max-width:100%}
 small{font-size:.78em;line-height:1.25;color:var(--muted);overflow-wrap:anywhere;max-width:100%}
 .symbol{font-size:clamp(26px,4vw,56px);line-height:1}
-.cover{display:block;width:100%;min-height:0;object-fit:cover;background:#0a1020;border-radius:calc(var(--radius-sm) - 4px)}
+.cover{display:block;width:100%;min-height:0;object-fit:contain;background:var(--ink);border-radius:calc(var(--radius-sm) - 4px)}
 
 /* ---------- Status line ---------- */
 #status{
@@ -126,11 +125,11 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
  align-items:stretch;gap:clamp(5px,.8vh,10px);padding:clamp(6px,.6vw,9px);text-align:left;
 }
 /* The picture takes the room left over and never adds height of its own. */
-#menu .comic-game .cover{grid-row:1;height:0;min-height:100%;aspect-ratio:auto;border:0}
+#menu .comic-game .cover{grid-row:1;height:0;min-height:100%;aspect-ratio:auto;border:0;border-radius:0}
 #menu .comic-game strong{grid-row:2;font:600 clamp(14px,min(1.4vw,2.5vh),23px)/1.25 var(--body);min-width:0;overflow-wrap:anywhere;padding:0 4px 2px}
 #menu .comic-game small{display:none}
-/* Genres sit on the picture's upper edge, so they take no room from the title. */
-#menu .comic-game .genre-tags{grid-row:1;grid-column:1;align-self:start;display:flex;flex-wrap:wrap;gap:4px;padding:5px;min-width:0}
+/* Keep badges below the title, clear of lettering anywhere in the artwork. */
+#menu .comic-game .genre-tags{grid-row:3;grid-column:1;align-self:start;display:flex;flex-wrap:wrap;gap:4px;padding:0 4px;min-width:0}
 .genre-tag{white-space:nowrap;font:600 clamp(13px,min(1.05vw,1.9vh),18px)/1.25 var(--body);color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:999px;padding:1px .6em}
 #menu .comic-game .cover{grid-column:1}
 #menu .comic-game.no-preview,#menu .comic-more{grid-template-rows:auto;align-content:center;justify-items:center;text-align:center}
@@ -165,7 +164,7 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 
 /* Game information */
 .info-body{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:center}
-#info-image{width:100%;max-height:45dvh;min-height:0;object-fit:contain;background:#0a1020;border:2px solid var(--line);border-radius:var(--radius)}
+#info-image{width:100%;max-height:45dvh;min-height:0;object-fit:contain;background:var(--ink);border:2px solid var(--line);border-radius:var(--radius)}
 #info-content{display:grid;gap:6px;font-size:.9em;line-height:1.3}
 #info-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap);min-height:74px}
 
@@ -287,7 +286,7 @@ iframe{width:100%;flex:1;min-height:0;border:0}
 
 /* ---------- Display preferences ---------- */
 /* High contrast: pure black/white, solid functional lettering. */
-:root[data-contrast=high]{--ink:#000;--screen:#000;--panel:#111;--panel-hover:#222;--scan-bg:#222;--line:#fff;--muted:#fff;--signal:#fff}
+:root[data-contrast=high]{--ink:#000;--screen:#000;--panel:#111;--panel-hover:#222;--scan-bg:#222;--line:#fff;--text:#fff;--muted:#fff;--signal:#fff}
 :root[data-contrast=high] #switch-mode{color:#000;background:#fff}
 :root[data-contrast=high] #menu .comic-navigation .symbol{background:#000;border-color:#fff}
 /* Larger text */
