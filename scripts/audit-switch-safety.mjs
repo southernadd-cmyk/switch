@@ -233,16 +233,18 @@ try{
     // A resized browser may report the new viewport before its media-query
     // change handler, font metrics and responsive catalogue redraw settle.
     // Wait for the complete expected state, not just the old preview id.
-    const settled=await page.waitForFunction(async({width,height})=>{
+    const settled=await page.waitForFunction(({width,height})=>{
      const title=document.querySelector('#menu .comic-game[data-game=deadsignal] strong'),p=document.querySelector('.console-preview');
-     if(!title||!p)return false;
-     // Match-media handlers may replace a card between locator observations.
-     // Require two animation frames with the same connected title before taking
-     // a single coherent measurement of the highlight, preview and geometry.
-     await new Promise(requestAnimationFrame);await new Promise(requestAnimationFrame);
-     if(title!==document.querySelector('#menu .comic-game[data-game=deadsignal] strong')||p!==document.querySelector('.console-preview'))return false;
+     if(!title||!p){delete window.__resizeAudit;return false}
+     // Playwright's predicate must be synchronous: an unresolved Promise is
+     // truthy. Require the same connected elements and viewport to remain valid
+     // across polling frames before returning a coherent measurement.
      const fontSize=parseFloat(getComputedStyle(title).fontSize),previewVisible=p.getBoundingClientRect().width>0&&p.getBoundingClientRect().height>0&&getComputedStyle(p).visibility!=='hidden',selected=document.querySelector('#menu .comic-game.scanned')?.dataset.game,fit=document.documentElement.scrollHeight<=innerHeight+1;
-     if(innerWidth!==width||innerHeight!==height||document.documentElement.dataset.largeText!=='true'||p.dataset.previewGame!=='deadsignal'||!previewVisible||selected!=='deadsignal'||!fit||!(fontSize>=19))return false;
+     if(innerWidth!==width||innerHeight!==height||document.documentElement.dataset.largeText!=='true'||p.dataset.previewGame!=='deadsignal'||!previewVisible||selected!=='deadsignal'||!fit||!(fontSize>=19)){delete window.__resizeAudit;return false}
+     const now=performance.now(),last=window.__resizeAudit;
+     if(!last||last.title!==title||last.p!==p||last.width!==width||last.height!==height||last.fontSize!==fontSize){window.__resizeAudit={title,p,width,height,fontSize,at:now};return false}
+     if(now-last.at<40)return false;
+     delete window.__resizeAudit;
      return {fontSize,previewVisible,selected,fit};
     },{width,height},{timeout:5000});
     const measured=await settled.jsonValue();await settled.dispose();
