@@ -3,6 +3,10 @@ import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const home=document.querySelector('#home'),menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
+const welcome=document.querySelector('#welcome'),welcomeActions=document.querySelector('#welcome-actions'),welcomeFooter=document.querySelector('#welcome-footer');
+const welcomeKey='switch-hub-welcome-dismissed-v1';
+let welcomeDismissed=false;try{welcomeDismissed=JSON.parse(localStorage.getItem(welcomeKey))===true}catch{}
+const hintHome=hint.parentElement;
 // Every save goes through here so a full or blocked browser store is visible
 // to the player or their supporter until saving works again.
 const saveWarning=document.querySelector('#save-warning'),unsaved=new Set();
@@ -115,7 +119,8 @@ function sayLabel(text,done){
 }
 function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarration=false;narrator.cancel()}
 function schedule(){clearTimeout(timer);timer=null;if(!keyboardMode()&&autoMode()&&!active&&!braked&&!parked&&!capture&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
-function buttons(){return [...panel.querySelectorAll('button')]}
+function buttons(){return [...panel.querySelectorAll(panel===welcome?'button,a[data-welcome-link]':'button')]}
+const scanControl=e=>e instanceof HTMLButtonElement||(panel===welcome&&e instanceof HTMLAnchorElement&&e.hasAttribute('data-welcome-link'));
 function updateSwitchMode(){
  const single=panel===tutorial&&!active?lessonMode:prefs.autoScan&&!autoPause(prefs);
  switchMode.textContent=keyboardMode()?'Keyboard mode':single?'One switch mode':'Two switch mode';
@@ -148,7 +153,7 @@ function reset(){updateTitle();stop();statusAnnouncement.textContent='';scanAnno
 // continue from its replacement, or from the panel when there is no equivalent.
 let lastFocus=null;
 const focusKey=b=>b.dataset.focusKey||(b.dataset.returnRecent?'recent':b.dataset.game?'game-'+b.dataset.game:(b.dataset.speech||b.textContent||b.id).split(/[:.]/)[0]);
-function focusPanel(){panel.tabIndex=-1;panel.focus({preventScroll:true})}
+function focusPanel(){if(panel===welcome){document.querySelector('#welcome-title').focus({preventScroll:true});return}panel.tabIndex=-1;panel.focus({preventScroll:true})}
 function restoreFocus(){
  const old=lastFocus;
  if(!old||old.button.isConnected||old.panel!==panel)return;
@@ -160,6 +165,35 @@ function restoreFocus(){
 }
 let controlLabelSerial=0;
 function button(parent,label,action,description='',symbol=''){const b=document.createElement('button');b.type='button';b.dataset.speech=spokenScanLabel(label);b.dataset.status=[label,description].filter(Boolean).join(' — ');b.className='game';if(symbol){const icon=document.createElement('span');icon.className='symbol';icon.setAttribute('aria-hidden','true');icon.textContent=symbol;b.append(icon)}const title=document.createElement('strong');title.textContent=label;title.id='hub-control-label-'+(++controlLabelSerial);b.setAttribute('aria-labelledby',title.id);b.append(title);if(description){const d=document.createElement('small');d.textContent=description;d.id=title.id+'-description';b.setAttribute('aria-describedby',d.id);b.append(d)}b.addEventListener('click',action);parent.append(b);return b}
+// Use the real scanner, not a second timer. Native modal isolation makes the
+// background inaccessible; move the existing status and live regions inside
+// the dialog while open, so speech and switch feedback stay in context.
+function openWelcome(){
+ if(welcome.open||active)return;
+ stop();welcomeActions.replaceChildren();
+ const enter=button(welcomeActions,'Enter the Hub',()=>dismissWelcome(false));enter.classList.add('welcome-primary');
+ const never=button(welcomeActions,'Enter & don’t show again',()=>dismissWelcome(true));never.classList.add('welcome-secondary');never.dataset.speech='Enter and do not show again';never.dataset.status='Enter and do not show again';
+ panel=welcome;lastFocus=null;
+ welcomeFooter.append(hint,status,scanAnnouncement,statusAnnouncement);
+ document.body.classList.add('welcome-open');welcome.showModal();
+ reset();focusPanel();
+ const intro=['Welcome. Play at your pace.',...['welcome-lead','welcome-note','welcome-credit','welcome-tab-note','welcome-practice'].map(id=>document.getElementById(id).textContent),'Choose Enter the Hub, or Enter and do not show again.'].join(' ');
+ if(prefs.ttsEnabled){stop();say(intro,schedule)}
+}
+function dismissWelcome(never){
+ if(!welcome.open)return;
+ stop();if(never){welcomeDismissed=store(welcomeKey,true)}
+ welcome.close();document.body.classList.remove('welcome-open');
+ hintHome.append(hint);document.body.append(status,scanAnnouncement,statusAnnouncement);
+ show(rootPanel);
+}
+welcome.addEventListener('cancel',event=>{event.preventDefault();dismissWelcome(false)});
+for(const link of welcome.querySelectorAll('a[data-welcome-link]'))link.addEventListener('click',event=>{
+ if(!navigator.onLine){event.preventDefault();announceStatus('Offline — links require internet.');say(status.textContent);return}
+ // A chosen link opens a separate tab; the welcome stays in place. No navigation
+ // is caused by focus or scanning alone. Visibility handling resumes safely.
+ stop();announceStatus(link.dataset.status+' — opens in a new browser tab.');schedule();
+});
 const scanObservers=new Set(),voiceObservers=new Set();
 function persist(){
  prefs=preferences(prefs);
@@ -786,7 +820,7 @@ let libraryObserver=null;
 function updatePreviewTabStop(preview){
  // This noninteractive preview is never a switch stop. If enlarged or spaced
  // text makes it scroll, native keyboard users can focus and scroll it.
- if(preview.getClientRects().length&&preview.scrollHeight>preview.clientHeight+1)preview.tabIndex=0;
+ if(preview.getClientRects().length&&(preview.scrollHeight>preview.clientHeight||preview.scrollWidth>preview.clientWidth))preview.tabIndex=0;
  else preview.removeAttribute('tabindex');
 }
 function updateLibraryPreview(choice){
@@ -794,11 +828,10 @@ function updateLibraryPreview(choice){
  const candidate=choice?.dataset?.game&&catalogue.find(g=>g.id===choice.dataset.game);
  const fallback=menu.querySelector('.comic-game')?.dataset.game;
  const game=candidate||catalogue.find(g=>g.id===fallback);
- if(!game){preview.replaceChildren();const p=document.createElement('p');p.textContent=catalogueLoading?'Loading game library…':'Choose a genre or return Home.';preview.append(p);return}
+ if(!game){preview.replaceChildren();const p=document.createElement('p');p.textContent=catalogueLoading?'Loading game library…':'Choose a genre or return Home.';preview.append(p);updatePreviewTabStop(preview);return}
  // Keep the last preview while navigating utility choices; a new title replaces
  // it, never stealing focus or extending the scan dwell.
- if(!candidate&&preview.dataset.previewGame)return;
- if(preview.dataset.previewGame===game.id)return;
+ if((!candidate&&preview.dataset.previewGame)||preview.dataset.previewGame===game.id){updatePreviewTabStop(preview);return}
  preview.dataset.previewGame=game.id;
  preview.replaceChildren();
  const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
@@ -808,7 +841,7 @@ function updateLibraryPreview(choice){
  }
  preview.append(el('h3','preview-title',game.title),el('p','preview-genres',gameGenres(game).join(' · ')),el('p','preview-description',game.unavailable?'Unavailable. Select to try again.':gameCatalogueSummary(game)));
  const hint=el('p','preview-hint',game.unavailable?'Select to retry.':'Choose a title to see game information →');preview.append(hint);
- libraryObserver?.disconnect();libraryObserver=new ResizeObserver(()=>updatePreviewTabStop(preview));libraryObserver.observe(preview);for(const child of preview.children)libraryObserver.observe(child);requestAnimationFrame(()=>updatePreviewTabStop(preview));
+ libraryObserver?.disconnect();libraryObserver=new ResizeObserver(()=>updatePreviewTabStop(preview));libraryObserver.observe(preview);for(const child of preview.children)libraryObserver.observe(child);updatePreviewTabStop(preview);requestAnimationFrame(()=>updatePreviewTabStop(preview));
 }
 const narrowMenu=matchMedia('(max-width:600px)');
 const shortMenu=matchMedia('(max-height:810px)');
@@ -1017,12 +1050,12 @@ window.addEventListener('message',e=>{if(!active)return;const result=handleMessa
 window.addEventListener('pagehide',()=>{if(gameWatch)restoreGameMode()});
 document.addEventListener('focusin',e=>{
  passiveFocus=null;
- lastFocus=e.target instanceof HTMLButtonElement&&panel.contains(e.target)?{button:e.target,panel,key:focusKey(e.target),passive:false}:null;
+ lastFocus=scanControl(e.target)&&panel.contains(e.target)?{button:e.target,panel,key:focusKey(e.target),passive:false}:null;
  if(panel===menu&&e.target instanceof HTMLButtonElement&&e.target.dataset.game&&(keyboardMode()||index<0))updateLibraryPreview(e.target);
 });
 document.addEventListener('click',e=>{
  // detail is 0 for keyboard, scanner and assistive-technology activation.
- if(e.detail>0)markPassive(e.target.closest?.('button')??null);
+ if(e.detail>0)markPassive(e.target.closest?.('button,a[data-welcome-link]')??null);
  void restoreEnhanced();
 },{capture:true});
 document.addEventListener('keyup',switchUp);
@@ -1037,7 +1070,15 @@ function switchDown(e){
  if(active){if(e.key==='Escape'){e.preventDefault();exit()}return}
  // Tab is ordinary keyboard navigation, never a switch command. Clear only
  // pointer/passive focus ownership; do not alter the scanner's timing or index.
- if(e.key==='Tab'){passiveFocus=null;return}
+ if(e.key==='Tab'){
+  passiveFocus=null;
+  if(panel===welcome){
+   const choices=buttons(),focus=document.activeElement;
+   if(e.shiftKey&&(focus===choices[0]||!choices.includes(focus))){e.preventDefault();choices.at(-1)?.focus()}
+   else if(!e.shiftKey&&focus===choices.at(-1)){e.preventDefault();choices[0]?.focus()}
+  }
+  return
+ }
  if(document.hidden)return;
  const key=switchCommand(e,prefs);
  // Browser shortcuts such as Ctrl+R are not presses of a chosen letter switch.
@@ -1050,7 +1091,7 @@ function switchDown(e){
  // Preserve the native button activation path when a real focused button is
  // outside the scan highlight. Do not change ordinary Space/Enter HID scanning.
  const focused=document.activeElement;
- if(key==='Enter'&&focused instanceof HTMLButtonElement&&panel.contains(focused)&&focused!==passiveFocus&&!focused.classList.contains('scanned')&&!e.repeat){
+ if(key==='Enter'&&scanControl(focused)&&panel.contains(focused)&&focused!==passiveFocus&&!focused.classList.contains('scanned')&&!e.repeat){
   const now=performance.now();
   if(!acceptSwitch(lastInput[key],now,prefs.inputSensitivity,false)){e.preventDefault();return}
   lastInput[key]=now;held[key]=true;
@@ -1115,7 +1156,7 @@ document.addEventListener('visibilitychange',()=>{
  if(braked){announceStatus('Scanning paused');return}
  paint();schedule();
 });
-reset();
+if(!startsInLibrary&&!welcomeDismissed)openWelcome();else reset();
 function supportView(title,text){
  supportTitle.textContent=title;supportText.textContent=text;supportControls.replaceChildren();
  supportPanel.classList.remove('about-accessibility');
@@ -1141,6 +1182,7 @@ function openAbout(){
  button(supportControls,'Back to games',()=>show(rootPanel));
  button(supportControls,'Email feedback',()=>{location.href='mailto:'+email+'?subject='+encodeURIComponent('Switch Game Hub feedback')});
  button(supportControls,'Accessibility statement',()=>openStatement(0));
+ button(supportControls,'Welcome screen',openWelcome);
  show(supportPanel);
 }
 const statementPages=[

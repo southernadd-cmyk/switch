@@ -204,16 +204,75 @@ try{
    await scanTo(page,'#menu .comic-game[data-game=deadsignal]');
    for(const [width,height] of [[1400,622],[1170,518],[1024,501]]){
     await page.setViewportSize({width,height});
-    await page.waitForFunction(()=>document.querySelector('.console-preview')?.dataset.previewGame==='deadsignal');
+    // A resized browser may report the new viewport before its media-query
+    // change handler, font metrics and responsive catalogue redraw settle.
+    // Wait for the complete expected state, not just the old preview id.
+    await page.waitForFunction(({width,height})=>{
+     const title=document.querySelector('#menu .comic-game[data-game=deadsignal] strong'),p=document.querySelector('.console-preview');
+     return innerWidth===width&&innerHeight===height&&document.documentElement.dataset.largeText==='true'&&
+      p?.dataset.previewGame==='deadsignal'&&p.getBoundingClientRect().width>0&&title?.closest('button').classList.contains('scanned')&&
+      parseFloat(getComputedStyle(title).fontSize)>=19;
+    },{width,height},{timeout:5000});
     assert.ok(await preview.isVisible(),'Short desktop keeps console at '+width+'x'+height);
     assert.equal(await page.locator('#menu .comic-game.scanned').getAttribute('data-game'),'deadsignal');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Short desktop fits at '+width+'x'+height);
-    assert.ok(await page.locator('#menu .comic-game[data-game=deadsignal] strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=19));
+    const fontSize=await page.locator('#menu .comic-game[data-game=deadsignal] strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
+    assert.ok(fontSize>=19,'Larger game title at '+width+'x'+height+': '+fontSize+'px');
    }
+   // A short preview with overflowing content must offer native keyboard
+   // focus even though its contents are not extra switch choices.
+   const limit=await page.addStyleTag({content:'#menu .console-preview{max-height:90px!important}'});
+   await page.waitForFunction(()=>{const p=document.querySelector('.console-preview');return p.scrollHeight>p.clientHeight&&p.tabIndex===0});
+   assert.equal(await preview.locator('button').count(),0);
+   await preview.focus();assert.equal(await page.evaluate(()=>document.activeElement?.className),'console-preview');
+   await limit.evaluate(e=>e.remove());
    await page.setViewportSize({width:390,height:844});
    assert.equal(await preview.isVisible(),false,'Narrow layout uses readable text cards');
    assert.ok(await page.locator('#menu .comic-game small').first().isVisible());
   }finally{await page.context().close()}
+ });
+ await check('first-run welcome shares switch scanning, modal isolation and safe external links',async()=>{
+  for(const prefs of [{autoScan:false},{autoScan:true,autoInput:'single',scanInterval:1000},{autoScan:true,autoInput:'dual',scanInterval:1000}]){
+   const page=await browser.newPage({viewport:{width:1366,height:768},serviceWorkers:'block'});
+   try{
+    await page.addInitScript(p=>localStorage.setItem('switch-hub-v1',JSON.stringify(p)),{ttsEnabled:false,...prefs});
+    await page.goto(url.split('?')[0]);const welcome=page.locator('#welcome');
+    await welcome.waitFor({state:'visible'});
+    assert.equal(await welcome.locator('button,a[data-welcome-link]').count(),5);
+    assert.equal(await welcome.locator('.scanned').count(),0);
+    const urls=await welcome.locator('a[data-welcome-link]').evaluateAll(as=>as.map(a=>[a.href,a.target,a.rel]));
+    assert.deepEqual(urls.map(a=>a[0]),['https://switchedgames.org/','https://github.com/southernadd-cmyk/switch','https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md']);
+    assert.ok(urls.every(a=>a[1]==='_blank'&&a[2].includes('noopener')));
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'welcome-title','Modal starts at its heading, not a stray background button');
+    // Native modal prevents focusing or clicking background controls.
+    await page.locator('#home .station-primary').focus();
+    assert.ok(await page.evaluate(()=>document.querySelector('#welcome').contains(document.activeElement)));
+    if(!prefs.autoScan){
+     await page.keyboard.press('Enter');assert.ok(await welcome.isVisible(),'Neutral select does nothing');
+     const order=['Enter the Hub','Enter and do not show again','Visit Benny’s Hub. Opens in a new browser tab.','View GitHub project. Opens in a new browser tab.','Read accessibility guide. Opens in a new browser tab.'];
+     const geometry=()=>welcome.locator('button,a[data-welcome-link]').evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)}));
+     const baseline=await geometry();
+     for(const label of order){await page.keyboard.press('Space');await page.waitForTimeout(160);assert.equal(await scanned(page),label);assert.deepEqual(await geometry(),baseline,'Welcome choices stay still during scanning')}
+     await page.keyboard.press('Space');assert.equal(await scanned(page),null,'Welcome wraps via neutral');
+     await page.keyboard.press('Tab');assert.ok(await page.evaluate(()=>document.querySelector('#welcome').contains(document.activeElement)));
+     // Select a real link using the switch scanner. Intercept only the external
+     // response with a fixture; the popup and its destination are genuine.
+     await page.context().route('https://switchedgames.org/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<title>Benny fixture</title>'}));
+     await welcome.locator('#welcome-title').focus();
+     await scanTo(page,'#welcome a[href="https://switchedgames.org/"]');
+     const popupPromise=page.waitForEvent('popup');await page.keyboard.press('Enter');
+     const popup=await popupPromise;await popup.waitForLoadState();assert.equal(popup.url(),'https://switchedgames.org/');await popup.close();
+     assert.ok(await welcome.isVisible(),'External link leaves Hub welcome in place');
+    }else{
+     await welcome.locator('.scanned').waitFor();
+     assert.equal(await scanned(page),'Enter the Hub');
+     if(prefs.autoInput==='dual'){
+      await page.keyboard.press('Space');assert.ok(await welcome.isVisible());assert.equal(await statusText(page),'Scanning paused');
+      await page.waitForTimeout(160);await page.keyboard.press('Space');assert.ok(await welcome.isVisible(),'Pause resume never selects');
+     }else{await page.keyboard.press('Space');await welcome.waitFor({state:'hidden'});assert.ok(await page.locator('#home').isVisible())}
+    }
+   }finally{await page.context().close()}
+  }
  });
  await check('leaving a stalled launch does not earn history or milestones',async()=>{
   gameMode='stall';const page=await open({},{clock:true});
@@ -397,7 +456,7 @@ try{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'About'}).click();
   assert.deepEqual(await page.locator('#support-controls button').allTextContents(),
-   ['Read information','Back to games','Email feedback','Accessibility statement']);
+   ['Read information','Back to games','Email feedback','Accessibility statement','Welcome screen']);
   await page.locator('#support-controls button').filter({hasText:'Read information'}).click();
   await page.keyboard.press('Space');await page.waitForTimeout(80);await page.keyboard.press('Space');
   assert.equal(await scanned(page),'Back to games');

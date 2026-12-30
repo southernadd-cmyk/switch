@@ -27,8 +27,16 @@ try{
  try{
   await station.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:false,autoScan:false})));
   await station.goto('http://127.0.0.1:'+server.address().port+'/switch/');
-  const home=station.locator('#home'),menu=station.locator('#menu');
+  const home=station.locator('#home'),menu=station.locator('#menu'),welcome=station.locator('#welcome');
+  await welcome.waitFor({state:'visible'});assert.equal(await welcome.getAttribute('open'),'');
+  assert.equal(await welcome.locator('button,a[data-welcome-link]').count(),5);
+  assert.equal(await welcome.locator('.scanned').count(),0,'Welcome begins at a neutral stop');
+  await station.keyboard.press('Enter');assert.ok(await welcome.isVisible(),'Neutral select cannot dismiss the welcome');
+  await station.keyboard.press('Space');assert.equal(await welcome.locator('.scanned').getAttribute('data-speech'),'Enter the Hub');
+  await station.waitForTimeout(150);await station.keyboard.press('Enter');await welcome.waitFor({state:'hidden'});
+  assert.equal(await station.evaluate(()=>localStorage.getItem('switch-hub-welcome-dismissed-v1')),null,'Normal enter does not save dismissal');
   await home.waitFor({state:'visible'});assert.equal(await menu.isVisible(),false);
+  await station.waitForTimeout(150);
   assert.equal(await home.locator('.station-card').count(),3);
   await station.keyboard.press('Space');
   assert.equal(await home.locator('.scanned').getAttribute('data-focus-key'),'home-primary');
@@ -61,7 +69,17 @@ try{
   await station.locator('#profile-controls button').filter({hasText:'Player 2'}).click();
   await station.getByRole('button',{name:'Back to games',exact:true}).click();
   assert.equal(await home.locator('.station-primary strong').innerText(),'Choose a game','Other profile does not inherit history');
-  console.log('PASS Play Station: first entry, switch choice, profile-specific continue, surprise, return focus');
+  await station.reload();
+  await welcome.waitFor({state:'visible'}); // Enter alone shows it next visit
+  await welcome.getByRole('button',{name:'Enter & don’t show again',exact:true}).click();
+  await welcome.waitFor({state:'hidden'});
+  assert.equal(await station.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-welcome-dismissed-v1'))),true);
+  await station.reload();await home.locator('.station-primary').waitFor();assert.equal(await welcome.isVisible(),false,'Dismissal persists across reload');
+  await home.getByRole('button',{name:'About',exact:true}).click();
+  await station.getByRole('button',{name:'Welcome screen',exact:true}).click();await welcome.waitFor({state:'visible'});
+  await welcome.getByRole('button',{name:'Enter the Hub',exact:true}).click();await home.waitFor({state:'visible'});
+  assert.equal(await station.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-welcome-dismissed-v1'))),true,'Reopening does not clear dismissal');
+  console.log('PASS Welcome and Play Station: first entry, neutral scan, persisted dismissal, About reopen, continue, surprise, return focus');
  }finally{await station.close()}
  const fresh=await browser.newPage();
  try{

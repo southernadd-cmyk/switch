@@ -26,11 +26,12 @@ async function inspect(page,screen,config){
  if(!await page.evaluate(()=>!!window.axe))await page.addScriptTag({path:axeSource});
  const axe=await page.evaluate(async()=>{const r=await window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},rules:{region:{enabled:true},'empty-heading':{enabled:true}}});
   // Game cards must be named by all their visible text. Other buttons keep their help text in a description.
-  if(!document.querySelector('#home').hidden)r.violations.push(...(await window.axe.run('#home .station-card',{runOnly:{type:'rule',values:['label-content-name-mismatch']}})).violations);
+  if(!document.querySelector('#welcome').open&&!document.querySelector('#home').hidden)r.violations.push(...(await window.axe.run('#home .station-card',{runOnly:{type:'rule',values:['label-content-name-mismatch']}})).violations);
   if(!document.querySelector('#menu').hidden)r.violations.push(...(await window.axe.run('#menu .comic-game',{runOnly:{type:'rule',values:['label-content-name-mismatch']}})).violations);
   return {violations:r.violations.map(v=>({id:v.id,impact:v.impact,description:v.description,helpUrl:v.helpUrl,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})),incomplete:r.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))}});
  const layout=await page.evaluate(()=>{
-  const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+  const modal=document.querySelector('#welcome[open]');
+  const visible=e=>(!modal||modal.contains(e))&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const controls=[...document.querySelectorAll('button,a[href],input,select,textarea,[tabindex="0"]')].filter(visible);
   const speechLabels=controls.map(e=>e.dataset.speech).filter(Boolean);
   const measurements=controls.map(e=>{const r=e.getBoundingClientRect();return {name:e.innerText||e.getAttribute('aria-label')||e.id,tag:e.tagName,width:r.width,height:r.height,x:r.x,y:r.y,right:r.right,bottom:r.bottom,small:r.width<24||r.height<24,clipped:r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5}});
@@ -48,10 +49,11 @@ async function inspect(page,screen,config){
   const focus=[];
   for(const e of controls){e.focus({preventScroll:true});const r=e.getBoundingClientRect(),s=getComputedStyle(e);const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);focus.push({name:e.innerText||e.id,focused:document.activeElement===e,outline:s.outlineStyle,outlineWidth:s.outlineWidth,outlineColor:s.outlineColor,obscured:!hit||!e.contains(hit)})}
   document.activeElement?.blur();
-  return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,measurements,labels,focus,speechLabels};
+  return {width:innerWidth,height:innerHeight,scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight,modalOverflow:modal?modal.scrollHeight-modal.clientHeight:0,measurements,labels,focus,speechLabels};
  });
  const semantics=await page.evaluate(()=>{
-  const visible=e=>e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
+  const modal=document.querySelector('#welcome[open]');
+  const visible=e=>(!modal||modal.contains(e))&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const issues=[];
   const names=[...document.querySelectorAll('button.game')].filter(visible).map(b=>{
    const ids=(b.getAttribute('aria-labelledby')||'').split(/\s+/).filter(Boolean);
@@ -78,7 +80,7 @@ async function inspect(page,screen,config){
  const content=await page.evaluate(()=>{
   // Every rendered line of text, not only button labels: it must sit inside each
   // clipping ancestor, be reachable by scrolling, and not be drawn over other text.
-  const out=[],lines=[],walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+  const out=[],lines=[],modal=document.querySelector('#welcome[open]'),walker=document.createTreeWalker(modal||document.body,NodeFilter.SHOW_TEXT);
   const scrolls=v=>/auto|scroll/.test(v);
   const pageScrolls=getComputedStyle(document.body).overflowY!=='hidden';
   for(let node;node=walker.nextNode();){
@@ -108,14 +110,15 @@ async function inspect(page,screen,config){
    if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>2&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>2)overlaps.add('overlap:'+a.text+' / '+b.text);
   }
   const mains=[...document.querySelectorAll('main,[role=main]')].filter(e=>e.getClientRects().length).length;
-  if(mains!==1)out.push('main-landmarks:'+mains);
-  const panel=[...document.querySelectorAll('main>section')].filter(e=>e.getClientRects().length).at(-1);
+  if(!modal&&mains!==1)out.push('main-landmarks:'+mains);
+  const panel=modal||[...document.querySelectorAll('main>section')].filter(e=>e.getClientRects().length).at(-1);
   if(!panel?.querySelector('h2'))out.push('no-heading:'+panel?.id);
   return [...out,...overlaps];
  });
  const issues=[...content,...semantics.issues,...axe.violations.map(v=>'axe:'+v.id),...layout.measurements.filter(v=>v.small).map(v=>'target:'+v.name),...layout.measurements.filter(v=>v.clipped&&config.desktop).map(v=>'viewport:'+v.name),...layout.labels.filter(v=>v.clipped).map(v=>'label:'+v.text),...layout.focus.filter(v=>!v.focused||v.obscured&&config.desktop).map(v=>'focus:'+v.name)];
  if(layout.scrollWidth>layout.width+1)issues.push('horizontal-scroll');
- if(config.desktop&&layout.scrollHeight>layout.height+1)issues.push('vertical-scroll');
+ if(config.desktop&&layout.scrollHeight>layout.height+1&&screen!=='welcome')issues.push('vertical-scroll');
+ if(screen==='welcome'&&!config.largeText&&!config.textSpacing&&(config.desktop||config.name==='mobile')&&layout.modalOverflow>1)issues.push('welcome-scroll');
  results.push({config,screen,issues,axe,layout,semantics});
  if(issues.length)await page.screenshot({path:output+'/a11y-'+config.name+'-'+screen+'.png',fullPage:true});
  console.log(config.name,screen,issues.length?issues.join('; '):'PASS');
@@ -162,6 +165,9 @@ try{
    const click=async(s,label)=>page.locator(s+' button').filter({has:page.locator('strong').filter({hasText:label})}).first().click();
    if(config.forcedColors)assert.equal(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),true);
    if(config.reducedMotion)assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
+   const modal=page.locator('#welcome');await modal.waitFor({state:'visible'});
+   if(!config.libraryOnly)await inspect(page,'welcome',config);
+   await modal.getByRole('button',{name:'Enter the Hub',exact:true}).click();await modal.waitFor({state:'hidden'});
    if(!config.libraryOnly)await inspect(page,'home',config);
    await page.locator('#home .station-primary').click();
    await page.waitForFunction(()=>document.querySelector('#menu .comic-game'));
