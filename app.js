@@ -816,9 +816,10 @@ const smallMenu=matchMedia('(max-height:719px)');
 const roomyMenu=matchMedia('(min-width:1100px) and (min-height:760px)');
 const microLandscape=matchMedia('(min-width:601px) and (max-width:720px) and (max-height:400px)');
 const shortLandscape=matchMedia('(min-width:601px) and (max-height:500px)');
-const consoleWide=matchMedia('(min-width:1001px) and (min-height:651px)');
+const consoleWide=matchMedia('(min-width:1001px) and (min-height:501px)');
+const shortConsole=matchMedia('(min-width:1001px) and (min-height:501px) and (max-height:550px)');
 const tinyLandscape=matchMedia('(min-width:601px) and (max-height:400px)');
-const capacity=()=>narrowMenu.matches?(smallMenu.matches?1:shortMenu.matches?2:3):microLandscape.matches?2:tinyLandscape.matches?4:roomyMenu.matches&&!prefs.largeText?9:6;
+const capacity=()=>narrowMenu.matches?(smallMenu.matches?1:shortMenu.matches?2:3):microLandscape.matches?2:tinyLandscape.matches||shortConsole.matches?4:roomyMenu.matches&&!prefs.largeText?9:6;
 let galleryCapacity=capacity();
 function pageForGame(list,id){
  const position=list.findIndex(g=>g.id===id);
@@ -914,7 +915,7 @@ function resizeCatalogue(){
  if(anchor)catalogueIndex=Math.max(0,pageForGame(filterCatalogue(catalogue,catalogueGenre),anchor.dataset.game));
  redrawMenu();
 }
-for(const query of [narrowMenu,shortMenu,smallMenu,roomyMenu,tinyLandscape,microLandscape,shortLandscape,consoleWide])query.addEventListener('change',resizeCatalogue);
+for(const query of [narrowMenu,shortMenu,smallMenu,roomyMenu,tinyLandscape,microLandscape,shortLandscape,consoleWide,shortConsole])query.addEventListener('change',resizeCatalogue);
 renderCatalogue([]);renderHome();home.hidden=startsInLibrary;menu.hidden=!startsInLibrary;
 if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('offline-worker.js',document.baseURI)).catch(()=>{});
 let catalogueEpoch=0;
