@@ -1,5 +1,6 @@
 # Independent checks run side by side, and a pull request runs only those its
-# files can affect (scripts/ci-scope.mjs). The nightly run does everything.
+# files can affect (scripts/ci-scope.mjs). A change that only lists a new game plays
+# that game and one other. The nightly run does everything.
 # Merging needs `test`, `branding` and `browser`; `browser` reports on all the rest.
 name: Hub checks
 on:
