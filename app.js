@@ -802,12 +802,12 @@ function updateLibraryPreview(choice){
  preview.dataset.previewGame=game.id;
  preview.replaceChildren();
  const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
- preview.append(el('p','preview-kicker','Game preview'));
- if(!game.unavailable&&!prefs.largeText&&matchMedia('(min-width:1001px) and (min-height:651px)').matches){
-  const img=document.createElement('img');img.alt='';img.className='console-art';preview.append(img);loadCover(img,game,()=>img.remove());
+ preview.append(el('p','preview-kicker','In focus'));
+ if(!game.unavailable&&consoleWide.matches){
+  const stage=el('div','console-art-stage');const img=document.createElement('img');img.alt='';img.className='console-art';stage.append(img);preview.append(stage);img.onload=()=>stage.style.setProperty('--preview-background','url('+JSON.stringify(img.currentSrc||img.src)+')');loadCover(img,game,()=>stage.remove());
  }
  preview.append(el('h3','preview-title',game.title),el('p','preview-genres',gameGenres(game).join(' · ')),el('p','preview-description',game.unavailable?'Unavailable. Select to try again.':gameCatalogueSummary(game)));
- const hint=el('p','preview-hint',game.unavailable?'Select to retry.':'Choose a game title to open its information.');preview.append(hint);
+ const hint=el('p','preview-hint',game.unavailable?'Select to retry.':'Choose a title to see game information →');preview.append(hint);
  libraryObserver?.disconnect();libraryObserver=new ResizeObserver(()=>updatePreviewTabStop(preview));libraryObserver.observe(preview);for(const child of preview.children)libraryObserver.observe(child);requestAnimationFrame(()=>updatePreviewTabStop(preview));
 }
 const narrowMenu=matchMedia('(max-width:600px)');
@@ -851,7 +851,7 @@ function renderCatalogue(list){
   const unavailable=g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):'';
   const summary=unavailable||gameCatalogueSummary(g);
   const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},summary);
-  b.classList.add('comic-game');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
+  b.classList.add('comic-game');b.dataset.ordinal=String(filtered.indexOf(g)+1).padStart(2,'0');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
   const blurb=b.querySelector('small');if(blurb)blurb.className='game-blurb';
   b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?'Select to retry when online.':'Open game information.');
   if(blurb)b.insertBefore(document.createTextNode(' '),blurb);
