@@ -8,17 +8,24 @@ import assert from 'node:assert/strict';
 import {games,gameGenres,gameCatalogueSummary} from '../core.js';
 const root=resolve('site');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
-let gameMode='ok',manifestsDown=false,indexDown=false,slowGame=null,nativeGameId=null,expanded=false;
+let gameMode='ok',manifestsDown=false,indexDown=false,slowGame=null,nativeGameId=null,expanded=false,optimizedFixture=false,missingOptimized=false;
 const extras=[{id:'broom',title:'Broom, Stop!',path:'/broom/'},{id:'bass',title:'Beneath a Steel Sky',path:'/bass/'},{id:'scree',title:'Scree!',path:'/scree/'},{id:'headswap',title:'Headswap',path:'/headswap/'},{id:'swamp-gate',title:'The Swamp Gate',path:'/swamp-gate/'},{id:'ink-ember',title:'Ink & Ember',path:'/ink-ember-unity/'}];
 const server=createServer(async(req,res)=>{
  const path=new URL(req.url,'http://localhost').pathname;
  if(path==='/switch/catalogue-index.json'&&expanded){if(indexDown){res.writeHead(503);res.end();return}res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(extras));return}
+ if(optimizedFixture&&path==='/switch/cover-index.json'){
+  res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({schemaVersion:1,covers:[{id:'broom',source:'http://127.0.0.1:'+server.address().port+'/broom/cover.webp'}]}));return;
+ }
+ if(optimizedFixture&&(path==='/switch/previews/broom.webp'||path==='/broom/cover.webp')){
+  if(missingOptimized&&path.startsWith('/switch/')){res.writeHead(404);res.end();return}
+  res.writeHead(200,{'Content-Type':'image/webp'});res.end(await readFile(resolve(root,'previews/taxi.webp')));return;
+ }
  const game=[...games,...(expanded?extras:[])].find(g=>path.startsWith(g.path));
  if(game){
   if(path.endsWith('hub.config.json')){
    if(manifestsDown||game.id===slowGame){res.writeHead(503);res.end();return}
    res.writeHead(200,{'Content-Type':'application/json'});
-   res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true},...(game.id===nativeGameId?{keyboardNavigation:1}:{})}));return;
+   res.end(JSON.stringify({schemaVersion:1,id:game.id,title:game.title,description:'Fixture',version:'1',launchPath:'./',standalone:true,hubs:{switch:true,benny:true},...(optimizedFixture&&game.id==='broom'?{image:'cover.webp'}:{}),...(game.id===nativeGameId?{keyboardNavigation:1}:{})}));return;
   }
   if(gameMode==='stall'||gameMode==='stallAsset'&&path.endsWith('/stall.png'))return;
   if(gameMode==='drop'){req.socket.destroy();return}
@@ -81,7 +88,7 @@ let failures=0;
 // Games launch from their information screen: open the card, then its Play button.
 async function launchFromCard(page,id='taxi'){await page.locator('#menu .comic-game[data-game='+id+']:not([data-unavailable])').evaluate(b=>b.click());await page.locator('#info-controls button').first().evaluate(b=>b.click())}
 async function check(name,run){
- gameMode='ok';manifestsDown=false;nativeGameId=null;expanded=false;
+ gameMode='ok';manifestsDown=false;nativeGameId=null;expanded=false;optimizedFixture=false;missingOptimized=false;
  try{await run();console.log('PASS '+name)}catch(error){failures++;console.error('FAIL '+name+': '+error.message)}
 }
 async function credited(page,id){
@@ -175,6 +182,25 @@ try{
    await card.click();await page.locator('#info-title').waitFor();
    await page.getByRole('button',{name:'Back to games',exact:true}).click();
    assert.equal(await page.locator('#menu .scanned').getAttribute('data-game'),id);
+  }finally{await page.context().close()}
+ });
+ await check('optimized discovered-game art loads on highlight and falls back to original',async()=>{
+  expanded=true;optimizedFixture=true;const page=await open();
+  try{
+   await page.setViewportSize({width:1366,height:768});
+   await scanTo(page,'#menu .comic-game[data-game=broom]');
+   const art=page.locator('.console-preview img');
+   await art.waitFor({state:'visible'});
+   await page.waitForFunction(()=>{const i=document.querySelector('.console-preview img');return i?.complete&&i?.naturalWidth>0});
+   assert.match(await art.getAttribute('src'),/\/switch\/previews\/broom\.webp$/);
+   await page.locator('#menu .comic-game[data-game=broom]').click();
+   assert.match(await page.locator('#info-image').getAttribute('src'),/\/switch\/previews\/broom\.webp$/);
+   await page.getByRole('button',{name:'Back to games',exact:true}).click();
+   missingOptimized=true;
+   await page.route('**/switch/previews/broom.webp',route=>route.fulfill({status:404,body:''}));
+   await page.locator('#menu .comic-game[data-game=broom]').click();
+   await page.waitForFunction(()=>{const i=document.querySelector('#info-image');return i.src.endsWith('/broom/cover.webp')&&i.complete&&i.naturalWidth>0});
+   assert.match(await page.locator('#info-image').getAttribute('src'),/\/broom\/cover\.webp$/);
   }finally{await page.context().close()}
  });
  await check('large-text desktop keeps the console preview and accessible titles',async()=>{
