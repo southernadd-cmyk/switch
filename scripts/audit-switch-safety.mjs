@@ -177,6 +177,32 @@ try{
    assert.equal(await page.locator('#menu .scanned').getAttribute('data-game'),id);
   }finally{await page.context().close()}
  });
+ await check('large-text desktop keeps the console preview and accessible titles',async()=>{
+  expanded=true;const page=await open({largeText:true});
+  try{
+   await page.setViewportSize({width:1748,height:775});
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+   await scanTo(page,'#menu .comic-game[data-game=deadsignal]');
+   const preview=page.locator('.console-preview');
+   assert.ok(await preview.isVisible(),'Larger text must not disable the wide screen preview');
+   assert.equal(await preview.getAttribute('data-preview-game'),'deadsignal');
+   assert.match(await preview.locator('.preview-title').innerText(),/Dead Signal/);
+   await preview.locator('img').waitFor({state:'visible'});
+   await page.waitForFunction(()=>document.querySelector('.console-preview img')?.complete&&document.querySelector('.console-preview img')?.naturalWidth>0);
+   assert.equal(await preview.locator('button').count(),0,'Preview is not an extra switch stop');
+   assert.ok(await page.locator('#menu .comic-game[data-game=deadsignal] strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=20));
+   const seen=new Set();
+   for(let i=0;i<3;i++){
+    for(const id of await page.locator('#menu .comic-game').evaluateAll(bs=>bs.map(b=>b.dataset.game)))seen.add(id);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Large desktop library fits');
+    if(i<2)await page.locator('#menu .comic-more').click();
+   }
+   assert.equal(seen.size,games.length+extras.length);
+   await page.setViewportSize({width:390,height:844});
+   assert.equal(await preview.isVisible(),false,'Narrow layout uses readable text cards');
+   assert.ok(await page.locator('#menu .comic-game small').first().isVisible());
+  }finally{await page.context().close()}
+ });
  await check('leaving a stalled launch does not earn history or milestones',async()=>{
   gameMode='stall';const page=await open({},{clock:true});
   try{
