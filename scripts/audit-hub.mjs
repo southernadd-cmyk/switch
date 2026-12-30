@@ -29,6 +29,7 @@ try{
   await station.goto('http://127.0.0.1:'+server.address().port+'/switch/');
   const home=station.locator('#home'),menu=station.locator('#menu'),welcome=station.locator('#welcome');
   await welcome.waitFor({state:'visible'});assert.equal(await welcome.getAttribute('open'),'');
+  assert.equal(await station.title(),'Welcome. Play at your pace. | Switch Game Hub');
   assert.equal(await welcome.locator('button,a[data-welcome-link]').count(),5);
   assert.equal(await welcome.locator('.scanned').count(),0,'Welcome begins at a neutral stop');
   await station.keyboard.press('Enter');assert.ok(await welcome.isVisible(),'Neutral select cannot dismiss the welcome');
@@ -43,6 +44,25 @@ try{
   await station.keyboard.press('Enter');
   await menu.waitFor({state:'visible'});
   await menu.locator('[data-game=taxi]').waitFor();
+  await menu.locator('[data-game=taxi]').click();
+  const info=station.locator('#game-info');
+  assert.equal(await info.locator('#info-controls button').count(),5);
+  const infoStops=[];
+  for(let i=0;i<5;i++){
+   await station.waitForTimeout(100);await station.keyboard.press('Space');
+   infoStops.push(await info.locator('.scanned strong').innerText());
+  }
+  assert.deepEqual(infoStops,['Play Switch Cab','Read information','Back to games','Home','Accessibility settings']);
+  await station.keyboard.press('Enter');
+  await station.locator('#settings').waitFor({state:'visible'});
+  await station.getByRole('button',{name:'Advanced accessibility',exact:true}).click();
+  await station.getByRole('button',{name:'Back to settings',exact:true}).click();
+  await station.getByRole('button',{name:'Back to game information',exact:true}).click();
+  assert.equal(await station.locator('#info-title').innerText(),'Switch Cab');
+  assert.equal(await info.locator('.scanned').getAttribute('data-focus-key'),'info-settings','Back from settings restores the game information choice');
+  await info.getByRole('button',{name:'Home',exact:true}).click();
+  await home.waitFor({state:'visible'});
+  await home.getByRole('button',{name:/^Choose a game/}).click();
   await menu.locator('[data-game=taxi]').click();
   await station.getByRole('button',{name:'Play Switch Cab'}).click();
   await station.waitForFunction(()=>document.querySelector('#status').textContent==='Playing Switch Cab');
@@ -60,6 +80,10 @@ try{
   assert.equal(await station.locator('#player').isVisible(),false,'Surprise must never launch automatically');
   const first=await station.locator('#info-title').innerText();
   assert.notEqual(first,'Switch Cab','Suggest an unplayed game first');
+  assert.equal(await station.locator('#info-controls button').count(),6,'Surprise information retains all six actions');
+  await station.locator('#game-info').getByRole('button',{name:'Accessibility settings',exact:true}).click();
+  await station.getByRole('button',{name:'Back to game information',exact:true}).click();
+  assert.equal(await station.locator('#info-title').innerText(),first,'Returning from settings keeps this surprise');
   await station.getByRole('button',{name:'Another suggestion',exact:true}).click();
   assert.notEqual(await station.locator('#info-title').innerText(),first);
   await station.getByRole('button',{name:'Back to games',exact:true}).click();
@@ -81,6 +105,35 @@ try{
   assert.equal(await station.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-welcome-dismissed-v1'))),true,'Reopening does not clear dismissal');
   console.log('PASS Welcome and Play Station: first entry, neutral scan, persisted dismissal, About reopen, continue, surprise, return focus');
  }finally{await station.close()}
+ // Hold the catalogue response while a returning player's real game is unresolved.
+ // The temporary card must not become a scan stop or speak the wrong title.
+ const slowHome=await browser.newPage({viewport:{width:1366,height:768}});
+ let releaseCatalogue;
+ try{
+  const hold=new Promise(resolve=>{releaseCatalogue=resolve});
+  await slowHome.route('**/catalogue-index.json',async route=>{await hold;await route.fulfill({json:[]})});
+  await slowHome.addInitScript(()=>{
+   localStorage.setItem('switch-hub-welcome-dismissed-v1','true');
+   localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:true,autoScan:false}));
+   localStorage.setItem('switch-hub-recent-v1',JSON.stringify([['taxi'],[],[],[]]));
+   window.__speechLog=[];
+   Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}},configurable:true});
+   Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],speak(u){window.__speechLog.push(u.text);u.onstart?.();queueMicrotask(()=>u.onend?.())},cancel(){}},configurable:true});
+  });
+  await slowHome.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+  const loading=slowHome.locator('#home .station-loading');
+  await loading.waitFor();assert.match(await loading.innerText(),/Loading your last game/);
+  assert.equal(await loading.evaluate(e=>e.tagName),'DIV');
+  assert.equal(await loading.locator('button,a,[tabindex="0"]').count(),0);
+  await slowHome.keyboard.press('Space');
+  assert.equal(await slowHome.locator('#home .scanned').getAttribute('data-focus-key'),'home-library');
+  releaseCatalogue();
+  await slowHome.getByRole('button',{name:/^Switch Cab /}).waitFor();
+  assert.equal(await slowHome.locator('#home .scanned').getAttribute('data-focus-key'),'home-library','Loading keeps the current scan stop');
+  assert.equal(await slowHome.locator('#home .station-primary').getAttribute('data-speech'),'Play again Switch Cab');
+  assert.ok(!(await slowHome.evaluate(()=>window.__speechLog)).some(text=>text==='Play again'||text.includes('Loading your last game')),'No placeholder spoken');
+  console.log('PASS Loading-safe Continue: noninteractive placeholder, real game label, stable scan');
+ }finally{releaseCatalogue?.();await slowHome.close()}
  const fresh=await browser.newPage();
  try{
   await fresh.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
@@ -358,7 +411,7 @@ try{
     assert.equal(await page.locator('#info-title').innerText(),game.title);
     assert.match(await page.locator('#info-content').innerText(),/Controls:/);
     assert.equal(await page.locator('#player').isVisible(),false);
-    assert.equal(await page.locator('#info-controls button').count(),3);
+    assert.equal(await page.locator('#info-controls button').count(),5);
     const fit=await page.locator('#info-controls').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1);
     assert.ok(fit,game.id+' info controls outside viewport '+width+'x'+height);
     await page.locator('#info-controls button').filter({hasText:'Read information'}).click();

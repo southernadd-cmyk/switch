@@ -209,7 +209,12 @@ try{
    await click('#settings','Teachers and carers');await inspect(page,'support',config);await click('#support-controls','Back to settings');
    await click('#settings','Back to games');
    await click('#menu','About');await inspect(page,'about',config);await click('#support-controls','Accessibility statement');await inspect(page,'statement',config);await click('#support-controls','Back to About');await click('#support-controls','Back to games');
-   await page.locator('#menu .comic-game').first().click();await inspect(page,'game-info',config);await click('#info-controls','Back to games');
+   await page.locator('#menu .comic-game').first().click();await inspect(page,'game-info',config);
+   const infoTitle=await page.locator('#info-title').textContent();
+   await click('#info-controls','Accessibility settings');await inspect(page,'info-settings',config);
+   await click('#settings-controls','Back to game information');
+   assert.equal(await page.locator('#info-title').textContent(),infoTitle,'Settings returns to the same game information');
+   await click('#info-controls','Back to games');
    await click('#menu','Achievements');await inspect(page,'achievements',config);
   }catch(e){results.push({config,screen:'navigation',issues:[String(e)]});console.error(config.name,e)}
   finally{await page.close()}
