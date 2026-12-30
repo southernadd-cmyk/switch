@@ -219,6 +219,13 @@ try{
     const fontSize=await page.locator('#menu .comic-game[data-game=deadsignal] strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize));
     assert.ok(fontSize>=19,'Larger game title at '+width+'x'+height+': '+fontSize+'px');
    }
+   // A short preview with overflowing content must offer native keyboard
+   // focus even though its contents are not extra switch choices.
+   const limit=await page.addStyleTag({content:'#menu .console-preview{max-height:90px!important}'});
+   await page.waitForFunction(()=>{const p=document.querySelector('.console-preview');return p.scrollHeight>p.clientHeight&&p.tabIndex===0});
+   assert.equal(await preview.locator('button').count(),0);
+   await preview.focus();assert.equal(await page.evaluate(()=>document.activeElement?.className),'console-preview');
+   await limit.evaluate(e=>e.remove());
    await page.setViewportSize({width:390,height:844});
    assert.equal(await preview.isVisible(),false,'Narrow layout uses readable text cards');
    assert.ok(await page.locator('#menu .comic-game small').first().isVisible());
