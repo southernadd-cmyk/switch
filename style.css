@@ -1086,3 +1086,30 @@ body.welcome-open #welcome #status{display:flex;align-items:center;justify-conte
  .welcome-footer{grid-template-columns:1fr;gap:3px}
  body.welcome-open #welcome #status{justify-content:flex-start;font-size:12px;text-align:left}
 }
+
+
+/* Game information keeps the play action first; shortcuts appear after Back.
+   Wide screens fit one row, while compact and enlarged views can reflow. */
+@media(min-width:1100px) and (min-height:601px){
+ #info-controls{grid-template-columns:repeat(5,minmax(0,1fr))}
+ #info-controls:has(>button:nth-child(6)){grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+#info-controls .game small{overflow-wrap:normal}
+#info-controls .game strong{overflow-wrap:anywhere}
+@media(max-width:600px){
+ #info-controls .game{min-height:48px}
+}
+.station-loading{cursor:default;filter:none}
+:root:not([data-contrast=high]) .station-loading{background:var(--screen);color:var(--text);border:1px solid var(--line)}
+@media(forced-colors:active){:root .station-loading{background:Canvas;color:CanvasText;border:1px solid CanvasText}}
+/* The action labels are sufficient at constrained sizes; the linked help
+   remains available to assistive technology. Keep the body text readable. */
+@media(max-height:760px),(max-width:600px){
+ #info-controls .game small{display:none}
+ #info-controls .game{padding:7px 8px;min-height:48px;gap:0}
+ #info-controls{min-height:56px}
+}
+@media(min-width:1100px) and (max-height:760px){
+ :root[data-large-text=true] .info-body:not(:has(#info-image[hidden])){grid-template-columns:minmax(0,3fr) minmax(0,7fr)}
+ :root[data-large-text=true] #info-content{gap:5px}
+}
