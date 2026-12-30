@@ -369,3 +369,252 @@ iframe{width:100%;flex:1;min-height:0;border:0}
  #menu .comic-paging button strong{font-size:16px}
  #menu .comic-paging button .symbol{display:none}
 }
+
+/* The library redesign: a compact, horizontal launchbar, full-width artwork
+   shelf and a separate tools strip. Existing panel and control classes are
+   preserved so the scan, focus, profile and game bridge contracts stay intact. */
+:root:not([data-contrast=high]){
+ --ink:#0b1429;--screen:#111e38;--panel:#1c2d4d;--panel-hover:#263e65;
+ --scan-bg:#304d75;--line:#879dbe;--text:#d0ebff;--muted:#c3d9f1;--signal:#99d9ff;
+}
+:root{
+ --radius:18px;--radius-sm:12px;--display:Lexend,system-ui,sans-serif;
+ --gap:clamp(8px,1vw,14px);
+}
+body{padding:clamp(10px,1.6vw,24px);gap:clamp(8px,1.2vh,14px);font-size:clamp(16px,min(1.6vw,2.8vh),23px)}
+header{
+ background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;
+ padding:0 0 clamp(8px,1vh,12px);
+}
+.brand img.brand-icon{width:clamp(38px,min(4.5vw,7vh),62px)}
+.eyebrow{color:var(--signal);font-size:.58em;letter-spacing:.16em}
+h1{font:700 clamp(23px,min(2.65vw,4.7vh),44px)/1.12 var(--body);color:var(--text);letter-spacing:-.035em}
+.comic-tagline{text-align:center;font-size:clamp(13px,1.1vw,18px)}
+#profile-label,#switch-mode{border-width:1px;border-radius:6px}
+#profile-label{background:var(--screen);color:var(--text)}
+#switch-mode{background:var(--panel);color:var(--text);border-color:var(--line)}
+:root[data-contrast=high] #switch-mode{background:#fff;color:#000}
+#hint{font-size:.73em}
+#status{
+ background:var(--screen);border:0;border-left:4px solid var(--accent);
+ border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:6px 12px;
+ color:var(--text);font-size:.82em;
+}
+body:has(#menu:not([hidden])) #status{height:calc(2lh + 12px);min-height:calc(2lh + 12px);max-height:calc(2lh + 12px)}
+/* One outline for scan, a separate keyboard focus treatment, and no
+   nested outline on every ordinary item. */
+button{border-width:1px;border-radius:var(--radius-sm)}
+button.scanned{outline:4px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+button:focus-visible:not(.scanned){outline:4px double var(--text);outline-offset:2px;box-shadow:0 0 0 6px var(--ink)}
+button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 6px var(--ink),inset 0 0 0 3px var(--text),inset 0 0 0 5px var(--ink)}
+#menu{
+ grid-template-columns:minmax(0,1fr);
+ grid-template-rows:auto minmax(min-content,1fr) auto;
+ grid-template-areas:"quick" "gallery" "tools";
+ gap:var(--gap);
+}
+#menu .library-quick,#menu .library-tools{
+ background:transparent;border:0;padding:0;
+ display:flex;flex-direction:row;gap:var(--gap);min-width:0;
+}
+#menu .library-quick{grid-area:quick}
+#menu .library-tools{grid-area:tools}
+#menu .comic-navigation .game{
+ flex:1 1 0;min-height:46px;display:flex;flex-direction:row;justify-content:center;
+ align-items:center;gap:9px;padding:7px 12px;text-align:center;
+}
+#menu .comic-navigation .symbol{
+ display:block;border:0;background:transparent;width:auto;height:auto;border-radius:0;
+ font-size:1.2em;color:var(--signal);flex:0 0 auto;
+}
+#menu .comic-navigation .game strong{
+ font-size:clamp(15px,min(1.35vw,2.35vh),22px);padding:0;font-weight:600;
+}
+#menu .library-tools .game{background:var(--screen)}
+#menu .library-tools .game.scanned{background:var(--scan-bg)}
+#menu .comic-gallery{
+ grid-area:gallery;background:transparent;border:0;padding:0;min-height:0;
+ gap:clamp(7px,1.1vh,12px);
+}
+.library-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.library-heading .comic-heading{font:700 clamp(21px,min(2.35vw,3.7vh),34px)/1.15 var(--body);letter-spacing:-.025em;color:var(--text)}
+.library-count{font-size:.73em;color:var(--muted);font-weight:500}
+.comic-cards{gap:var(--gap);grid-template-rows:repeat(2,minmax(min-content,1fr));min-height:0}
+#menu .comic-game{
+ background:var(--panel);border:1px solid var(--line);padding:0;
+ border-radius:var(--radius);gap:0;grid-template-rows:minmax(0,1fr) auto auto;
+ overflow:visible;align-items:stretch;
+}
+#menu .comic-game.scanned{background:var(--scan-bg);border-color:var(--accent)}
+#menu .comic-game .cover{
+ border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;
+ object-fit:contain;background:var(--ink);height:0;min-height:100%;
+}
+#menu .comic-game strong{
+ padding:clamp(5px,1vh,10px) 12px 2px;
+ font-size:clamp(16px,min(1.5vw,2.7vh),25px);line-height:1.2;
+ font-weight:700;overflow-wrap:anywhere;
+}
+#menu .comic-game .genre-tags{padding:2px 12px 9px;gap:8px}
+.genre-tag{
+ background:transparent;border:0;padding:0;border-radius:0;color:var(--muted);
+ font-size:clamp(13px,min(1vw,1.8vh),17px);font-weight:500;white-space:normal;
+}
+/* A visual divider must not add punctuation to the card’s accessible name. */
+.genre-tag+.genre-tag{border-left:1px solid var(--muted);padding-left:8px}
+#menu .comic-game.no-preview,#menu .comic-game[data-unavailable]{padding:10px;grid-template-rows:auto;align-content:center;text-align:center;justify-items:center}
+#menu .comic-game.no-preview .genre-tags{padding:4px}
+#menu .comic-paging{background:var(--screen);border-radius:var(--radius);padding:10px;justify-content:center}
+#menu .comic-paging button{background:var(--panel);padding:8px;gap:6px}
+#menu .comic-paging button.scanned{background:var(--scan-bg)}
+#menu .comic-paging button strong{font-weight:700}
+#menu .comic-future{border:1px dashed var(--line)}
+/* Each secondary view uses the same calmer typography, clear title, and
+   action-oriented layout. Play remains the first scan stop for game details. */
+.calibration-heading h2,#info-title{color:var(--text);letter-spacing:-.025em;font-size:clamp(23px,min(2.6vw,4vh),40px)}
+.info-body{gap:clamp(12px,2vw,32px);background:var(--screen);border-radius:var(--radius);padding:clamp(8px,1.6vw,20px)}
+#info-image{border:1px solid var(--line);border-radius:var(--radius-sm)}
+#info-content{gap:8px;font-size:.9em;line-height:1.36}
+#info-content strong{color:var(--signal)}
+#info-controls .game:first-child{background:var(--panel-hover);border-color:var(--signal)}
+#info-controls .game:first-child.scanned{background:var(--scan-bg)}
+:is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#profile-controls) .game{
+ background:var(--panel);text-align:left;align-items:flex-start;padding:clamp(7px,1.15vw,16px);
+}
+:is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#profile-controls) .game.scanned{background:var(--scan-bg)}
+:is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#profile-controls) .game small{color:var(--muted)}
+#player{padding:4px}
+@media(max-width:1000px){#menu .comic-navigation .game{padding-inline:7px;gap:5px}}
+@media(min-width:601px) and (max-height:650px){
+ body{padding:10px;gap:7px}#menu{gap:8px}
+ #menu .comic-navigation .game{min-height:44px;padding:4px 7px}
+ #menu .comic-navigation .game strong{font-size:15px}
+ #menu .comic-game strong{padding:4px 8px 2px;font-size:17px}
+ #menu .comic-game .genre-tags{padding:0 8px 5px}
+ .library-heading .comic-heading{font-size:21px}
+ .info-body{padding:8px;gap:8px}
+ :is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#profile-controls) .game{padding:5px 8px}
+}
+@media(min-width:601px) and (max-height:500px){
+ body{padding:8px;gap:5px}#menu{gap:7px}
+ .brand img.brand-icon{width:34px}h1{font-size:23px}
+ .comic-tagline,.eyebrow{display:none}
+ #menu .comic-navigation .symbol{display:none}
+ #menu .comic-navigation .game{min-height:44px}
+ #menu .comic-game{grid-template-rows:auto;align-content:center;padding:5px}
+ #menu .comic-game strong{grid-row:1;padding:4px;font-size:16px}
+ #menu .comic-game .cover,#menu .comic-game .genre-tags{display:none}
+ #menu .comic-paging{padding:3px}
+ #menu .comic-paging button{padding:4px}
+ .info-body{background:transparent;padding:3px}
+}
+@media(max-width:600px){
+ body{font-size:17px;padding:8px;gap:8px}
+ .brand img.brand-icon{width:38px}
+ h1{font-size:24px;letter-spacing:-.035em;white-space:normal}
+ header{gap:5px;padding:0 0 6px}
+ #menu{gap:8px;grid-template-rows:auto minmax(min-content,1fr) auto}
+ #menu .library-quick,#menu .library-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #menu .library-quick:has(button:nth-child(3):last-child) button:last-child{grid-column:1 / -1}
+ #menu .comic-navigation .game{min-height:44px;padding:4px 5px}
+ #menu .comic-navigation .game strong{font-size:15px}
+ #menu .library-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #menu .library-tools .game{min-height:44px}
+ #menu .library-tools .game strong{font-size:14px}
+ #menu .comic-gallery{gap:6px}
+ .library-heading .comic-heading{font-size:21px}
+ .library-count{font-size:12px}
+ #menu .comic-cards{grid-template-rows:none;grid-auto-rows:minmax(66px,auto);gap:7px}
+ #menu .comic-game{grid-template-columns:32% minmax(0,1fr);grid-template-rows:auto auto;padding:0;align-content:center}
+ #menu .comic-game .cover{grid-row:1 / 3;grid-column:1;border-radius:calc(var(--radius) - 1px) 0 0 calc(var(--radius) - 1px)}
+ #menu .comic-game strong{grid-area:1 / 2;padding:6px 8px 0;font-size:17px}
+ #menu .comic-game .genre-tags{grid-area:2 / 2;padding:3px 8px 6px;gap:4px}
+ #menu .comic-game.no-preview,#menu .comic-game[data-unavailable]{grid-template-columns:1fr;padding:6px}
+ #menu .comic-game.no-preview strong,#menu .comic-game[data-unavailable] strong{grid-area:1 / 1}
+ #menu .comic-game.no-preview .genre-tags{grid-area:2 / 1}
+ #menu .comic-paging{padding:0;background:transparent;gap:7px}
+ #menu .comic-paging button{min-height:44px;padding:5px}
+ body:has(#menu:not([hidden])) #status{height:auto;min-height:calc(3lh + 10px);max-height:none}
+ .info-body{padding:8px;gap:6px}
+ :is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#profile-controls) .game{padding:6px}
+}
+:root[data-large-text=true] #menu .comic-navigation .game strong{font-size:clamp(16px,min(1.7vw,2.6vh),24px)}
+:root[data-large-text=true] #menu .comic-game strong{font-size:clamp(18px,min(1.8vw,3vh),27px)}
+:root[data-large-text=true] .genre-tag{font-size:clamp(15px,min(1.25vw,2vh),20px)}
+@media(max-width:600px){:root[data-large-text=true] #menu .library-tools .game strong{font-size:16px}}
+@media(max-width:360px){#menu .library-tools{grid-template-columns:repeat(2,minmax(0,1fr))}#menu .library-tools .game:last-child{grid-column:1/-1}}
+@media(forced-colors:active){
+ :root #menu :is(.comic-game,.comic-paging,.library-tools .game,.library-quick .game),:root .info-body{background:Canvas;border-color:CanvasText;color:CanvasText}
+ :root #menu .comic-game.scanned,:root #menu .comic-navigation .game.scanned,:root #menu .comic-paging button.scanned{background:ButtonFace}
+ :root .genre-tag,:root .library-count,:root .library-heading .comic-heading,:root #info-content strong{color:CanvasText}
+ :root button.scanned,:root button:focus-visible,:root button.scanned:focus-visible{box-shadow:none}
+ :root button.scanned{outline-color:Highlight}
+ :root button.scanned:focus-visible{outline:6px double Highlight}
+}
+/* Fill the artwork area without cropping the legible cover itself. */
+#menu .comic-game .cover-frame{
+ grid-area:1 / 1;position:relative;display:block;min-height:0;overflow:hidden;
+ border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0;background:var(--ink);
+}
+#menu .comic-game .cover-frame .cover{
+ position:absolute;inset:0;width:100%;height:100%;min-height:0;border-radius:0;background:transparent;
+}
+.cover-frame::before{content:'';position:absolute;inset:-8%;background-image:var(--cover-image,none);background-size:cover;background-position:center;filter:blur(20px) brightness(.43);pointer-events:none}
+#menu .comic-paging button .symbol{font-size:clamp(20px,3vw,40px);line-height:1}
+#menu .comic-paging button{flex-direction:column}
+@media(min-width:601px) and (max-height:500px){
+ #menu .comic-game .cover-frame{display:none}
+ #menu .comic-paging button{flex-direction:row}
+ #menu .comic-paging button .symbol{font-size:20px}
+}
+@media(max-width:600px){
+ #menu .comic-navigation .symbol,#menu .comic-paging button .symbol{display:none}
+ #menu .comic-navigation .game strong{overflow-wrap:normal;word-break:normal;hyphens:none}
+ #menu .comic-cards{display:flex;flex-direction:column}
+ #menu .comic-game{flex:1 1 0;min-height:66px;grid-template-rows:minmax(min-content,1fr) minmax(min-content,1fr);align-content:normal}
+ #menu .comic-game .cover-frame{grid-area:1 / 1 / 3 / 2;border-radius:calc(var(--radius) - 1px) 0 0 calc(var(--radius) - 1px)}
+ #menu .comic-game strong{align-self:end}
+ #menu .comic-game .genre-tags{align-self:start}
+ #menu .comic-game.no-preview,#menu .comic-game[data-unavailable]{grid-template-rows:auto auto;align-content:center}
+ #menu .comic-paging{flex:0 0 auto;min-height:0}
+ #menu .comic-paging button{flex-direction:row}
+ #menu .library-tools .game strong{font-size:14px}
+}
+@media(max-width:360px){
+ #menu .library-heading .comic-heading{font-size:19px}
+ #menu .library-heading{gap:2px}
+ #menu .library-tools .game strong{font-size:14px}
+ body:has(#menu:not([hidden])){padding:7px;gap:5px}
+ #menu{gap:6px}#menu .library-quick,#menu .library-tools{gap:6px}
+ #menu .comic-gallery{gap:5px}
+ #menu .comic-cards{gap:6px}
+ #menu .comic-game{min-height:60px}
+ body:has(#menu:not([hidden])) #status{min-height:calc(2lh + 12px);height:auto}
+}
+@media(max-height:400px) and (min-width:601px){
+ .library-heading .comic-heading{font-size:18px}
+ #menu .comic-cards{grid-template-rows:repeat(2,minmax(44px,1fr))}
+ #menu .comic-paging button{min-height:40px}
+ #menu .comic-navigation .game{min-height:40px}
+ body:has(#menu:not([hidden])){padding:7px;gap:4px}
+ #menu{gap:6px}#menu .comic-gallery{gap:4px}#menu .comic-cards{gap:7px}
+ body:has(#menu:not([hidden])) #status{height:calc(2lh + 8px);min-height:calc(2lh + 8px);max-height:calc(2lh + 8px)}
+}
+@media(forced-colors:active){.cover-frame::before{display:none}}
+@media(max-width:600px){
+ #menu .library-tools{grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) minmax(0,.8fr)}
+ #menu .library-tools .game strong{overflow-wrap:anywhere}
+}
+@media(max-width:360px){
+ #menu .library-tools{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(forced-colors:active){
+ :root:not([data-contrast=high]),:root[data-contrast=high]{
+  --ink:Canvas;--screen:Canvas;--panel:ButtonFace;--panel-hover:ButtonFace;--scan-bg:ButtonFace;
+  --line:CanvasText;--text:CanvasText;--muted:CanvasText;--signal:CanvasText;
+ }
+ :root :is(.calibration-heading h2,.calibration-heading p,#info-title,#info-content,#support-text,#support-text p){color:CanvasText}
+}
+/* Give decorative symbols a real line box: glyph ink (particularly emoji)
+   must not escape the button's measured layout. */
+@media(min-width:601px) and (min-height:501px){#menu .comic-navigation .symbol{display:grid;place-items:center;width:1.5em;height:1.5em;line-height:1.25}}

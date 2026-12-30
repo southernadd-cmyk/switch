@@ -68,7 +68,9 @@ async function auditCataloguePaging(browser,device){
   assert.ok(await outlineVisible(),'The first new card and its full outline are visible');
   await tick();
   assert.equal(await game(),await cards.nth(1).getAttribute('data-game'),'The next tick continues to the next card');
-  await seek(more);await tick();
+  await seek(more);
+  for(const label of ['Achievements','Accessibility settings','About']){await tick();assert.equal(await scanned.getAttribute('data-speech'),label,'Player tools follow the library in scan order');}
+  await tick();
   assert.equal(await scanned.count(),0,'The full scan still wraps through neutral');
   await tick();
   assert.equal(await scanned.getAttribute('data-speech'),'Start here','The next full scan still includes Hub navigation');

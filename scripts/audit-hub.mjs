@@ -97,6 +97,12 @@ try{
   await timing.evaluate(()=>window.__finishSpeech());
   await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Select profile');
   await timing.evaluate(()=>window.__finishSpeech());
+  // The library now precedes the secondary tools in the scan. Complete each
+  // actual card utterance, in order, rather than assuming the old sidebar order.
+  for(const id of await timing.locator('#menu .comic-game').evaluateAll(bs=>bs.map(b=>b.dataset.game))){
+   await timing.waitForFunction(id=>document.querySelector('#menu .scanned')?.dataset.game===id,id);
+   await timing.evaluate(()=>window.__finishSpeech());
+  }
   await timing.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Achievements');
   await timing.keyboard.press('Space');
   assert.match(await timing.locator('#status').innerText(),/Scanning paused/);
@@ -168,6 +174,10 @@ try{
   await enhancedTiming.evaluate(()=>window.__finishEnhanced());
   await enhancedTiming.waitForFunction(()=>window.__enhancedLog?.at(-1)?.text==='Select profile');
   await enhancedTiming.evaluate(()=>window.__finishEnhanced());
+  for(const id of await enhancedTiming.locator('#menu .comic-game').evaluateAll(bs=>bs.map(b=>b.dataset.game))){
+   await enhancedTiming.waitForFunction(id=>document.querySelector('#menu .scanned')?.dataset.game===id,id);
+   await enhancedTiming.evaluate(()=>window.__finishEnhanced());
+  }
   await enhancedTiming.waitForFunction(()=>document.querySelector('#menu .scanned')?.dataset.speech==='Achievements'&&window.__enhancedLog?.at(-1)?.text==='Achievements');
   await enhancedTiming.waitForTimeout(1250);
   assert.equal(await enhancedTiming.locator('#menu .scanned').getAttribute('data-speech'),'Achievements');
@@ -204,11 +214,11 @@ try{
     });
     return {tiles,images:document.querySelectorAll('#menu img').length,fonts:[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family),scrollWidth:document.documentElement.scrollWidth,scrollHeight:document.documentElement.scrollHeight};
    });
-   assert.equal(result.images,width<=600?3:5);assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.comic-navigation').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
+   assert.equal(result.images,width<=600?3:5);assert.equal(await page.locator('.comic-feature, .feature-play').count(),0,'No featured section');assert.ok(await page.locator('.comic-gallery').isVisible());assert.ok(await page.locator('.library-quick').isVisible());assert.ok(await page.locator('.library-tools').isVisible());assert.ok(result.fonts.includes('Lexend')&&result.fonts.includes('Mooli'),JSON.stringify(result));
    await page.screenshot({path:output+'/layout-'+width+'x'+height+'.png',fullPage:true});
    assert.ok(result.tiles.every(t=>t.fit&&t.labels),JSON.stringify(result));
    assert.ok(result.scrollWidth<=width+1);assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
-   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),[...Array(5).fill('nav'),...Array(width<=600?4:5).fill('gallery')]);
+   assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),[...Array(2).fill('nav'),...Array(width<=600?4:5).fill('gallery'),...Array(3).fill('nav')]);
    await page.keyboard.press('Tab');
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
