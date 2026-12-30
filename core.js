@@ -212,6 +212,11 @@ const descriptions={
   'Every turn shows what will happen before you choose. Shove rivals into the crusher, over the edge or into each other, and match your parts to the yard.',
   'A run is five yards, with a boss in the last one. Nothing is timed. If you lose, you keep your parts and can try again. Your run is saved between yards.'
  ],
+ 'far-lantern':[
+  'Your aunt has left you a small round ship and a bag of pears. Carry goods between the stars, take odd jobs, and find out what she was up to.',
+  'The galaxy is huge, and some of its people are frogs. Trade, mine, smuggle or run errands. Fights stop after every order and show your chances first.',
+  'Nothing is timed, and you cannot lose for good. If things go wrong, friends tow you home. Your journey is saved as you play.'
+ ],
  'ink-ember':[
   'You drop stones into a tower to make lines of four, playing against a rival. It is four in a row in three dimensions.',
   'A line of four scores, and the first to two lines wins. Will you complete your line, or block your rival first?',
@@ -230,7 +235,7 @@ const genres={
 'clockwork-nightingale':['Puzzle'],
  office:['Management','Sports'],taxi:['Driving','Strategy'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management'],scrapzilla:['Action','Strategy']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management'],scrapzilla:['Action','Strategy'],'far-lantern':['Adventure','Strategy']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
