@@ -198,6 +198,18 @@ try{
     if(i<2)await page.locator('#menu .comic-more').click();
    }
    assert.equal(seen.size,games.length+extras.length);
+   // The physical monitor can be large while browser zoom consumes CSS pixels.
+   // Resizing through both short desktop thresholds must retain the focused title.
+   await page.locator('#menu .comic-more').click();
+   await scanTo(page,'#menu .comic-game[data-game=deadsignal]');
+   for(const [width,height] of [[1400,622],[1170,518],[1024,501]]){
+    await page.setViewportSize({width,height});
+    await page.waitForFunction(()=>document.querySelector('.console-preview')?.dataset.previewGame==='deadsignal');
+    assert.ok(await preview.isVisible(),'Short desktop keeps console at '+width+'x'+height);
+    assert.equal(await page.locator('#menu .comic-game.scanned').getAttribute('data-game'),'deadsignal');
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Short desktop fits at '+width+'x'+height);
+    assert.ok(await page.locator('#menu .comic-game[data-game=deadsignal] strong').evaluate(e=>parseFloat(getComputedStyle(e).fontSize)>=19));
+   }
    await page.setViewportSize({width:390,height:844});
    assert.equal(await preview.isVisible(),false,'Narrow layout uses readable text cards');
    assert.ok(await page.locator('#menu .comic-game small').first().isVisible());
