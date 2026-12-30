@@ -140,7 +140,10 @@ const configurations=[
  {name:'text-spacing-zoom',width:640,height:360,desktop:false,textSpacing:true},
  {name:'text-spacing-large',width:1280,height:720,desktop:false,textSpacing:true,largeText:true},
  {name:'text-spacing-mobile',width:390,height:844,desktop:false,textSpacing:true},
- {name:'reduced-motion',width:1280,height:720,desktop:true,reducedMotion:'reduce'}
+ {name:'reduced-motion',width:1280,height:720,desktop:true,reducedMotion:'reduce'},
+ {name:'zoom-library-125',width:1400,height:622,desktop:true,largeText:true,libraryOnly:true},
+ {name:'zoom-library-150',width:1170,height:518,desktop:true,largeText:true,libraryOnly:true},
+ {name:'zoom-library-contrast',width:1024,height:501,desktop:true,largeText:true,highContrast:true,libraryOnly:true}
 ];
 try{
  // Each configuration has its own page and storage. A few run side by side.
@@ -159,10 +162,11 @@ try{
    const click=async(s,label)=>page.locator(s+' button').filter({has:page.locator('strong').filter({hasText:label})}).first().click();
    if(config.forcedColors)assert.equal(await page.evaluate(()=>matchMedia('(forced-colors: active)').matches),true);
    if(config.reducedMotion)assert.equal(await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),true);
-   await inspect(page,'home',config);
+   if(!config.libraryOnly)await inspect(page,'home',config);
    await page.locator('#home .station-primary').click();
    await page.waitForFunction(()=>document.querySelector('#menu .comic-game'));
    await inspect(page,'menu',config);
+   if(config.libraryOnly)assert.ok(await page.locator('.console-preview').isVisible(),'Zoomed desktop retains console preview');
    // Exercise the real manual scan path (the same paint function as auto scan).
    // The status text must not change any menu panel or game card geometry.
    const geometry=()=>page.evaluate(()=>[...document.querySelectorAll('#menu, #menu .comic-navigation, #menu .comic-gallery, #menu .comic-game, #status')].map(e=>{const r=e.getBoundingClientRect();return [r.x+scrollX,r.y+scrollY,r.width,r.height].map(v=>Math.round(v*10)/10)}));
@@ -180,6 +184,7 @@ try{
    for(const id of visibleIds)assert.ok(visited.has(id),config.name+' gallery missed '+id);
    if(config.name==='mobile')assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'Default mobile menu must fit');
    console.log(config.name,'PASS menu geometry stable through '+visited.size+' scan stops');
+   if(config.libraryOnly)continue; // targeted library coverage at short desktop sizes; full suite above is unchanged
    await click('#menu','Select profile');await inspect(page,'profiles',config);await click('#profile-controls','Back to games');
    await click('#menu','Accessibility settings');await inspect(page,'settings',config);
    await click('#settings','Advanced accessibility');await inspect(page,'advanced-display',config);
@@ -210,7 +215,7 @@ try{
 }
 const navigationFailures=results.filter(r=>r.screen==='navigation');
 assert.equal(navigationFailures.length,0,'Audit navigation failures; see accessibility-report.json');
-assert.ok(results.length>=configurations.length*15,'Incomplete audit coverage');
+assert.ok(results.length>=configurations.filter(c=>!c.libraryOnly).length*15+configurations.filter(c=>c.libraryOnly).length,'Incomplete audit coverage');
 console.log('Measured',results.length,'screen/configuration combinations;',results.filter(r=>r.issues.length).length,'with findings.');
 const issues=results.flatMap(r=>r.issues.map(issue=>r.config.name+'/'+r.screen+': '+issue));
 assert.deepEqual(issues,[],'Accessibility regression findings; inspect the JSON report and screenshots');
