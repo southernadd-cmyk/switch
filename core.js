@@ -129,7 +129,7 @@ const descriptions={
 'clockwork-nightingale':[
 'At dawn, birds sing in each other’s silences. Each one has its own rhythm of singing and resting, and you decide when it comes in.',
 'Fill every beat, and let nobody sing over anybody. There are 24 choruses in four gardens, and the birds fly in and perform each one you solve.',
-'Nothing is timed, and you can move any bird as often as you like. In free play you can still collect all eighteen garden birds.'
+'Nothing is timed, and you can move any bird as often as you like.'
 ],
  'the-goblins-rest':[
   'You run a goblin tavern in a fantasy town. The King expects tribute at his feast in twelve days, and your regulars belong to rival factions.',
