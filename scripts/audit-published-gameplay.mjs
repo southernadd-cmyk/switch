@@ -258,6 +258,18 @@ try{
      await choose(/^Market/i);
      await capture('market',/^Back/i);
      break;
+    case 'thornmoot':
+     await capture('title',/^New moot/i);
+     await choose(/^The story/i);
+     await capture('story',/^Next$/i);
+     await choose(/^Back to title$/i);
+     await choose(/^New moot/i);
+     await choose(/^Hearthfolk/i);
+     await choose(/^Take your seat$/i);
+     await capture('first-vote',/^Notebook$/i);
+     await choose(/^Notebook$/i);
+     await capture('notebook',/^Round by round$/i);
+     break;
     case 'scrapzilla':{
      // Unity draws every choice on its canvas, so there are no page buttons to find.
      // Play with real switch presses and read the state the game publishes for tests.

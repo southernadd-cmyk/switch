@@ -62,7 +62,8 @@ export const publishedGames=[{id:'civ2',title:'Civilization II',description:'Bui
  {id:'the-goblins-rest',title:"The Goblin's Rest",description:'Fantasy tavern management',symbol:'🍺',path:'/goblins-rest/',manifest:'/goblins-rest/hub.config.json',discovered:true},
  {id:'clockwork-nightingale',title:'Dawn Chorus',description:'Birdsong puzzles',symbol:'🐦',path:'/clockwork-nightingale-playtest/',manifest:'/clockwork-nightingale-playtest/hub.config.json',discovered:true},
  {id:'scrapzilla',title:'Scrapzilla',description:'Build a robot from scrap and fight five yards',symbol:'🤖',path:'/scrapzilla/',manifest:'/scrapzilla/hub.config.json',discovered:true},
- {id:'far-lantern',title:'Far Lantern',description:'Untimed space trading',symbol:'🏮',path:'/far-lantern/',manifest:'/far-lantern/hub.config.json',discovered:true}
+ {id:'far-lantern',title:'Far Lantern',description:'Untimed space trading',symbol:'🏮',path:'/far-lantern/',manifest:'/far-lantern/hub.config.json',discovered:true},
+ {id:'thornmoot',title:'Thornmoot',description:'Find the tyrant among six goblins',symbol:'👑',path:'/thornmoot/',manifest:'/thornmoot/hub.config.json',discovered:true}
 ];
 /**
  * Games being tested in the hub before players see them. Listed only when the hub is
