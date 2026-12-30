@@ -142,7 +142,7 @@ For local UI development, a static HTTP server can serve the repository at /swit
 - scripts/audit-integration.mjs: live game manifests, iframe startup/exit, preference exchange, achievement thresholds, duplicates, profile isolation, reload and live speech bridge checks.
 - scripts/validate-assets.mjs: reusable branding and preview asset validation.
 
-Routine pushes publish using independently cached branding and game-preview assets. Scheduled or manually requested full Pages builds refresh discovery and live screenshots; a cold cache may require a full rebuild. Main pushes run syntax/unit checks; relevant PRs and scheduled/manual CI run browser and integration checks. Automated results are not proof of full physical-device accessibility.
+Routine pushes publish using independently cached branding and game-preview assets. The build publishes optimised WebP copies of game previews at up to 960×720 pixels and 96 KiB each, preserving aspect ratios and original game artwork. A small index records the available copies; the launcher uses them when they match the game’s declared image, with the original as fallback. Only the highlighted or selected game’s artwork is loaded. Scheduled or manually requested full Pages builds refresh discovery and live screenshots; a cold cache may require a full rebuild. Main pushes run syntax/unit checks; relevant PRs and scheduled/manual CI run browser and integration checks. Automated results are not proof of full physical-device accessibility.
 
 ## Licence
 
