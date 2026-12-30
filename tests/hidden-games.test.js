@@ -86,3 +86,15 @@ test('Scrapzilla is listed only while its manifest opts in, and opens with a pla
  assert.equal(profileLaunchUrl(g,origin,id),origin+'/scrapzilla/?hubProfile='+id);
  assert.notEqual(gameInformation(g).challenge,'Varies');
 });
+test('Far Lantern is listed only while its manifest opts in, and opens with a player of its own',async()=>{
+ const entries=publishedGames.filter(g=>g.id==='far-lantern');
+ assert.equal(entries.length,1);
+ assert.deepEqual(previewGames('?preview=far-lantern'),[]);
+ assert.ok(![...registry,...hiddenGames].some(g=>g.id==='far-lantern'||g.path==='/far-lantern/'));
+ const raw={...manifest,id:'far-lantern',title:'Far Lantern',image:'cover.webp'};
+ const catalogue=data=>loadCatalogue(origin,async()=>({ok:true,status:200,json:async()=>data}),entries);
+ assert.deepEqual(await catalogue({...raw,hubs:{switch:false,benny:false}}),[]);
+ const [g]=await catalogue({...raw,hubs:{switch:true,benny:false}});
+ assert.equal(profileLaunchUrl(g,origin,id),origin+'/far-lantern/?hubProfile='+id);
+ assert.notEqual(gameInformation(g).challenge,'Varies');
+});
