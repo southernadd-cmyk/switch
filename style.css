@@ -460,7 +460,8 @@ button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;
  background:transparent;border:0;padding:0;border-radius:0;color:var(--muted);
  font-size:clamp(13px,min(1vw,1.8vh),17px);font-weight:500;white-space:normal;
 }
-.genre-tag+.genre-tag::before{content:'·';margin-right:8px}
+/* A visual divider must not add punctuation to the card’s accessible name. */
+.genre-tag+.genre-tag{border-left:1px solid var(--muted);padding-left:8px}
 #menu .comic-game.no-preview,#menu .comic-game[data-unavailable]{padding:10px;grid-template-rows:auto;align-content:center;text-align:center;justify-items:center}
 #menu .comic-game.no-preview .genre-tags{padding:4px}
 #menu .comic-paging{background:var(--screen);border-radius:var(--radius);padding:10px;justify-content:center}
