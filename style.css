@@ -614,3 +614,6 @@ button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;
  }
  :root :is(.calibration-heading h2,.calibration-heading p,#info-title,#info-content,#support-text,#support-text p){color:CanvasText}
 }
+/* Give decorative symbols a real line box: glyph ink (particularly emoji)
+   must not escape the button's measured layout. */
+@media(min-width:601px) and (min-height:501px){#menu .comic-navigation .symbol{display:grid;place-items:center;width:1.5em;height:1.5em;line-height:1.25}}
