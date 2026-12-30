@@ -121,7 +121,7 @@ function updateSwitchMode(){
 const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
-function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Press Next switch to scan'):choice?.dataset.status||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked,pauseEnabled());if((panel===keysPanel||panel===calibration)&&usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
+function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Press Next switch to scan'):(panel===menu&&innerWidth<=360?choice?.querySelector('strong')?.textContent:choice?.dataset.status)||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked,pauseEnabled());if((panel===keysPanel||panel===calibration)&&usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
 function advance(){
  stop();
  const choices=buttons();
@@ -741,17 +741,19 @@ function renderCatalogue(list){
  const filtered=filterCatalogue(list,catalogueGenre);
  const page=cataloguePage(filtered,catalogueIndex,galleryCapacity);catalogueIndex=page.index;
  const el=(tag,cls,text='')=>{const node=document.createElement(tag);node.className=cls;node.textContent=text;return node};
- const nav=el('nav','comic-navigation');nav.setAttribute('aria-label','Hub navigation');const home=el('p','comic-home'),houseIcon=el('span','','⌂ ');houseIcon.setAttribute('aria-hidden','true');home.append(houseIcon,'Home');
- nav.append(el('h2','comic-heading','Navigation'),home);menu.append(nav);
+ // The first scan pass reaches play sooner: setup and genre choices first,
+ // then the library, then less frequently used account/help tools.
+ const nav=el('nav','comic-navigation library-quick');nav.setAttribute('aria-label','Start and browse');
+ menu.append(nav);
  button(nav,'Start here',openTutorial,'Practise with one or two switches','▷');
  button(nav,'Select profile',()=>{renderProfiles();show(profilePanel)},'Choose your player and saved preferences','♙');
  if(last)button(nav,'Recently played',()=>{renderRecent();show(recentPanel)},'Last played: '+last.title,'↻').dataset.returnRecent='true';
- button(nav,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
- button(nav,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
- button(nav,'About',openAbout,'Accessibility and feedback','ⓘ');
  if(list.length>6||catalogueGenre)button(nav,'Browse by genre',()=>{genrePage=0;renderGenres();show(genrePanel)},'Find games by type; choose All games to clear a filter','▤');
  const gallery=el('section','comic-gallery');gallery.setAttribute('aria-label','Browse games');
- const heading=el('h2','comic-heading',catalogueGenre?catalogueGenre+' games':'Browse games');gallery.append(heading);
+ const heading=el('div','library-heading');
+ heading.append(el('h2','comic-heading',catalogueGenre?catalogueGenre+' games':'Your game library'));
+ const count=el('p','library-count',catalogueLoading&&!filtered.length?'Loading games…':filtered.length+' '+(filtered.length===1?'game':'games')+(page.pages>1?' · Page '+(page.index+1)+' of '+page.pages:''));
+ heading.append(count);gallery.append(heading);
  const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
  for(const g of page.entries){
   const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
@@ -760,9 +762,13 @@ function renderCatalogue(list){
   b.querySelector('small')?.remove();b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:'')+'. Open game information.');
   if(g.unavailable)b.append(el('span','game-unavailable',navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'));
   else{
+   const art=el('span','cover-frame');art.setAttribute('aria-hidden','true');
    const img=document.createElement('img');img.alt='';img.className='cover';
-   b.querySelector('.symbol')?.remove();b.prepend(img);
-   loadCover(img,g,()=>{img.remove();b.classList.add('no-preview')});
+   // An atmospheric, softened copy fills any letterbox space. The readable
+   // front image always uses contain, so its artwork and title are never cut off.
+   img.onload=()=>{art.style.setProperty('--cover-image','url('+JSON.stringify(img.currentSrc||img.src)+')')};
+   art.append(img);b.querySelector('.symbol')?.remove();b.prepend(art);
+   loadCover(img,g,()=>{art.remove();b.classList.add('no-preview')});
    // The genres are visible text, so they belong in the card's name (WCAG 2.5.3), after the title. The spaces keep the words apart for checkers and do not show.
    if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.getAttribute('aria-labelledby');tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[titleId,...[...tags.children].map(tag=>tag.id)].join(' '));b.append(tags)}
   }
@@ -804,6 +810,11 @@ function renderCatalogue(list){
  }
  else if(galleryCapacity===6&&!catalogueGenre&&page.entries.length===5){cards.append(el('p','comic-future','More games coming soon!'))}
 
+ const tools=el('nav','comic-navigation library-tools');tools.setAttribute('aria-label','Player tools and help');
+ button(tools,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
+ button(tools,'Accessibility settings',()=>{renderSettings();show(settings)},'Switch and speech preferences','⚙');
+ button(tools,'About',openAbout,'Accessibility and feedback','ⓘ');
+ menu.append(tools);
 }
 
 // Re-page only when the number of available slots changes. Keep the scanned or
