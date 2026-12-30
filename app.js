@@ -820,7 +820,7 @@ let libraryObserver=null;
 function updatePreviewTabStop(preview){
  // This noninteractive preview is never a switch stop. If enlarged or spaced
  // text makes it scroll, native keyboard users can focus and scroll it.
- if(preview.getClientRects().length&&preview.scrollHeight>preview.clientHeight+1)preview.tabIndex=0;
+ if(preview.getClientRects().length&&(preview.scrollHeight>preview.clientHeight||preview.scrollWidth>preview.clientWidth))preview.tabIndex=0;
  else preview.removeAttribute('tabindex');
 }
 function updateLibraryPreview(choice){
@@ -828,11 +828,10 @@ function updateLibraryPreview(choice){
  const candidate=choice?.dataset?.game&&catalogue.find(g=>g.id===choice.dataset.game);
  const fallback=menu.querySelector('.comic-game')?.dataset.game;
  const game=candidate||catalogue.find(g=>g.id===fallback);
- if(!game){preview.replaceChildren();const p=document.createElement('p');p.textContent=catalogueLoading?'Loading game library…':'Choose a genre or return Home.';preview.append(p);return}
+ if(!game){preview.replaceChildren();const p=document.createElement('p');p.textContent=catalogueLoading?'Loading game library…':'Choose a genre or return Home.';preview.append(p);updatePreviewTabStop(preview);return}
  // Keep the last preview while navigating utility choices; a new title replaces
  // it, never stealing focus or extending the scan dwell.
- if(!candidate&&preview.dataset.previewGame)return;
- if(preview.dataset.previewGame===game.id)return;
+ if((!candidate&&preview.dataset.previewGame)||preview.dataset.previewGame===game.id){updatePreviewTabStop(preview);return}
  preview.dataset.previewGame=game.id;
  preview.replaceChildren();
  const el=(tag,cls,text='')=>{const n=document.createElement(tag);n.className=cls;n.textContent=text;return n};
@@ -842,7 +841,7 @@ function updateLibraryPreview(choice){
  }
  preview.append(el('h3','preview-title',game.title),el('p','preview-genres',gameGenres(game).join(' · ')),el('p','preview-description',game.unavailable?'Unavailable. Select to try again.':gameCatalogueSummary(game)));
  const hint=el('p','preview-hint',game.unavailable?'Select to retry.':'Choose a title to see game information →');preview.append(hint);
- libraryObserver?.disconnect();libraryObserver=new ResizeObserver(()=>updatePreviewTabStop(preview));libraryObserver.observe(preview);for(const child of preview.children)libraryObserver.observe(child);requestAnimationFrame(()=>updatePreviewTabStop(preview));
+ libraryObserver?.disconnect();libraryObserver=new ResizeObserver(()=>updatePreviewTabStop(preview));libraryObserver.observe(preview);for(const child of preview.children)libraryObserver.observe(child);updatePreviewTabStop(preview);requestAnimationFrame(()=>updatePreviewTabStop(preview));
 }
 const narrowMenu=matchMedia('(max-width:600px)');
 const shortMenu=matchMedia('(max-height:810px)');
