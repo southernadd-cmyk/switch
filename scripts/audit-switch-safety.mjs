@@ -338,7 +338,8 @@ try{
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#menu').isVisible());
   await page.waitForTimeout(100);
-  await page.getByRole('button',{name:'Select profile',exact:true}).focus();await page.keyboard.press('Tab');
+  await page.locator('#menu .comic-game').last().focus();await page.keyboard.press('Tab');
+  assert.equal(await page.evaluate(()=>document.activeElement?.dataset.speech),'Achievements','Tab follows the new library-to-tools order');
   await page.keyboard.press('Enter');
   assert.ok(await page.locator('#achievements').isVisible(),'Tab-focused button keeps native activation');
   await page.context().close();
