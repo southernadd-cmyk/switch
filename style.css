@@ -618,3 +618,83 @@ button.scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;
 /* Give decorative symbols a real line box: glyph ink (particularly emoji)
    must not escape the button's measured layout. */
 @media(min-width:601px) and (min-height:501px){#menu .comic-navigation .symbol{display:grid;place-items:center;width:1.5em;height:1.5em;line-height:1.25}}
+
+/* Text-first library: no cover downloads or oversized picture tiles on Home.
+   Every card is a single scan stop. Descriptions are visible and never clamped;
+   enlarged text can reflow rather than clipping. */
+#menu .comic-cards{
+ grid-template-rows:none;grid-auto-rows:minmax(0,auto);align-content:start;
+}
+#menu .comic-cards[data-capacity="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+#menu .comic-game,#menu .comic-game[data-unavailable]{
+ display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;
+ text-align:left;gap:5px;padding:clamp(7px,1.05vw,14px);
+ min-height:82px;overflow:visible;
+}
+#menu .comic-game strong{
+ padding:0;font-size:clamp(16px,min(1.55vw,2.8vh),24px);
+ line-height:1.2;align-self:start;
+}
+#menu .comic-game .game-blurb{
+ display:block;font-size:clamp(14px,min(1.12vw,2.1vh),18px);
+ line-height:1.35;color:var(--text);overflow-wrap:break-word;
+}
+#menu .comic-game .genre-tags{
+ order:-1;padding:0;gap:6px;align-self:start;
+}
+#menu .comic-game strong{order:-2}
+#menu .comic-paging{
+ background:transparent;padding:0;min-height:66px;
+}
+#menu .comic-paging button{flex:1;min-height:44px;flex-direction:row}
+#menu .comic-paging button .symbol{font-size:20px}
+#menu .comic-gallery{flex:1}
+:root[data-large-text=true] #menu .comic-game .game-blurb{font-size:clamp(16px,min(1.55vw,2.5vh),21px)}
+@media(max-width:600px){
+ #menu .comic-cards{flex:0 0 auto;gap:7px}
+ #menu .comic-game,#menu .comic-game[data-unavailable]{flex:0 0 auto;min-height:0;padding:7px 9px;gap:3px}
+ #menu .comic-game strong{font-size:17px}
+ #menu .comic-game .game-blurb{font-size:14px;line-height:1.27}
+ #menu .comic-game .genre-tags{padding:0;gap:4px}
+ #menu .comic-paging{min-height:0}
+}
+@media(min-width:601px) and (max-height:500px){
+ #menu .comic-game,#menu .comic-game[data-unavailable]{min-height:0;padding:5px 7px;gap:2px}
+ #menu .comic-game strong{font-size:16px;line-height:1.15}
+ #menu .comic-game .game-blurb{font-size:13px;line-height:1.2}
+ #menu .comic-game .genre-tags{display:none}
+ #menu .comic-paging{min-height:44px}
+}
+@media(forced-colors:active){:root #menu .comic-game .game-blurb{color:CanvasText}}
+@media(min-width:601px) and (max-height:400px){
+ #menu .comic-cards[data-capacity="4"]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #menu .comic-paging{grid-column:1/-1;flex-direction:row;gap:7px}
+ #menu .comic-paging button{min-height:40px;padding:3px}
+ #menu .comic-paging button strong{font-size:14px}
+ #menu .comic-navigation .game{min-height:36px}
+ body:has(#menu:not([hidden])) #status{height:calc(2lh + 4px);min-height:calc(2lh + 4px);max-height:calc(2lh + 4px);padding:2px 6px}
+}
+@media(max-width:360px) and (max-height:719px){
+ #menu .library-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #menu .library-tools .game:last-child{grid-column:auto}
+ #menu .library-tools .game strong{font-size:12px;overflow-wrap:anywhere}
+ #menu .comic-navigation .game{min-height:40px}
+ #menu .comic-game .genre-tags{gap:3px}
+ #menu .comic-paging button strong{font-size:14px}
+}
+@media(max-height:560px),(max-width:600px) and (max-height:780px),(max-width:760px) and (max-height:650px){
+ #info-image:not([hidden]){display:block;max-height:18dvh}
+}
+#menu .comic-game .genre-tags{order:0}
+@media(min-width:601px) and (max-width:720px) and (max-height:400px){
+ #menu .comic-cards[data-capacity="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #menu .comic-game{min-height:0}
+ #menu .comic-navigation .game{min-height:34px}
+ #menu .comic-paging{grid-column:auto}
+ #menu .comic-paging button{min-height:30px}
+ #menu .comic-paging button .symbol{display:none}
+}
+@media(min-width:601px) and (max-width:720px) and (max-height:400px){
+ #menu .comic-cards[data-capacity="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #menu .comic-cards[data-capacity="2"] .comic-paging{grid-column:1/-1}
+}

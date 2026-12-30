@@ -78,10 +78,10 @@ export function previewGames(search,hidden=hiddenGames){
 }
 export function catalogueGenres(list){return genreNames.filter(name=>list.some(game=>gameGenres(game).includes(name)))}
 export function filterCatalogue(list,genre){return genre?list.filter(game=>gameGenres(game).includes(genre)):list}
-// Desktop reserves the sixth position for paging only when needed.
+// Desktop reserves one slot for paging only when needed.
 // Portrait has a separate paging row, so every slot can hold a game.
 export function catalogueSize(count,capacity=6){
- return capacity===6&&count>6?5:Math.max(1,capacity);
+ return [4,6,9].includes(capacity)&&count>capacity?capacity-1:Math.max(1,capacity);
 }
 export function cataloguePage(list,page,capacity=6){
  const size=catalogueSize(list.length,capacity);

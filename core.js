@@ -233,6 +233,32 @@ const descriptions={
   'Take charge one match at a time across a league season.'
  ]
 };
+/** Short catalogue blurbs: two distinct, easy-to-scan sentences. Full instructions live on the information page. */
+const catalogueBlurbs={
+ 'clockwork-nightingale':'Arrange a dawn chorus. Fit every bird’s song into the rhythm without any overlap.',
+ 'the-goblins-rest':'Run a fantasy tavern. Serve goblins, trade treasures and earn the King’s tribute.',
+ civ2:'Build a civilisation from its first city. Explore, research and outwit rival leaders.',
+ unremembered:'A bell is stealing memories. Command an SCP base and save a snowbound valley.',
+ office:'Manage a wrestling stable. Sign talent, plan matches and build your reputation.',
+ taxi:'Drive a city cab. Plan your routes, pick up passengers and earn your fares.',
+ deadsignal:'Captain the Wayfarer through silent stars. Investigate wrecks and keep your crew alive.',
+ pipes:'Connect a winding pipeline. Plan ahead before the water reaches an open end.',
+ merlin:'Become Merlin on a magical battlefield. Summon creatures and defeat rival wizards.',
+ 'hell-descent':'Explore a ruined drilling station. Fight creatures, rescue survivors and solve puzzles.',
+ 'swamp-gate':'Guard the king’s swamp gate. Check papers and decide who escapes in your boat.',
+ headswap:'Battle rival robots and steal their heads. Fuse their powers for new attacks.',
+ broom:'Two enchanted brooms obey one spell. Find the commands that fill every tub.',
+ scree:'Race through Goblin Town to pay a debt. Go fast, but don’t attract the manticore.',
+ bass:'Escape a city ruled by a machine. Solve mysteries with your robot friend Joey.',
+ browsercol:'Sail to the New World. Found colonies, trade goods and guide your settlers.',
+ scrapzilla:'Build a robot from scrap. Battle rival machines and adapt your parts across five yards.',
+ 'far-lantern':'Inherit a tiny spaceship. Trade, take odd jobs and uncover your aunt’s secrets.',
+ thornmoot:'One goblin is a hidden tyrant. Question, vote and work out who is lying.',
+ 'ink-ember':'Play four in a row in 3D. Build two winning lines before your rival does.',
+ 'football-manager':'Manage a club in England’s 1990–91 season. Pick your team, tactics and transfers.'
+};
+export const gameCatalogueSummary=game=>catalogueBlurbs[game.id]??game.description;
+
 /** One or two genres per game, from one short shared list so that the same word always means the same thing. */
 export const genreNames=Object.freeze(['Action','Adventure','Board game','Driving','Management','Puzzle','RPG','Sports','Story','Strategy']);
 const genres={

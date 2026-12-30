@@ -133,7 +133,7 @@ try{
    assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b.classList.contains('scanned')&&document.activeElement===b),true);
    const initial=page.viewportSize(),portraitCount=await page.locator('#menu .comic-game').count();
    await page.setViewportSize({width:844,height:390});
-   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===3);
    await page.setViewportSize(initial);
    // WebKit can retain the focused landscape card until the media-query change
    // fires. Wait for the portrait cards first, then test focus and fit separately.

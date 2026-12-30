@@ -5,7 +5,7 @@ import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import assert from 'node:assert/strict';
-import {games,gameGenres} from '../core.js';
+import {games,gameGenres,gameCatalogueSummary} from '../core.js';
 const root=resolve('site');
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.webp':'image/webp','.json':'application/json'};
 let gameMode='ok',manifestsDown=false,indexDown=false,slowGame=null,nativeGameId=null,expanded=false;
@@ -147,6 +147,31 @@ try{
    await page.locator('#menu').getByRole('button',{name:'Browse by genre',exact:true}).click();
    await page.locator('#genre-controls').getByRole('button',{name:'All games',exact:true}).click();
    assert.deepEqual(await ids(),first);
+  }finally{await page.context().close()}
+ });
+ await check('text-first library fits expanded catalogue and keeps art on details',async()=>{
+  expanded=true;const page=await open();
+  try{
+   await page.setViewportSize({width:1366,height:768});
+   await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===8);
+   const seen=new Set();
+   for(let i=0;i<2;i++){
+    const cards=await page.locator('#menu .comic-game').evaluateAll(bs=>bs.map(b=>({
+     id:b.dataset.game,description:b.querySelector('.game-blurb')?.textContent,
+     visible:b.querySelector('.game-blurb')?.getClientRects().length>0,
+     fits:b.getBoundingClientRect().bottom<=innerHeight+1
+    })));
+    for(const card of cards){assert.ok(card.description&&card.visible&&card.fits,JSON.stringify(card));seen.add(card.id)}
+    assert.equal(await page.locator('#menu img').count(),0);
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1));
+    if(i===0)await page.locator('#menu .comic-more').click();
+   }
+   assert.equal(seen.size,games.length+extras.length);
+   await page.locator('#menu .comic-more').click(); // wrap to first page
+   const card=page.locator('#menu .comic-game').first(),id=await card.getAttribute('data-game');
+   await card.click();await page.locator('#info-title').waitFor();
+   await page.getByRole('button',{name:'Back to games',exact:true}).click();
+   assert.equal(await page.locator('#menu .scanned').getAttribute('data-game'),id);
   }finally{await page.context().close()}
  });
  await check('leaving a stalled launch does not earn history or milestones',async()=>{
@@ -713,7 +738,7 @@ try{
    await panel('support','');
    await activate('support','Back to games');
    for(const g of games){
-    await activate('menu',[g.title,...gameGenres(g)].join(' '));
+    await activate('menu',[g.title,gameCatalogueSummary(g),...gameGenres(g)].join(' '));
     await panel('game-info',g.title);
     await activate('game-info','Back to games');
    }

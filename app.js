@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
+import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames} from './catalogue.js';
 const menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -728,7 +728,10 @@ function renderGenres(){
 const narrowMenu=matchMedia('(max-width:600px)');
 const shortMenu=matchMedia('(max-height:810px)');
 const smallMenu=matchMedia('(max-height:719px)');
-const capacity=()=>!narrowMenu.matches?6:smallMenu.matches?1:shortMenu.matches?2:3;
+const roomyMenu=matchMedia('(min-width:1100px) and (min-height:760px)');
+const microLandscape=matchMedia('(min-width:601px) and (max-width:720px) and (max-height:400px)');
+const tinyLandscape=matchMedia('(min-width:601px) and (max-height:400px)');
+const capacity=()=>narrowMenu.matches?(smallMenu.matches?1:shortMenu.matches?2:3):microLandscape.matches?2:tinyLandscape.matches?4:roomyMenu.matches?9:6;
 let galleryCapacity=capacity();
 function pageForGame(list,id){
  const position=list.findIndex(g=>g.id===id);
@@ -754,23 +757,18 @@ function renderCatalogue(list){
  heading.append(el('h2','comic-heading',catalogueGenre?catalogueGenre+' games':'Your game library'));
  const count=el('p','library-count',catalogueLoading&&!filtered.length?'Loading games…':filtered.length+' '+(filtered.length===1?'game':'games')+(page.pages>1?' · Page '+(page.index+1)+' of '+page.pages:''));
  heading.append(count);gallery.append(heading);
- const cards=el('div','comic-cards');gallery.append(cards);menu.append(gallery);
+ const cards=el('div','comic-cards');cards.dataset.capacity=String(galleryCapacity);gallery.append(cards);menu.append(gallery);
  for(const g of page.entries){
-  const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:''),g.image?'':g.symbol);
-  b.classList.add('comic-game');b.dataset.game=g.id;if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
-  // Keep the full description available to speech and the status line, not crammed into the tile.
-  b.querySelector('small')?.remove();b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):g.description+(g.version?' · '+g.version:'')+'. Open game information.');
-  if(g.unavailable)b.append(el('span','game-unavailable',navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'));
-  else{
-   const art=el('span','cover-frame');art.setAttribute('aria-hidden','true');
-   const img=document.createElement('img');img.alt='';img.className='cover';
-   // An atmospheric, softened copy fills any letterbox space. The readable
-   // front image always uses contain, so its artwork and title are never cut off.
-   img.onload=()=>{art.style.setProperty('--cover-image','url('+JSON.stringify(img.currentSrc||img.src)+')')};
-   art.append(img);b.querySelector('.symbol')?.remove();b.prepend(art);
-   loadCover(img,g,()=>{art.remove();b.classList.add('no-preview')});
-   // The genres are visible text, so they belong in the card's name (WCAG 2.5.3), after the title. The spaces keep the words apart for checkers and do not show.
-   if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.getAttribute('aria-labelledby');tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[titleId,...[...tags.children].map(tag=>tag.id)].join(' '));b.append(tags)}
+  const unavailable=g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):'';
+  const summary=unavailable||gameCatalogueSummary(g);
+  const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},summary);
+  b.classList.add('comic-game');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
+  const blurb=b.querySelector('small');if(blurb)blurb.className='game-blurb';
+  b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?'Select to retry when online.':'Open game information.');
+  if(blurb){b.insertBefore(document.createTextNode(' '),blurb);b.setAttribute('aria-labelledby',b.getAttribute('aria-labelledby')+' '+blurb.id)}
+  if(!g.unavailable){
+   // Include visible genre text in the accessible name after the title and summary (WCAG 2.5.3).
+   if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.querySelector('strong').id;tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[b.getAttribute('aria-labelledby'),...[...tags.children].map(tag=>tag.id)].join(' '));b.append(' ',tags)}
   }
  }
  if(page.pages>1){
@@ -799,8 +797,6 @@ function renderCatalogue(list){
     say(message,()=>{if(firstCard?.isConnected)sayLabel(firstCard.dataset.speech||firstCard.textContent,prefs.waitForSpeech?schedule:()=>{});else schedule()});
    }
   };
-  // Fetch the next page's covers now, behind everything else, so they are ready on arrival.
-  for(const g of cataloguePage(filtered,(page.index+1)%page.pages,galleryCapacity).entries)if(!g.unavailable&&!navigator.connection?.saveData){const ahead=new Image();ahead.fetchPriority='low';loadCover(ahead,g,()=>{})}
   if(page.index>0)button(paging,'Previous games',()=>go(-1),'Previous page of games','←').classList.add('comic-prev');
   const lastPage=page.index===page.pages-1;
   button(paging,(lastPage?'Back to first page':'More games')+' ('+(page.index+1)+'/'+page.pages+')',()=>go(1),lastPage?'Back to the first page of games':'Next page of games','→').classList.add('comic-more');
@@ -808,7 +804,7 @@ function renderCatalogue(list){
   const message=catalogueLoading?'Loading games…':catalogueGenre?'No games in this genre. Choose Browse by genre to return to all games.':'No games available. Try reloading the Hub.';
   const notice=el('p','comic-future',message);notice.setAttribute('role','status');cards.append(notice);
  }
- else if(galleryCapacity===6&&!catalogueGenre&&page.entries.length===5){cards.append(el('p','comic-future','More games coming soon!'))}
+ 
 
  const tools=el('nav','comic-navigation library-tools');tools.setAttribute('aria-label','Player tools and help');
  button(tools,'Achievements',()=>{achievementPage=0;achievementGame=null;gameListPage=0;renderAchievements();show(achievementPanel)},'Optional private milestones and game achievements','☆');
@@ -825,7 +821,7 @@ function resizeCatalogue(){
  if(anchor)catalogueIndex=Math.max(0,pageForGame(filterCatalogue(catalogue,catalogueGenre),anchor.dataset.game));
  redrawMenu();
 }
-for(const query of [narrowMenu,shortMenu,smallMenu])query.addEventListener('change',resizeCatalogue);
+for(const query of [narrowMenu,shortMenu,smallMenu,roomyMenu,tinyLandscape,microLandscape])query.addEventListener('change',resizeCatalogue);
 renderCatalogue([]);
 if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('offline-worker.js',document.baseURI)).catch(()=>{});
 let catalogueEpoch=0;
