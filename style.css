@@ -1112,3 +1112,19 @@ body.welcome-open #welcome #status{display:flex;align-items:center;justify-conte
  :root[data-large-text=true] .info-body:not(:has(#info-image[hidden])){grid-template-columns:minmax(0,3fr) minmax(0,7fr)}
  :root[data-large-text=true] #info-content{gap:5px}
 }
+
+/* Compact portrait catalogue: spend available height on game choices, not
+   decorative spacing. All actions retain their normal scan and focus order. */
+@media(max-width:600px){
+ #menu .comic-cards .comic-game,#menu .comic-cards .comic-game[data-unavailable]{min-height:52px}
+ #menu .comic-cards[data-density="title"] .comic-game:not([data-unavailable]) .game-blurb,
+ :root[data-large-text=true] #menu .comic-cards[data-density="title"] .comic-game:not([data-unavailable]) .game-blurb,
+ #menu .comic-cards[data-hide-genres="true"] .genre-tags,
+ :root[data-large-text=true] #menu .comic-cards[data-hide-genres="true"] .genre-tags{display:none}
+}
+@media(max-width:600px) and (max-height:750px){
+ body:has(#menu:not([hidden])){padding:7px;gap:5px}
+ #menu{gap:6px}
+ #menu .library-quick,#menu .library-tools{gap:6px}
+ body:has(#menu:not([hidden])) #status{min-height:calc(2lh + 6px);height:auto;padding:3px 6px}
+}
