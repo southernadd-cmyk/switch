@@ -106,7 +106,7 @@ Games must keep essential controls visible, provide sufficiently large and space
 
 Calibration displays Space, Enter, filtered presses and successful practice selections. The player can adjust scan mode, scan speed and filtering, reset counters and practise without launching a game. The guided tutorial covers target acquisition, a choice among alternatives, and returning safely through neutral stops. It supports both switch modes without changing saved preferences; mistakes are retryable.
 
-The Teachers and carers area is reached through Accessibility settings. It includes setup, session planning, troubleshooting, privacy guidance, read-only local summaries and profile management. Guidance and summaries are paginated and repeatable through speech. Encourage the player to choose pacing and preferences; avoid interpreting launches or milestone counts as capability measures.
+The Parents, teachers and carers area is reached through Accessibility settings. It has a game guide (level of challenge, possible obstacles, content and tips for each listed game), an explanation of every accessibility option, and published research with a link to each source. It also includes setup, session planning, troubleshooting, privacy guidance, read-only local summaries and profile management. Guidance and summaries are paginated and repeatable through speech. Encourage the player to choose pacing and preferences; avoid interpreting launches or milestone counts as capability measures.
 
 ## 7. Profiles, game saves and privacy
 
@@ -126,7 +126,7 @@ Hub preferences, up to five distinct recent launches, milestone visibility/state
 
 ### Clearing a profile
 
-Accessibility settings → Teachers and carers → Manage profiles. A separate confirmation explains permanent data loss; Cancel is first, and the warning can be read aloud. Confirmation clears only that player's hub state and records under its namespaced game prefix. Inactive slots become available; the active slot receives default settings. Other profiles and standalone/shared records are preserved. No built-in recovery is offered. Storage quotas, browser clearing, private browsing and different devices can affect persistence.
+Accessibility settings → Parents, teachers and carers → Manage profiles. A separate confirmation explains permanent data loss; Cancel is first, and the warning can be read aloud. Confirmation clears only that player's hub state and records under its namespaced game prefix. Inactive slots become available; the active slot receives default settings. Other profiles and standalone/shared records are preserved. No built-in recovery is offered. Storage quotas, browser clearing, private browsing and different devices can affect persistence.
 
 See [profile and preference protocol](docs/PROTOCOL.md) for the authoritative wire contract.
 

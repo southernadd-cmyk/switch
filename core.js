@@ -354,24 +354,6 @@ export function recordGameProgress(raw,player,game,event,id){
  return state;
 }
 
-export const supportGuides=[
- {id:'setup',title:'Set up switches',pages:[
- 'Select the correct player profile first. Connect the switches and use Test and calibrate switches to check input. Manual scanning uses the Next switch to move and the Select switch to choose.',
- 'For one switch, enable automatic scanning and press your switch to choose. For automatic scanning with a second switch, choose Auto input: Select + Pause in Accessibility settings. The pause switch never chooses.',
- 'Allow time for the blank scan stop and speech. Adjust input filtering if a single press registers twice. Ask the player which settings work best.' ]},
- {id:'session',title:'Plan a play session',pages:[
- 'Ask the player what they would like to play. Start with Getting started or a short practice session if they want to learn the controls.',
- 'Switch Cab in Relaxed mode offers untimed route decisions without police or rival pressure. Oh No, Pipes! offers turn-based spatial puzzles. The other games offer longer strategic or story sessions.',
- 'Offer breaks and repeat information when requested. Let the player make their own choices. Progress and achievements are optional, not assessment scores.' ]},
- {id:'trouble',title:'Troubleshooting',pages:[
- 'If a switch does not respond, test it in calibration. Check the configured key mapping in Choose switch keys, and whether the selected scan mode matches the device.',
- 'If scanning is too quick or slow, change the scan interval. If speech overlaps scanning, try Wait for speech. Check sound and speech preferences separately.',
- 'If a game does not load, return to the hub and retry when connected. Game options may differ. Not every game supports every display preference. Check its own accessibility settings if needed.' ]},
- {id:'privacy',title:'Privacy and shared devices',pages:[
- 'The four player slots store hub preferences, recent games and milestones on this browser. They are not accounts, passwords or private access controls.',
- 'Games with profile-save support keep progress separate. Other games still share saves; check the game information before starting a new battle or career. Do not enter sensitive learner information.',
- 'Summaries show launches and optional milestones, not ability, engagement, time played or clinical progress. Nothing in this area uploads a learner report.' ]}
-];
 export function supportSummary(index,profiles,history,achievements,awards,catalogue){
  const slot=profiles.slots[index];if(!slot)return null;
  const p=achievements[index],visible=p?.visible!==false;

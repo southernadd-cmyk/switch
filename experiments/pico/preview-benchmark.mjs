@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{try{
  if(path==='/taxi/'||path.startsWith('/taxi/?')){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Test game</title>');return}
  if(!path.startsWith('/switch/'))throw Error('scope');
  const name=path.slice(8)||'index.html';
- const allowed=['index.html','app.js','core.js','style.css','catalogue.js','protocol.js','favicon.svg'];
+ const allowed=['index.html','app.js','core.js','carers.js','style.css','catalogue.js','protocol.js','favicon.svg'];
  const p=name.startsWith('pico/')?resolve(assets,name.slice(5)):allowed.includes(name)?resolve(root,name):null;
  if(!p||!p.startsWith(root+'/'))throw Error('missing');
  const body=await readFile(p);res.setHeader('Content-Type',/\.(mjs|js)$/.test(p)?'text/javascript':extname(p)==='.wasm'?'application/wasm':extname(p)==='.html'?'text/html':extname(p)==='.css'?'text/css':'application/octet-stream');res.end(body);

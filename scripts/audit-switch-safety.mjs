@@ -877,11 +877,17 @@ try{
     await activate('game-info','Back to games');
    }
    await activate('menu','Accessibility settings');
-   await activate('settings','Teachers and carers');
-   await panel('support','Teachers and carers');
+   await activate('settings','Parents, teachers and carers');
+   await panel('support','Parents, teachers and carers');
    await activate('support','Manage profiles');
    await panel('support','');
-   await activate('support','Back to teachers and carers');
+   await activate('support','Back to parents, teachers and carers');
+   await activate('support','Research');
+   await panel('support','Research behind the hub');
+   await activate('support','Play for its own sake');
+   await page.locator('#support').getByRole('link',{name:/Open the source/}).waitFor();
+   await activate('support','Back to list');
+   await activate('support','Back to parents, teachers and carers');
    await activate('support','Back to settings');
    await activate('settings','Back to games');
    await panel('menu','Game selection');

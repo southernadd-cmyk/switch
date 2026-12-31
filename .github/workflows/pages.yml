@@ -28,7 +28,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - run: mkdir site && cp index.html style.css app.js core.js catalogue.js protocol.js offline-worker.js favicon.svg site/
+      - run: mkdir site && cp index.html style.css app.js core.js carers.js catalogue.js protocol.js offline-worker.js favicon.svg site/
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
@@ -140,7 +140,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: site/pico
-          key: pico-preview-v3-${{ steps.game_sources.outputs.digest }}-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/source_vocabulary.py', 'experiments/pico/game-repos.mjs', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'protocol.js', 'catalogue.js', 'index.html') }}
+          key: pico-preview-v3-${{ steps.game_sources.outputs.digest }}-${{ hashFiles('experiments/pico/build_frontend.py', 'experiments/pico/source_vocabulary.py', 'experiments/pico/game-repos.mjs', 'experiments/pico/game-speech-fixtures.json', 'scripts/game-description-speech.mjs', 'experiments/pico/frontend.mjs', 'experiments/pico/engine.mjs', 'experiments/pico/cache-worker.js', 'experiments/pico/preview.mjs', 'scripts/build-pico-preview.sh', 'app.js', 'core.js', 'carers.js', 'protocol.js', 'catalogue.js', 'index.html') }}
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         if: steps.pico.outputs.cache-hit != 'true'
         with:

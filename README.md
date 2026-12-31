@@ -73,7 +73,7 @@ The first five are the original registered games. The catalogue supports additio
 - **Achievements:** optional personal milestones and game-specific achievements, with earned/not-yet-earned labels and a hide/show preference.
 - **Accessibility settings:** automatic/manual scanning, scan interval, speech, automatic input mode and a choice of switch keys or mouse clicks (under Test and calibrate switches); advanced display, speech and scanning settings.
 - **Practice:** calibration counters, input filtering, a selectable practice target and a guided one-/two-switch tutorial that does not change saved controls.
-- **Teachers and carers:** guidance on setup, play sessions, troubleshooting and privacy; read-only player summaries and confirmed local profile deletion.
+- **Parents, teachers and carers** (in Accessibility settings): a guide to every listed game with its level of challenge, possible obstacles, content and tips; plain explanations of each accessibility option; research on play, choice and switch access, with a link to each source; practical advice; read-only player summaries and confirmed local profile deletion. The words are in carers.js.
 - **About:** accessible design overview with spoken information, feedback, accessibility statement and the welcome screen.
 - **Game catalogue:** alphabetical list with scan-linked artwork and descriptions on larger screens, compact summaries on smaller screens, detailed game information, validated live manifests and pagination.
 
@@ -83,7 +83,7 @@ Player slots are stored in the current browser on the hub's origin. They are not
 
 Game progress is separated **only when the deployed game's manifest declares profileSaves: 1** and its implementation honours the profile save contract. Games without opt-in retain shared gameplay saves. The game information screen states the advertised save behaviour. Original standalone saves are preserved; they are not automatically imported into a new profile.
 
-To clear a slot, open Accessibility settings → Teachers and carers → Manage profiles. A separate confirmation explains permanent deletion of that player's settings, recent history, milestones, game awards, cumulative progress and namespaced game records. Cancel preserves data. Clearing an inactive slot makes it available again; clearing the active slot restores defaults. Other profiles and shared standalone saves remain intact. Browser storage deletion may also remove data; there is no built-in recovery or sync.
+To clear a slot, open Accessibility settings → Parents, teachers and carers → Manage profiles. A separate confirmation explains permanent deletion of that player's settings, recent history, milestones, game awards, cumulative progress and namespaced game records. Cancel preserves data. Clearing an inactive slot makes it available again; clearing the active slot restores defaults. Other profiles and shared standalone saves remain intact. Browser storage deletion may also remove data; there is no built-in recovery or sync.
 
 Achievements are for enjoyment. They are not grades, clinical outcomes, measures of ability or evidence of time spent playing. The hub does not upload learner summaries.
 
@@ -109,6 +109,7 @@ The hub uses HTML, CSS and JavaScript modules, with no framework required at run
 | --- | --- |
 | index.html / style.css | Semantic panels, responsive launcher and visual access settings |
 | app.js | Navigation, scanning, speech, profiles, game hosting and support screens |
+| carers.js | Game guide, accessibility options, research and practical advice for the carers area |
 | core.js | Preferences, profile and achievement state, game metadata and save identities |
 | catalogue.js | Manifest validation, catalogue loading and pagination |
 | scripts/ | Discovery, preview capture, asset validation and browser/integration audits |
@@ -122,7 +123,8 @@ Games run in a same-origin iframe. Parent scanning stops while a game owns input
 2. Use a stable unique game ID, version, title, description and launch path within that game's directory. Set hubs.switch to true; retain the separate Benny compatibility flag where appropriate.
 3. Implement the [preference and exit protocol](docs/PROTOCOL.md) and follow [accessibility.md](accessibility.md).
 4. Opt in to profile saves only after implementing and testing the v1 contract. Declare optional achievements only when real gameplay events support them.
-5. Run standalone and hub integration tests. The scheduled/manual discovery build identifies eligible public repositories; the original five retain registered paths. Provide meaningful artwork and preserve all required credits.
+5. Add the game's level of challenge, obstacles, content and tips to carers.js, and update them when its difficulty, saving or content changes. A unit test fails if a listed game has no entry.
+6. Run standalone and hub integration tests. The scheduled/manual discovery build identifies eligible public repositories; the original five retain registered paths. Provide meaningful artwork and preserve all required credits.
 
 Technical references: [Manifest](docs/MANIFEST.md) · [Preference bridge and profile saves](docs/PROTOCOL.md) · [Game achievements](docs/game-achievements.md).
 

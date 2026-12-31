@@ -1,4 +1,4 @@
-import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
+import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames,publicEntries,snapshotCatalogue,portraitCatalogueLayout} from './catalogue.js';
 const home=document.querySelector('#home'),menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
@@ -119,8 +119,9 @@ function sayLabel(text,done){
 }
 function stop(){cancelEnhanced();clearTimeout(timer);timer=null;parkAfterNarration=false;narrator.cancel()}
 function schedule(){clearTimeout(timer);timer=null;if(!keyboardMode()&&autoMode()&&!active&&!braked&&!parked&&!capture&&!previewBusy&&!narrator.busy&&!document.hidden)timer=setTimeout(advance,prefs.scanInterval)}
-function buttons(){return [...panel.querySelectorAll(panel===welcome?'button,a[data-welcome-link]':'button')]}
-const scanControl=e=>e instanceof HTMLButtonElement||(panel===welcome&&e instanceof HTMLAnchorElement&&e.hasAttribute('data-welcome-link'));
+const scanLinks='a[data-welcome-link],a[data-scan-link]';
+function buttons(){return [...panel.querySelectorAll('button,'+scanLinks)]}
+const scanControl=e=>e instanceof HTMLButtonElement||e instanceof HTMLAnchorElement&&e.matches(scanLinks);
 function updateSwitchMode(){
  const single=panel===tutorial&&!active?lessonMode:prefs.autoScan&&!autoPause(prefs);
  switchMode.textContent=keyboardMode()?'Keyboard mode':single?'One switch mode':'Two switch mode';
@@ -218,7 +219,7 @@ function save(){persist();if(panel===calibration)renderCalibration();else if(pan
 function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>chooseMode({...prefs,autoScan:!prefs.autoScan}),'On: wait for the highlight. Off: Next switch moves the highlight.');button(settingsControls,'Scan: '+scanSeconds(),()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Auto input: '+(prefs.autoInput==='dual'?'Select + Pause':'One switch'),()=>{
  const dual=prefs.autoInput!=='dual';
  chooseMode({...prefs,autoInput:dual?'dual':'single',spaceBrake:dual})
-},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Teachers and carers',()=>openSupport(),'Practical guidance and local player summaries');button(settingsControls,settingsFromInfo?'Back to game information':'Back to games',()=>{if(settingsFromInfo){show(infoPanel);landOnChoice(infoControls.querySelector('[data-focus-key=info-settings]'))}else show(rootPanel)})}
+},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Parents, teachers and carers',()=>openSupport(),'Game guide, options explained and research');button(settingsControls,settingsFromInfo?'Back to game information':'Back to games',()=>{if(settingsFromInfo){show(infoPanel);landOnChoice(infoControls.querySelector('[data-focus-key=info-settings]'))}else show(rootPanel)})}
 function updateReport(){
  report.textContent=nextName()+': '+counts.Space+' · '+selectName()+': '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -1256,26 +1257,85 @@ function openStatement(page){
  button(supportControls,'Back to About',openAbout);
  show(supportPanel);
 }
+// The words for this area are loaded when it is first opened, to keep the hub quick to start.
+let carers=null;
+const carersTitle='Parents, teachers and carers',backToCarers='Back to parents, teachers and carers';
+async function withCarers(use){
+ if(!carers){
+  const origin=supportTitle.textContent;announceStatus('Opening…');
+  try{carers=await import('./carers.js')}catch{announceStatus('This guide could not load. Check your connection and try again.');say(status.textContent,schedule);return}
+  // The player may have moved on while it loaded.
+  if(panel!==supportPanel||supportTitle.textContent!==origin)return;
+ }
+ use(carers);
+}
 function openSupport(){
- supportView('Teachers and carers','Support independent play. Choose guidance, view a player summary or manage local profiles.');
- for(const guide of supportGuides)button(supportControls,guide.title,()=>openGuide(guide,0));
+ supportView(carersTitle,'Find a game that suits the player, learn what each option does, and see the research behind the hub.');
+ const list=(title,text,guides,description,label=title)=>button(supportControls,label,()=>withCarers(c=>openGuideList({title,text,guides:c[guides],back:openSupport,backLabel:backToCarers})),description);
+ button(supportControls,'Game guide',()=>withCarers(openGameLevels),'Challenge, possible obstacles and tips');
+ list('Accessibility options explained','Choose a topic to find out what each option means and when it may help.','optionGuides','What each one means','Accessibility options');
+ list('Research behind the hub','These studies are about play, choice and switch access in general, not about this hub. Each one links to its source.','researchGuides','Studies that support these ideas','Research');
+ list('Practical advice','Setting up, planning a session, fixing problems and privacy.','practicalGuides','Set-up, sessions, problems and privacy');
  button(supportControls,'Player summaries',()=>openSupportPlayers(),'View existing local player slots');
  button(supportControls,'Manage profiles',openProfileAdmin,'Clear individual local hub profiles');
  button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});
  show(supportPanel);
 }
-function openGuide(guide,page){
- supportView(guide.title+' — '+(page+1)+' of '+guide.pages.length,guide.pages[page]);
- button(supportControls,'Read guidance',()=>{stop();say(guide.pages[page],schedule)});
- if(page>0)button(supportControls,'Previous page',()=>openGuide(guide,page-1));
- if(page+1<guide.pages.length)button(supportControls,'Next page',()=>openGuide(guide,page+1));
- button(supportControls,'Back to teachers and carers',openSupport);
+// Six to a page keeps a round of scanning short.
+const guidesPerPage=6;
+function openGuideList(list,page=0){
+ const count=Math.ceil(list.guides.length/guidesPerPage);
+ supportView(list.title+(count>1?' — '+(page+1)+' of '+count:''),list.text);
+ for(const guide of list.guides.slice(page*guidesPerPage,(page+1)*guidesPerPage))button(supportControls,guide.title,()=>openGuide(guide,0,()=>openGuideList(list,page)),guide.description);
+ if(page+1<count)button(supportControls,'Next page',()=>openGuideList(list,page+1));
+ if(page>0)button(supportControls,'Previous page',()=>openGuideList(list,page-1));
+ button(supportControls,list.backLabel,list.back);
  show(supportPanel);
+}
+function openGameLevels(c){
+ const listed=catalogue.filter(g=>c.gameGuides[g.id]).map(g=>({...c.gameGuides[g.id],title:g.title}));
+ supportView('Game guide',listed.length?'Choose a level of challenge, or see every game. Levels describe how much there is to think about, not age or ability. The player’s own interests matter most.':'The list of games has not loaded. Connect to the internet and try again.');
+ const open=(title,text,guides)=>button(supportControls,title,()=>openGuideList({title,text,guides,back:()=>openGameLevels(c),backLabel:'Back to game guide'}),guides.length+(guides.length===1?' game':' games'));
+ for(const [level,name] of Object.entries(c.challengeLevels)){
+  const guides=listed.filter(g=>g.level===Number(level));
+  if(guides.length)open(name,c.levelNotes[level],guides);
+ }
+ if(listed.length)open('All games','Every game in alphabetical order, with its level of challenge.',listed);
+ button(supportControls,backToCarers,openSupport);
+ show(supportPanel);
+}
+function openGuide(guide,page,back){
+ const last=page+1===guide.pages.length,name=guide.pageNames?.[page];
+ supportView(guide.title+' — '+(name?name+', ':'')+(page+1)+' of '+guide.pages.length,guide.pages[page]);
+ if(guide.source&&last){
+  const source=document.createElement('p');source.className='guide-source';source.textContent='Source: '+guide.source;
+  supportText.append(source);
+ }
+ button(supportControls,'Read guidance',()=>{stop();say(carers.guideSpeech(guide,page),schedule)});
+ if(page>0)button(supportControls,'Previous page',()=>openGuide(guide,page-1,back));
+ if(!last)button(supportControls,'Next page',()=>openGuide(guide,page+1,back));
+ if(guide.url)sourceLink(supportControls,guide.url);
+ button(supportControls,'Back to list',back);
+ show(supportPanel);
+}
+// A real link, reached by scanning like any other choice.
+function sourceLink(parent,url){
+ const a=document.createElement('a'),title=document.createElement('strong'),note=document.createElement('small');
+ a.className='game';a.href=url;a.target='_blank';a.rel='noopener noreferrer';a.dataset.scanLink='';
+ title.textContent='Open the source';note.textContent='Opens in a new browser tab';a.append(title,' ',note);
+ a.dataset.speech='Open the source. Opens in a new browser tab.';a.dataset.status='Open the source — Opens in a new browser tab';
+ a.addEventListener('click',e=>{
+  if(!navigator.onLine){e.preventDefault();announceStatus('Offline — links require internet.');say(status.textContent);return}
+  stop();announceStatus(a.dataset.status);schedule();
+ });
+ // Keyboard mode promises that Space works as well as Enter.
+ a.addEventListener('keydown',e=>{if(e.key===' '&&keyboardMode()){e.preventDefault();if(!e.repeat)a.click()}});
+ parent.append(a);
 }
 function openSupportPlayers(){
  supportView('Player summaries','Read-only summaries on this browser. Player slots are not private accounts.');
  profiles.slots.forEach((slot,index)=>{if(slot)button(supportControls,'Player '+(index+1),()=>openSupportSummary(index),index===profiles.selected?'Active player':'Saved player').dataset.speech='Player '+(index+1)+(index===profiles.selected?', active':'')});
- button(supportControls,'Back to teachers and carers',openSupport);
+ button(supportControls,backToCarers,openSupport);
  show(supportPanel);
 }
 function openSupportSummary(index,page=0){
@@ -1295,7 +1355,7 @@ function openProfileAdmin(){
  profiles.slots.forEach((slot,i)=>{
   if(slot)button(supportControls,'Player '+(i+1),()=>confirmProfileClear(i),i===profiles.selected?'Active player':'Saved profile').dataset.speech='Manage player '+(i+1)+(i===profiles.selected?', active':'');
  });
- button(supportControls,'Back to teachers and carers',openSupport);
+ button(supportControls,backToCarers,openSupport);
  show(supportPanel);
 }
 function confirmProfileClear(i){
