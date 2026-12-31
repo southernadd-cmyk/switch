@@ -94,6 +94,19 @@ export function previewGames(search,hidden=hiddenGames){
 }
 export function catalogueGenres(list){return genreNames.filter(name=>list.some(game=>gameGenres(game).includes(name)))}
 export function filterCatalogue(list,genre){return genre?list.filter(game=>gameGenres(game).includes(genre)):list}
+// Portrait pages reserve separate space for navigation and player tools. Prefer
+// several readable cards to one long description on a phone. At very short
+// heights or enlarged text, the full description remains on the info page.
+export function portraitCatalogueLayout(width,height,largeText=false){
+ const narrow=width<=350, compact=width<=360;
+ const two=largeText?(narrow?720:620):(narrow?585:compact?550:width<390?575:560);
+ const three=largeText?(narrow?945:840):(compact&&!narrow?670:710);
+ const capacity=height>=three?3:height>=two?2:1;
+ const density=largeText?(height<=720?'title':height<940?'short':'full'):
+  height<590?(width>=360&&compact&&height>=550?'short':'title'):
+  height<(narrow?900:850)?'short':'full';
+ return {capacity,density,hideGenres:density==='title'||(density==='short'&&(height<=650||largeText&&height<940))};
+}
 // Desktop reserves one slot for paging only when needed.
 // Portrait has a separate paging row, so every slot can hold a game.
 export function catalogueSize(count,capacity=6){

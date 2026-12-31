@@ -1,6 +1,6 @@
 import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportGuides,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
-import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames,publicEntries,snapshotCatalogue} from './catalogue.js';
+import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames,publicEntries,snapshotCatalogue,portraitCatalogueLayout} from './catalogue.js';
 const home=document.querySelector('#home'),menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 const welcome=document.querySelector('#welcome'),welcomeActions=document.querySelector('#welcome-actions'),welcomeFooter=document.querySelector('#welcome-footer');
@@ -876,22 +876,23 @@ function updateLibraryPreview(choice){
  libraryObserver?.disconnect();libraryObserver=new ResizeObserver(()=>updatePreviewTabStop(preview));libraryObserver.observe(preview);for(const child of preview.children)libraryObserver.observe(child);updatePreviewTabStop(preview);requestAnimationFrame(()=>updatePreviewTabStop(preview));
 }
 const narrowMenu=matchMedia('(max-width:600px)');
-const shortMenu=matchMedia('(max-height:810px)');
-const smallMenu=matchMedia('(max-height:719px)');
 const roomyMenu=matchMedia('(min-width:1100px) and (min-height:760px)');
 const microLandscape=matchMedia('(min-width:601px) and (max-width:720px) and (max-height:400px)');
 const shortLandscape=matchMedia('(min-width:601px) and (max-height:500px)');
 const consoleWide=matchMedia('(min-width:1001px) and (min-height:501px)');
 const shortConsole=matchMedia('(min-width:1001px) and (min-height:501px) and (max-height:550px)');
 const tinyLandscape=matchMedia('(min-width:601px) and (max-height:400px)');
-const capacity=()=>narrowMenu.matches?(smallMenu.matches?1:shortMenu.matches?2:3):microLandscape.matches?2:tinyLandscape.matches||shortConsole.matches?4:roomyMenu.matches&&!prefs.largeText?9:6;
-let galleryCapacity=capacity();
+const portraitLayout=()=>narrowMenu.matches?portraitCatalogueLayout(innerWidth,innerHeight,prefs.largeText):null;
+const layoutKey=()=>JSON.stringify(portraitLayout());
+const capacity=()=>narrowMenu.matches?portraitLayout().capacity:microLandscape.matches?2:tinyLandscape.matches||shortConsole.matches?4:roomyMenu.matches&&!prefs.largeText?9:6;
+let galleryCapacity=capacity(),galleryLayoutKey=layoutKey();
 function pageForGame(list,id){
  const position=list.findIndex(g=>g.id===id);
  return position<0?-1:Math.floor(position/catalogueSize(list.length,capacity()));
 }
 function renderCatalogue(list){
- galleryCapacity=capacity();
+ const portrait=portraitLayout();
+ galleryCapacity=capacity();galleryLayoutKey=layoutKey();
  libraryObserver?.disconnect();menu.replaceChildren();
  const last=history[profiles.selected].map(id=>list.find(g=>g.id===id&&!g.unavailable)).find(Boolean);
  const filtered=filterCatalogue(list,catalogueGenre);
@@ -911,17 +912,23 @@ function renderCatalogue(list){
  const count=el('p','library-count',catalogueLoading&&!filtered.length?'Loading games…':filtered.length+' '+(filtered.length===1?'game':'games')+(page.pages>1?' · Page '+(page.index+1)+' of '+page.pages:''));
  heading.append(count);gallery.append(heading);
  const consoleBody=el('div','console-body');gallery.append(consoleBody);
- const cards=el('div','comic-cards');cards.dataset.capacity=String(galleryCapacity);consoleBody.append(cards);
+ const cards=el('div','comic-cards');cards.dataset.capacity=String(galleryCapacity);
+ if(portrait){cards.dataset.density=portrait.density;cards.dataset.hideGenres=String(portrait.hideGenres)}
+ consoleBody.append(cards);
  const preview=el('aside','console-preview');preview.setAttribute('aria-label','Game preview');consoleBody.append(preview);menu.append(gallery);
  for(const g of page.entries){
   const unavailable=g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):'';
-  const summary=unavailable||gameCatalogueSummary(g);
+  const fullSummary=unavailable||gameCatalogueSummary(g);
+  const summary=!unavailable&&portrait?.density==='short'?fullSummary.split(/(?<=\.)\s+/)[0]:fullSummary;
   const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},summary);
   b.classList.add('comic-game');b.dataset.ordinal=String(filtered.indexOf(g)+1).padStart(2,'0');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
   const blurb=b.querySelector('small');if(blurb)blurb.className='game-blurb';
-  b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?'Select to retry when online.':'Open game information.');
+  b.removeAttribute('aria-describedby');
+  const genres=gameGenres(g);
+  // On compact cards, keep hidden genres as a description rather than inserting them between the visible title and summary in the accessible name.
+  b.setAttribute('aria-description',g.unavailable?'Select to retry when online.':((portrait?.hideGenres&&genres.length)?'Genres: '+genres.join(', ')+'. ':'')+'Open game information.');
   if(blurb)b.insertBefore(document.createTextNode(' '),blurb);
-  if(!g.unavailable){
+  if(!g.unavailable&&!portrait?.hideGenres){
    // Include visible genre text in the accessible name after the title and summary (WCAG 2.5.3).
    if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.querySelector('strong').id;tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[b.getAttribute('aria-labelledby'),...[...tags.children].map(tag=>tag.id)].join(' '));b.insertBefore(tags,blurb);b.insertBefore(document.createTextNode(' '),blurb)}
   }
@@ -980,7 +987,8 @@ function resizeCatalogue(){
  if(anchor)catalogueIndex=Math.max(0,pageForGame(filterCatalogue(catalogue,catalogueGenre),anchor.dataset.game));
  redrawMenu();
 }
-for(const query of [narrowMenu,shortMenu,smallMenu,roomyMenu,tinyLandscape,microLandscape,shortLandscape,consoleWide,shortConsole])query.addEventListener('change',resizeCatalogue);
+for(const query of [narrowMenu,roomyMenu,tinyLandscape,microLandscape,shortLandscape,consoleWide,shortConsole])query.addEventListener('change',resizeCatalogue);
+window.addEventListener('resize',()=>{if(galleryLayoutKey!==layoutKey()||galleryCapacity!==capacity())resizeCatalogue()});
 renderCatalogue([]);renderHome();home.hidden=startsInLibrary;menu.hidden=!startsInLibrary;
 if('serviceWorker' in navigator)navigator.serviceWorker.register(new URL('offline-worker.js',document.baseURI)).catch(()=>{});
 let catalogueEpoch=0;
