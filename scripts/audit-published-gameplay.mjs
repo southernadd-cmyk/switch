@@ -270,6 +270,19 @@ try{
      await choose(/^Notebook$/i);
      await capture('notebook',/^Round by round$/i);
      break;
+    case 'dr-gary-pringle':
+     await capture('title',/^Story$/i,180000);
+     await choose(/^Story$/i);
+     await capture('story',/^Next$/i);
+     await choose(/^Skip story$/i);
+     await choose(/^Tutorial$/i);
+     await choose(/^First Steps$/i);
+     await capture('first-room',/^Forward$/i,180000);
+     await choose(/^Forward$/i);
+     await choose(/^More$/i);
+     await choose(/^Options$/i);
+     await capture('options',/^Back$/i);
+     break;
     case 'scrapzilla':{
      // Unity draws every choice on its canvas, so there are no page buttons to find.
      // Play with real switch presses and read the state the game publishes for tests.

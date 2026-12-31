@@ -222,6 +222,11 @@ const descriptions={
   'Goblins bluff, but every reason they give really happened. Your notebook keeps the votes and the stories that don’t match. Can you tell who is lying?',
   'Nothing is timed. A guided first game tells the story and teaches the rules. You can also play as the tyrant. Your game is saved as you play.'
  ],
+ 'dr-gary-pringle':[
+  'You are one of four hundred and one Dr Gary Pringles, and the building has locked you all in. Solve 36 rooms to find the way out.',
+  'Place two linked gateways and step into one to come out of the other. Fall for speed, send shots back, and work with recordings of yourself.',
+  'The world only moves when you do, and any turn can be undone. A tutorial teaches one idea at a time. Your game is saved as you play.'
+ ],
  'ink-ember':[
   'You drop stones into a tower to make lines of four, playing against a rival. It is four in a row in three dimensions.',
   'A line of four scores, and the first to two lines wins. Will you complete your line, or block your rival first?',
@@ -254,6 +259,7 @@ const catalogueBlurbs={
  scrapzilla:'Build a robot from scrap. Battle rival machines and adapt your parts across five yards.',
  'far-lantern':'Inherit a tiny spaceship. Trade, take odd jobs and uncover your aunt’s secrets.',
  thornmoot:'One goblin is a hidden tyrant. Question, vote and work out who is lying.',
+ 'dr-gary-pringle':'Escape a laboratory full of your own clones. Bend space with linked gateways.',
  'ink-ember':'Play four in a row in 3D. Build two winning lines before your rival does.',
  'football-manager':'Manage a club in England’s 1990–91 season. Pick your team, tactics and transfers.'
 };
@@ -266,7 +272,7 @@ const genres={
 'clockwork-nightingale':['Puzzle'],
  office:['Management','Sports'],taxi:['Driving','Strategy'],deadsignal:['Adventure','Strategy'],pipes:['Puzzle'],merlin:['Strategy'],
  civ2:['Strategy'],'football-manager':['Management','Sports'],'hell-descent':['Adventure','RPG'],'ink-ember':['Board game'],
- unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management'],scrapzilla:['Action','Strategy'],'far-lantern':['Adventure','Strategy'],thornmoot:['Puzzle','Strategy']
+ unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management'],scrapzilla:['Action','Strategy'],'far-lantern':['Adventure','Strategy'],thornmoot:['Puzzle','Strategy'],'dr-gary-pringle':['Puzzle','Story']
 };
 export const gameGenres=game=>genres[game.id]??[];
 export function gameInformation(game){
