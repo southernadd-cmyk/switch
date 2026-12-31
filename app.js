@@ -929,7 +929,8 @@ function renderCatalogue(list){
    // Include visible genre text in the accessible name after the title and summary (WCAG 2.5.3).
    if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.querySelector('strong').id;tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[b.getAttribute('aria-labelledby'),...[...tags.children].map(tag=>tag.id)].join(' '));b.insertBefore(tags,blurb);b.insertBefore(document.createTextNode(' '),blurb)}
   }
-  if(blurb){const refs=b.getAttribute('aria-labelledby').split(' ');b.setAttribute('aria-labelledby',shortLandscape.matches?[refs[0],blurb.id,...refs.slice(1)].join(' '):[...refs,blurb.id].join(' '))}
+  // Keep the visible title and summary consecutive in the accessible name when genres are hidden.
+  if(blurb){const refs=b.getAttribute('aria-labelledby').split(' ');b.setAttribute('aria-labelledby',(shortLandscape.matches||portrait?.hideGenres)?[refs[0],blurb.id,...refs.slice(1)].join(' '):[...refs,blurb.id].join(' '))}
  }
  if(page.pages>1){
   const paging=el('div','comic-paging');cards.append(paging);
