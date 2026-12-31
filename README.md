@@ -34,7 +34,7 @@ New players start with automatic scanning, a two-second scan interval and speech
 
 ## Games
 
-The catalogue includes 20 games as of 30 December 2026. All are in development; the [live library](https://southernadd-cmyk.github.io/switch/?view=library) is the current catalogue.
+The catalogue includes 21 games as of 31 December 2026. All are in development; the [live library](https://southernadd-cmyk.github.io/switch/?view=library) is the current catalogue.
 
 | Game | Style | Play / source |
 | --- | --- | --- |
