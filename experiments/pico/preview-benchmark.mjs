@@ -21,7 +21,7 @@ try{
  const requests=[];
  page.on('request',r=>{if(r.url().includes('/pico/'))requests.push(r.url())});
  await page.addInitScript(()=>{localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false}));window.__audioStarted=0;window.__nativeSpeech=[];Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}},configurable:true});Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){},speak(u){window.__nativeSpeech.push(u.text);u.onstart?.();queueMicrotask(()=>u.onend?.())}},configurable:true});const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.__audioStarted++;return start.apply(this,args)}});
- await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+ await page.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
  const click=async(selector,label)=>page.locator(selector).filter({hasText:label}).click();
  await click('#menu button','Accessibility settings');
  await click('#settings button','Advanced accessibility');

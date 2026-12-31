@@ -529,7 +529,7 @@ try{
    if(width>600)assert.ok(await page.locator('#support-controls').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1));
    await page.screenshot({path:output+'/support-'+width+'x'+height+'.png',fullPage:true});
    await page.locator('#support-controls button').filter({hasText:'Back to player summaries'}).click();
-   await page.locator('#support-controls button').filter({hasText:'Back to teachers and carers'}).click();
+   await support('Back to parents');
    await page.locator('#support-controls button').filter({hasText:'Back to settings'}).click();
    await page.locator('#settings button').filter({hasText:'Teachers and carers'}).click();
    await page.locator('#support-controls button').filter({hasText:'Manage profiles'}).click();
