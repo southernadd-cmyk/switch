@@ -110,3 +110,15 @@ test('Thornmoot is listed only while its manifest opts in, and opens with a play
  assert.equal(profileLaunchUrl(g,origin,id),origin+'/thornmoot/?hubProfile='+id);
  assert.notEqual(gameInformation(g).challenge,'Varies');
 });
+test('Dr Gary Pringle is listed only while its manifest opts in, and opens with a player of its own',async()=>{
+ const entries=publishedGames.filter(g=>g.id==='dr-gary-pringle');
+ assert.equal(entries.length,1);
+ assert.deepEqual(previewGames('?preview=dr-gary-pringle'),[]);
+ assert.ok(![...registry,...hiddenGames].some(g=>g.id==='dr-gary-pringle'||g.path==='/afterstep-play/'));
+ const raw={...manifest,id:'dr-gary-pringle',title:'Dr Gary Pringle',image:'cover.webp'};
+ const catalogue=data=>loadCatalogue(origin,async()=>({ok:true,status:200,json:async()=>data}),entries);
+ assert.deepEqual(await catalogue({...raw,hubs:{switch:false,benny:false}}),[]);
+ const [g]=await catalogue({...raw,hubs:{switch:true,benny:false}});
+ assert.equal(profileLaunchUrl(g,origin,id),origin+'/afterstep-play/?hubProfile='+id);
+ assert.notEqual(gameInformation(g).challenge,'Varies');
+});

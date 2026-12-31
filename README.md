@@ -58,6 +58,7 @@ The catalogue includes 20 games as of 30 December 2026. All are in development; 
 | Scrapzilla | Turn-based robot fights: build from scrap and shove rivals into the crusher | [Play](https://southernadd-cmyk.github.io/scrapzilla/) · [Source](https://github.com/southernadd-cmyk/scrapzilla) |
 | Far Lantern | Untimed space trading, odd jobs and exploration in a whole galaxy, with dry humour | [Play](https://southernadd-cmyk.github.io/far-lantern/) · [Source](https://github.com/southernadd-cmyk/far-lantern) |
 | Thornmoot | Hidden-role game: question five bluffing goblins and find the tyrant among them | [Play](https://southernadd-cmyk.github.io/thornmoot/) · [Source](https://github.com/southernadd-cmyk/thornmoot) |
+| Dr Gary Pringle | First-person puzzles with linked gateways, falling Garys and echoes of yourself | [Play](https://southernadd-cmyk.github.io/afterstep-play/) · [Source](https://github.com/southernadd-cmyk/afterstep-play) |
 
 **Hardware testing:** on 23 December 2026 the maintainer reported one- and two-switch testing of the 14 games available at that time, with a [Pretorian SimplyWorks Switch Set](https://www.pretorianuk.com/simplyworks-switch-set/) in Chrome on Windows 11. This evidence does not cover games added later or every subsequent release. See [the named games and testing details](accessibility.md#evidence-available). Automated browser testing is separate from physical-switch and audible-speech verification.
 
