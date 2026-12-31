@@ -10,7 +10,7 @@ const LIGHT=/^(favicon\.svg|social-preview\.svg|README\.md|accessibility\.md|LIC
 // Changes in these two groups also get a quick check that the published voice can say the words.
 // The hub's own screens and their checks: one real game shows that games still open,
 // take switch presses and return. The nightly run plays every built-in game.
-const SCREENS=/^(style\.css|app\.js|index\.html|offline-worker\.js|scripts\/(audit-(accessibility|hub|mobile-access|offline|switch-safety|switch-keys)|catalogue-page)\.mjs)$/;
+const SCREENS=/^(style\.css|app\.js|carers\.js|index\.html|offline-worker\.js|scripts\/(audit-(accessibility|hub|mobile-access|offline|switch-safety|switch-keys)|catalogue-page)\.mjs)$/;
 // What games rely on, and the live checks themselves: every built-in game.
 const GAMES=/^((core|catalogue|protocol)\.js|scripts\/(audit-(integration|published-gameplay|gameplay-text-fixture|(taxi|pipes|office|merlin|deadsignal)-keyboard)|gameplay-visual-probe|verify-gameplay-visual-reports)\.mjs)$/;
 

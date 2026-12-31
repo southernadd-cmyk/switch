@@ -160,6 +160,7 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 /* Selected profile: shape change as well as text, not colour alone. */
 #profile-controls [aria-pressed="true"]{border-style:double;border-width:5px}
 #support-text{font-size:1em;line-height:1.3;overflow-wrap:anywhere}
+#support-text .guide-source{margin-top:8px}
 
 /* Game information */
 .info-body{flex:1 0 auto;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:16px;align-items:center}
@@ -1127,4 +1128,15 @@ body.welcome-open #welcome #status{display:flex;align-items:center;justify-conte
  #menu{gap:6px}
  #menu .library-quick,#menu .library-tools{gap:6px}
  body:has(#menu:not([hidden])) #status{min-height:calc(2lh + 6px);height:auto;padding:3px 6px}
+}
+
+/* A source link in the carers area is scanned like a button, so it looks like one. */
+a[data-scan-link]{scroll-margin:14px;font:inherit;color:var(--text);text-decoration:none;border:1px solid var(--line);border-radius:var(--radius-sm);padding:10px;min-width:0;cursor:pointer}
+@media(hover:hover){a[data-scan-link]:hover:not(.scanned){background:var(--panel-hover)}}
+a[data-scan-link].scanned{outline:4px solid var(--accent);outline-offset:2px;border-color:var(--accent);position:relative;z-index:1;box-shadow:0 0 0 7px #000}
+a[data-scan-link]:focus-visible:not(.scanned){outline:4px double var(--text);outline-offset:2px;position:relative;z-index:1;box-shadow:0 0 0 6px var(--ink)}
+a[data-scan-link].scanned:focus-visible{outline:4px solid var(--accent);outline-offset:2px;box-shadow:0 0 0 7px #000,inset 0 0 0 3px #fff,inset 0 0 0 5px #000}
+@media(forced-colors:active){
+ a[data-scan-link],a[data-scan-link].scanned{color:LinkText;background:Canvas!important;border-color:LinkText;box-shadow:none}
+ a[data-scan-link].scanned,a[data-scan-link].scanned:focus-visible{outline-color:Highlight;box-shadow:none}
 }

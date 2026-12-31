@@ -17,7 +17,7 @@ try {
   await page.route(origin+'/switch/**',async route=>{
    const u=new URL(route.request().url());
    const name=u.pathname==='/switch/'?'index.html':u.pathname.slice('/switch/'.length);
-   if(!['index.html','app.js','core.js','catalogue.js','protocol.js','style.css','favicon.svg'].includes(name))return route.continue();
+   if(!['index.html','app.js','core.js','carers.js','catalogue.js','protocol.js','style.css','favicon.svg'].includes(name))return route.continue();
    await route.fulfill({status:200,contentType:types[extname(name)],body:await readFile(resolve(root,name))});
   });
   await page.addInitScript(()=>{

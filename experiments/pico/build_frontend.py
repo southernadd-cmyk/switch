@@ -36,6 +36,8 @@ for path in [pathlib.Path(n) for n in ("app.js","core.js","protocol.js","catalog
     if path.is_file():
         counts.update(re.findall(r"\b[a-zA-Z]{2,30}\b",path.read_text(encoding="utf-8").lower()))
 words.update(w for w,_ in sorted(counts.items(),key=lambda item:(-item[1],item[0]))[:3000])
+# The carers area is long-form text, so every word in it is needed, however rare.
+words.update(re.findall(r"[^\W\d_]+",pathlib.Path('carers.js').read_text(encoding='utf-8').lower()))
 from source_vocabulary import collect
 words.update(collect())
 # Explicit accent aliases retain the pronunciation supplied by upstream G2P.

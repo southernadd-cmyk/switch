@@ -206,7 +206,11 @@ try{
    await click('#calibration-controls','Back to settings');
    await click('#settings','Getting started');await inspect(page,'tutorial',config);await click('#tutorial-controls','Back to games');
    await click('#menu','Accessibility settings');
-   await click('#settings','Teachers and carers');await inspect(page,'support',config);await click('#support-controls','Back to settings');
+   await click('#settings','Teachers and carers');await inspect(page,'support',config);
+   await click('#support-controls','Game guide');await click('#support-controls','All games');await inspect(page,'game-guide-list',config);
+   await page.locator('#support-controls button').first().click();await inspect(page,'game-guide',config);await click('#support-controls','Back to list');await click('#support-controls','Back to game guide');await click('#support-controls','Back to parents');
+   await click('#support-controls','Research');await inspect(page,'research-list',config);await page.locator('#support-controls button').first().click();await click('#support-controls','Next page');await inspect(page,'research',config);await click('#support-controls','Back to list');await click('#support-controls','Back to parents');
+   await click('#support-controls','Back to settings');
    await click('#settings','Back to games');
    await click('#menu','About');await inspect(page,'about',config);await click('#support-controls','Accessibility statement');await inspect(page,'statement',config);await click('#support-controls','Back to About');await click('#support-controls','Back to games');
    await page.locator('#menu .comic-game').first().click();await inspect(page,'game-info',config);

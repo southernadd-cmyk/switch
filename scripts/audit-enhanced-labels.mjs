@@ -2,6 +2,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {tokenize} from '../experiments/pico/frontend.mjs';
 import assert from 'node:assert/strict';
 import {descriptionUtterances} from './game-description-speech.mjs';
+import {carersUtterances} from '../carers.js';
 const load=async name=>JSON.parse(await readFile('pico-frontend/'+name+'.json','utf8'));
 const [lex,vocab,labels]=await Promise.all(['lexicon','vocab','labels'].map(load));
 const audit=JSON.parse(await readFile('hub-audit/accessibility-report.json','utf8'));
@@ -9,7 +10,7 @@ const texts=new Set(audit.results.flatMap(r=>r.layout?.speechLabels||[]));
 for(const text of ['Recently played','Test and calibrate switches','Switch practice. With one switch, wait for the highlight and press your switch to choose. With two switches, Next moves and Select chooses.'])texts.add(text);
 const descriptions=descriptionUtterances();
 assert.ok(descriptions.length>=10,'Incomplete description coverage');
-for(const text of descriptions)texts.add(text);
+for(const text of [...descriptions,...carersUtterances()])texts.add(text);
 for(const text of JSON.parse(await readFile('experiments/pico/game-speech-fixtures.json','utf8')))texts.add(text);
 // Labels written directly in app.js that no audited screen happens to show (as in build_frontend.py).
 for(const [,,text] of (await readFile('app.js','utf8')).matchAll(/\b(?:button\(\w+,|say(?:Label)?\(|add\(|nav\(\s*['"][^'"]+['"],)\s*(['"])(.*?)\1/g))if(/^[A-Za-z][A-Za-z ,.!?:-]*$/.test(text)&&text.length<120)texts.add(text);

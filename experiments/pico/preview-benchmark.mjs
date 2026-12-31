@@ -9,7 +9,7 @@ const server=createServer(async(req,res)=>{try{
  if(path==='/taxi/'||path.startsWith('/taxi/?')){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>Test game</title>');return}
  if(!path.startsWith('/switch/'))throw Error('scope');
  const name=path.slice(8)||'index.html';
- const allowed=['index.html','app.js','core.js','style.css','catalogue.js','protocol.js','favicon.svg'];
+ const allowed=['index.html','app.js','core.js','carers.js','style.css','catalogue.js','protocol.js','favicon.svg'];
  const p=name.startsWith('pico/')?resolve(assets,name.slice(5)):allowed.includes(name)?resolve(root,name):null;
  if(!p||!p.startsWith(root+'/'))throw Error('missing');
  const body=await readFile(p);res.setHeader('Content-Type',/\.(mjs|js)$/.test(p)?'text/javascript':extname(p)==='.wasm'?'application/wasm':extname(p)==='.html'?'text/html':extname(p)==='.css'?'text/css':'application/octet-stream');res.end(body);
@@ -21,7 +21,7 @@ try{
  const requests=[];
  page.on('request',r=>{if(r.url().includes('/pico/'))requests.push(r.url())});
  await page.addInitScript(()=>{localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false}));window.__audioStarted=0;window.__nativeSpeech=[];Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}},configurable:true});Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],cancel(){},speak(u){window.__nativeSpeech.push(u.text);u.onstart?.();queueMicrotask(()=>u.onend?.())}},configurable:true});const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...args){window.__audioStarted++;return start.apply(this,args)}});
- await page.goto('http://127.0.0.1:'+server.address().port+'/switch/');
+ await page.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
  const click=async(selector,label)=>page.locator(selector).filter({hasText:label}).click();
  await click('#menu button','Accessibility settings');
  await click('#settings button','Advanced accessibility');
