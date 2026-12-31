@@ -923,14 +923,16 @@ function renderCatalogue(list){
   const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},summary);
   b.classList.add('comic-game');b.dataset.ordinal=String(filtered.indexOf(g)+1).padStart(2,'0');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
   const blurb=b.querySelector('small');if(blurb)blurb.className='game-blurb';
-  b.removeAttribute('aria-describedby');b.setAttribute('aria-description',g.unavailable?'Select to retry when online.':'Open game information.');
+  b.removeAttribute('aria-describedby');
+  const genres=gameGenres(g);
+  // On compact cards, keep hidden genres as a description rather than inserting them between the visible title and summary in the accessible name.
+  b.setAttribute('aria-description',g.unavailable?'Select to retry when online.':((portrait?.hideGenres&&genres.length)?'Genres: '+genres.join(', ')+'. ':'')+'Open game information.');
   if(blurb)b.insertBefore(document.createTextNode(' '),blurb);
-  if(!g.unavailable){
+  if(!g.unavailable&&!portrait?.hideGenres){
    // Include visible genre text in the accessible name after the title and summary (WCAG 2.5.3).
    if(gameGenres(g).length){const tags=el('span','genre-tags');const titleId=b.querySelector('strong').id;tags.append(...gameGenres(g).flatMap((name,i)=>{const tag=el('span','genre-tag',name);tag.id=titleId+'-genre-'+i;return [' ',tag]}));b.setAttribute('aria-labelledby',[b.getAttribute('aria-labelledby'),...[...tags.children].map(tag=>tag.id)].join(' '));b.insertBefore(tags,blurb);b.insertBefore(document.createTextNode(' '),blurb)}
   }
-  // Keep the visible title and summary consecutive in the accessible name when genres are hidden.
-  if(blurb){const refs=b.getAttribute('aria-labelledby').split(' ');b.setAttribute('aria-labelledby',(shortLandscape.matches||portrait?.hideGenres)?[refs[0],blurb.id,...refs.slice(1)].join(' '):[...refs,blurb.id].join(' '))}
+  if(blurb){const refs=b.getAttribute('aria-labelledby').split(' ');b.setAttribute('aria-labelledby',shortLandscape.matches?[refs[0],blurb.id,...refs.slice(1)].join(' '):[...refs,blurb.id].join(' '))}
  }
  if(page.pages>1){
   const paging=el('div','comic-paging');cards.append(paging);

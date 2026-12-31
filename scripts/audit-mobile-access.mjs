@@ -131,6 +131,10 @@ async function auditFullPortraitLibrary(browser,device){
    await page.evaluate(()=>document.fonts.ready);
    const cards=page.locator('#menu .comic-game'),more=page.locator('#menu .comic-more'),seen=new Set();
    assert.equal(await cards.count(),expected);
+   if(await page.locator('#menu .comic-cards').getAttribute('data-hide-genres')==='true'){
+    assert.equal(await cards.locator('.genre-tag').count(),0,'Compact cards omit the hidden visual label');
+    assert.match(await cards.first().getAttribute('aria-description'),/^Genres: .*\. Open game information\.$/,'Keep genre information available to assistive technology');
+   }
    const pages=Math.ceil(entries.length/expected);
    for(let n=1;n<=pages;n++){
     assert.match(await page.locator('.library-count').innerText(),new RegExp('Page '+n+' of '+pages+'$'));
