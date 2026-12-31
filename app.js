@@ -561,6 +561,14 @@ function loadCover(image,g,missing){
  const next=()=>{const src=sources.shift();if(src)image.src=src;else missing()};
  image.onerror=next;next();
 }
+// Reading information is a speech-only action; with speech deliberately off,
+// acknowledge it visually instead of silently repeating nothing. Preserve the
+// same scan stop, settings, focus, and automatic scanning cadence.
+function repeatInformation(text){
+ stop();
+ if(!prefs.ttsEnabled){announceStatus('Speech is off. Information is shown above.');schedule();return}
+ say(text,schedule);
+}
 function showGameInfo(g,source='catalogue',homeKey=null){
  infoReturn={id:g.id,source,homeKey,page:catalogueIndex,genre:catalogueGenre};
  document.querySelector('#info-title').textContent=g.title;
@@ -574,7 +582,7 @@ function showGameInfo(g,source='catalogue',homeKey=null){
  const spoken=gameDescriptionSpeech(g);
  infoControls.replaceChildren();
  button(infoControls,'Play '+g.title,()=>launch(g,source,homeKey),'Launch game').dataset.speech=gameScanLabel(g,{action:'Play'});
- button(infoControls,'Read information',()=>{stop();say(spoken,schedule)},'Repeat spoken description');
+ button(infoControls,'Read information',()=>repeatInformation(spoken),'Repeat spoken description');
  if(source==='home'&&homeKey==='home-surprise')button(infoControls,'Another suggestion',()=>suggestGame(g.id),'Choose a different game');
  button(infoControls,'Back to games',closeGameInfo);
  button(infoControls,'Home',()=>{infoReturn=null;show(home)},'Return to Play Station');
@@ -1237,7 +1245,7 @@ function openAbout(){
  const email='southernadd@googlemail.com';
  paragraph.append(' Email '+email+'.');
  supportText.replaceChildren(paragraph,list);
- button(supportControls,'Read information',()=>{stop();say([paragraph.textContent,...[...list.children].map(item=>item.textContent)].join(' '),schedule)});
+ button(supportControls,'Read information',()=>repeatInformation([paragraph.textContent,...[...list.children].map(item=>item.textContent)].join(' ')));
  button(supportControls,'Back to games',()=>show(rootPanel));
  button(supportControls,'Email feedback',()=>{location.href='mailto:'+email+'?subject='+encodeURIComponent('Switch Game Hub feedback')});
  button(supportControls,'Accessibility statement',()=>openStatement(0));

@@ -51,6 +51,12 @@ try{
   for(let i=0;i<5;i++){
    await station.waitForTimeout(100);await station.keyboard.press('Space');
    infoStops.push(await info.locator('.scanned strong').innerText());
+   if(i===1){
+    await station.waitForTimeout(100);await station.keyboard.press('Enter');
+    assert.equal(await station.locator('#status').innerText(),'Speech is off. Information is shown above.');
+    assert.equal(await info.locator('.scanned strong').innerText(),'Read information','Feedback keeps scan focus');
+    assert.ok(await info.locator('#info-content').isVisible(),'Written information remains visible');
+   }
   }
   assert.deepEqual(infoStops,['Play Switch Cab','Read information','Back to games','Home','Accessibility settings']);
   await station.keyboard.press('Enter');
@@ -180,6 +186,29 @@ try{
    assert.equal(await page.evaluate(()=>localStorage.getItem('switch-hub-v1')),before);
   }finally{await page.close()}
  }
+
+ // Selecting a speech-only action with speech off still acknowledges the
+ // selection and resumes auto-scan; it neither changes preferences nor adds a stop.
+ const silent=await browser.newPage({viewport:{width:1280,height:720}});
+ try{
+  await silent.clock.install();
+  await silent.addInitScript(()=>localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:true,ttsEnabled:false,scanInterval:1000,parking:'off'})));
+  await silent.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
+  await silent.locator('#menu [data-game=taxi]').waitFor();
+  await silent.locator('#menu [data-game=taxi]').click();
+  const selected=silent.locator('#game-info .scanned strong');
+  for(let i=0;i<6;i++){
+   if(await selected.count()&&await selected.innerText()==='Read information')break;
+   await silent.clock.runFor(1000);
+  }
+  assert.equal(await selected.innerText(),'Read information');
+  await silent.keyboard.press('Enter');
+  assert.equal(await silent.locator('#status').innerText(),'Speech is off. Information is shown above.');
+  assert.equal(await selected.innerText(),'Read information');
+  assert.equal(await silent.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')).ttsEnabled),false);
+  await silent.clock.runFor(1000);
+  assert.equal(await selected.innerText(),'Back to games','Auto-scan continues after silent information feedback');
+ }finally{await silent.close()}
 
  // Deterministic speech engine: verify scan timing and input without relying on
  // installed OS voices. This checks event wiring, not actual acoustic output.
