@@ -12,17 +12,17 @@ const validate=(x,id='broom')=>validateOfflineManifest(x,id,webcrypto.subtle);
 test('offline manifest canonical version, exact file records and safe encoded paths',async()=>{
  const result=await validate(make());assert.deepEqual(result.files,make().files.toSorted((a,b)=>a.path<b.path?-1:1));
  assert.equal(offlineFileUrl('https://example.test/broom/','assets/first image.png'),'https://example.test/broom/assets/first%20image.png');
- assert.ok(offlineSupported('broom'));assert.ok(offlineSupported('headswap'));assert.ok(offlineSupported('swamp-gate'));assert.equal(offlineSupported('__proto__'),false);assert.equal(offlineSupported('taxi'),true);assert.equal(offlineSupported('deadsignal'),false);
+ assert.ok(offlineSupported('broom'));assert.ok(offlineSupported('headswap'));assert.ok(offlineSupported('swamp-gate'));assert.equal(offlineSupported('__proto__'),false);assert.equal(offlineSupported('taxi'),true);assert.equal(offlineSupported('deadsignal'),true);
 });
-test('the three additional release IDs retain exact scopes and reject aliases or mismatched game manifests',async()=>{
- for(const [id,path] of [['thornmoot','/thornmoot/'],['dr-gary-pringle','/afterstep-play/'],['merlin','/merlin/']]){
+test('the six latest release IDs retain exact scopes and reject aliases or mismatched game manifests',async()=>{
+ for(const [id,path] of [['thornmoot','/thornmoot/'],['dr-gary-pringle','/afterstep-play/'],['merlin','/merlin/'],['unremembered','/scp/'],['deadsignal','/deadsignal/'],['ink-ember','/ink-ember-unity/']]){
   assert.equal(offlinePaths[id],path);
   const raw=make(records,{gameId:id});
   assert.equal((await validate(raw,id)).gameId,id);
   assert.equal(offlineFileUrl('https://example.test'+path,'index.html'),'https://example.test'+path+'index.html');
   await assert.rejects(()=>validate(raw,'broom'));
  }
- for(const id of ['Thornmoot','afterstep-play','drGaryPringle','Merlin'])await assert.rejects(()=>validate(make(records,{gameId:id}),id));
+ for(const id of ['Thornmoot','afterstep-play','drGaryPringle','Merlin','scp','dead-signal','ink-ember-unity','Unremembered','DeadSignal','Ink-Ember'])await assert.rejects(()=>validate(make(records,{gameId:id}),id));
 });
 test('offline manifests reject unknown ids, mismatched versions and sums, no missing entry or config',async()=>{
  for(const raw of [make(records,{gameId:'taxi'}),make(records,{totalBytes:999}),make(records,{version:'0'.repeat(64)}),make(records,{entry:'game.html'}),make(records.filter(x=>x.path!=='hub.config.json')),make(records.filter(x=>x.path!=='index.html')),make([...records,records[0]])])await assert.rejects(()=>validate(raw));
