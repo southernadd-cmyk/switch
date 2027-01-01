@@ -1,21 +1,8 @@
 // Static analysis only. No source code is executed.
 import ts from 'typescript';
 import {readFileSync} from 'node:fs';
-import {createHash} from 'node:crypto';
+import {bundledVendorEnd} from './speech-vendor-boundary.mjs';
 import {parse} from 'parse5';
-// Nightingale checks in its release as one HTML file. Its first inline script
-// bundles meshoptimizer 1.3.0 and Three.js (including GLTFLoader), then the
-// game starts at the next statement, partway through the same HTML line.
-// Reviewed against Nightingale 44e97b219850770b8f3fe3a92169824a1601f991.
-// Exclude only this exact prefix. A vendor rebuild is audited in full until
-// the new boundary is reviewed. Authored code after it can change normally.
-function bundledVendorEnd(input,text){
- if(input.game!=='clockwork-nightingale-playtest'||input.path!=='index.html')return 0;
- const boundary=677462; // TypeScript uses UTF-16 source offsets.
- if(!text.startsWith('var Vt=s=>document.querySelector(s),',boundary))return 0;
- const digest=createHash('sha256').update(text.slice(0,boundary),'utf8').digest('hex');
- return digest==='cadaf4c2d5145b6869690c3245f29265fc85cacea25454255e7437d0001c93d0'?boundary:0;
-}
 export function inventory(input){
  const entries=[],parseErrors=[];
  const speechName=/^(?:speak(?:Text|Label|Line|Status|Help)?|say(?:Text|Label|Line)?|narrat(?:e|ion)|announce(?:Text|Status)?|hubSpeak|hubHelp|readAloud|queueSpeech|ttsSpeak|speechSynthesis\.speak)$/i;
@@ -130,7 +117,7 @@ export function inventory(input){
    for(const c of n.childNodes??[])walk(c);
   }
   walk(doc);
- }else script(input.text,input.path);
+ }else script(input.text,input.path,0,bundledVendorEnd(input,input.text));
  return {entries,parseErrors};
 }
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){

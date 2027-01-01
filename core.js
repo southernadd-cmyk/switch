@@ -418,7 +418,7 @@ export async function deleteProfileDatabases(idb,id,gameIds=[],wait=3000){
 
 // Hub-local speech lifecycle. Inject platform and clock for deterministic tests.
 // Cancellation deliberately does not call the obsolete request's continuation.
-export function createSpeechController({engine,Utterance,setTimer=setTimeout,clearTimer=clearTimeout}={}){
+export function createSpeechController({engine,Utterance,online=()=>true,setTimer=setTimeout,clearTimer=clearTimeout}={}){
  let current=null;
  function nativeCancel(){try{engine?.cancel()}catch{}}
  function voices(){try{return Array.from(engine?.getVoices()??[])}catch{return []}}
@@ -430,6 +430,11 @@ export function createSpeechController({engine,Utterance,setTimer=setTimeout,cle
   cancel();
   if(!prefs.ttsEnabled||!String(text??'').trim()){done('disabled');return}
   if(!engine||typeof Utterance!=='function'){done('unavailable');return}
+  // Network voices may never start when offline. Only a declared local
+  // voice is safe to attempt; the user's saved voice preference is unchanged.
+  const available=voices(),local=!online();
+  const voice=resolveVoice(local?available.filter(v=>v.localService===true):available,prefs);
+  if(local&&!voice){done('unavailable');return}
   let utterance,startTimer,endTimer,settled=false;
   const request={release(){
    settled=true;clearTimer(startTimer);clearTimer(endTimer);
@@ -445,7 +450,6 @@ export function createSpeechController({engine,Utterance,setTimer=setTimeout,cle
   try{
    utterance=new Utterance(String(text));
    utterance.rate=prefs.rate;utterance.pitch=prefs.pitch;utterance.volume=prefs.volume;
-   const voice=resolveVoice(voices(),prefs);
    if(voice)utterance.voice=voice;
    const rate=Math.max(.5,Number(prefs.rate)||1);
    const duration=Math.min(90000,Math.max(6000,3000+Math.ceil(String(text).length/(10*rate)*1000)));

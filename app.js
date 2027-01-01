@@ -1,6 +1,7 @@
 import {games,defaults,nextStop,switchModeHelp,preferences,trusted,acceptSwitch,profileState,selectProfile,gameDescriptionFields,gameDescriptionSpeech,gameCatalogueSummary,gameGenres,recentState,recordLaunch,milestones,achievementState,achievementEvent,earnedMilestones,gameAwardsState,unlockGameAward,progressState,recordGameProgress,supportSummary,clearPlayerProfile,saveIdentities,profileLaunchUrl,profileSaveKeys,deleteProfileDatabases,createSpeechController,createHybridSpeech,createGameSpeechBridge,speechNotice,spokenScanLabel,gameScanLabel,createNarrator,nextVoicePreference,voiceSelectionLabel,enhancedVoiceNames,switchCommand,switchKeyId,switchKeyLabel,usableSwitchKey,customSwitchKeys,assignSwitchKey,forwardSwitchKey,autoPause,needsModeCheck,needsProfileCheck,sendSwitchCommand,createMouseSwitch,mouseSwitchEvents} from './core.js';
 import {handleMessage,messages,scanState,voiceState} from './protocol.js';
 import {loadCatalogue,extendRegistry,catalogueSize,cataloguePage,coverSources,catalogueGenres,filterCatalogue,byTitle,previewGames,hiddenGames,publishedGames,publicEntries,snapshotCatalogue,portraitCatalogueLayout} from './catalogue.js';
+import {createOfflineManager,offlineSupported,offlinePaths,offlineSize} from './offline-games.js';
 const home=document.querySelector('#home'),menu=document.querySelector('#menu'),settings=document.querySelector('#settings'),player=document.querySelector('#player'),back=document.querySelector('#back'),status=document.querySelector('#status'),hint=document.querySelector('#hint');
 let frame=document.querySelector('#game');
 const welcome=document.querySelector('#welcome'),welcomeActions=document.querySelector('#welcome-actions'),welcomeFooter=document.querySelector('#welcome-footer');
@@ -29,6 +30,12 @@ const profilePanel=document.querySelector('#profiles'),profileControls=document.
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
 const supportPanel=document.querySelector('#support'),supportTitle=document.querySelector('#support-title'),supportText=document.querySelector('#support-text'),supportControls=document.querySelector('#support-controls');
+const offlinePanel=document.querySelector('#offline-game'),offlineTitle=document.querySelector('#offline-title'),offlineText=document.querySelector('#offline-text'),offlineControls=document.querySelector('#offline-controls'),offlineProgress=document.querySelector('#offline-progress');
+let offlineManager;
+try{offlineManager=createOfflineManager({origin:location.origin,storage:window.caches,serviceWorker:navigator.serviceWorker,locks:navigator.locks,estimate:navigator.storage?.estimate?.bind(navigator.storage)})}catch{offlineManager=createOfflineManager({origin:location.origin})}
+let downloads=new Map(),offlineContext=null,offlineOperation=null,offlineRelease=null,catalogueOffline=false,downloadRefresh=0;
+const offlineMode=()=>!navigator.onLine||catalogueOffline;
+function offlineStatus(){return [...downloads.values()].some(r=>r.ready)?'Offline — downloaded games and Hub settings are available.':'Offline — hub settings available; games require internet.'}
 let catalogueLoading=true;
 let history=recentState(null),catalogue=[],catalogueIndex=0,catalogueGenre=null,genrePage=0,returnChoice=null,infoReturn=null;
 const genrePanel=document.querySelector("#genres"),genreControls=document.querySelector("#genre-controls");
@@ -100,7 +107,7 @@ let held={};
 let lastInput={},counts={Space:0,Enter:0,ignored:0},practiceHits=0,scanLoops=0,parked=false;
 // Practice uses its own temporary mode, never the player's saved pause mapping.
 const pauseEnabled=()=>panel!==tutorial&&autoPause(prefs);
-const deviceSpeech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance});
+const deviceSpeech=createSpeechController({engine:window.speechSynthesis,Utterance:window.SpeechSynthesisUtterance,online:()=>!offlineMode()&&!offlineRelease});
 const speech=createHybridSpeech({device:deviceSpeech,enhanced:{ready:()=>enhancedPreview?.speechReady()===true,speak:(text,p)=>enhancedPreview.speakEnhanced(text,p),cancel:()=>enhancedPreview?.cancelPreview()}});
 const narrator=createNarrator(speech);
 const gameSpeech=createGameSpeechBridge({speech,preferences:()=>prefs,authorize:caller=>{try{return !!active&&caller===frame.contentWindow&&caller.location.origin===location.origin}catch{return false}}});
@@ -132,7 +139,7 @@ function updateSwitchMode(){
 const scanAnnouncement=document.querySelector('#scan-announcement');
 const statusAnnouncement=document.querySelector('#status-announcement');
 function announceStatus(message){status.textContent=message;scanAnnouncement.textContent='';if(statusAnnouncement.textContent!==message)statusAnnouncement.textContent=message}
-function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));if(panel===menu)updateLibraryPreview(document.activeElement);scanAnnouncement.textContent='';status.textContent=navigator.onLine?'Keyboard navigation — Tab to move, Enter or Space to select.':'Offline — hub settings available; games require internet.';hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(panel===menu)updateLibraryPreview(choice);if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(!navigator.onLine?'Offline — hub settings available; games require internet.':autoMode()?'Ready to scan':'Press Next switch to scan'):((panel===menu||panel===home)&&innerWidth<=360?choice?.querySelector('strong')?.textContent:choice?.dataset.status)||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked,pauseEnabled());if((panel===keysPanel||panel===calibration)&&usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
+function paint(){updateSwitchMode();if(keyboardMode()){buttons().forEach(b=>b.classList.remove('scanned'));if(panel===menu)updateLibraryPreview(document.activeElement);scanAnnouncement.textContent='';status.textContent=!offlineMode()?'Keyboard navigation — Tab to move, Enter or Space to select.':offlineStatus();hint.textContent='Tab / Shift+Tab · Enter / Space';return}buttons().forEach((b,i)=>b.classList.toggle('scanned',i===index));const choice=buttons()[index];if(panel===menu)updateLibraryPreview(choice);if(choice){statusAnnouncement.textContent='';choice.scrollIntoView({block:'nearest'})}status.textContent=index<0?(offlineMode()?offlineStatus():autoMode()?'Ready to scan':'Press Next switch to scan'):((panel===menu||panel===home)&&innerWidth<=360?choice?.querySelector('strong')?.textContent:choice?.dataset.status)||'';if(!prefs.ttsEnabled&&choice){const label=choice.dataset.speech||choice.textContent;if(scanAnnouncement.textContent!==label)scanAnnouncement.textContent=label}else scanAnnouncement.textContent='';hint.textContent=switchModeHelp(autoMode(),braked,parked,pauseEnabled());if((panel===keysPanel||panel===calibration)&&usesSwitch('MouseLeft'))hint.textContent+=' · Shift+click: normal click'}
 function advance(){
  stop();
  const choices=buttons();
@@ -227,7 +234,7 @@ function save(){persist();if(panel===calibration)renderCalibration();else if(pan
 function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>chooseMode({...prefs,autoScan:!prefs.autoScan}),'On: wait for the highlight. Off: Next switch moves the highlight.');button(settingsControls,'Scan: '+scanSeconds(),()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Auto input: '+(prefs.autoInput==='dual'?'Select + Pause':'One switch'),()=>{
  const dual=prefs.autoInput!=='dual';
  chooseMode({...prefs,autoInput:dual?'dual':'single',spaceBrake:dual})
-},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Parents, teachers and carers',()=>{supportFromWelcome=false;openSupport()},'Game guide, options explained and research');button(settingsControls,settingsFromInfo?'Back to game information':'Back to games',()=>{if(settingsFromInfo){show(infoPanel);landOnChoice(infoControls.querySelector('[data-focus-key=info-settings]'))}else show(rootPanel)})}
+},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Parents, teachers and carers',()=>{supportFromWelcome=false;openSupport()},'Game guide, options explained and research');if(downloads.size)button(settingsControls,'Manage downloads',openDownloads,'Remove or update offline games').dataset.focusKey='manage-downloads';button(settingsControls,settingsFromInfo?'Back to game information':'Back to games',()=>{if(settingsFromInfo){show(infoPanel);landOnChoice(infoControls.querySelector('[data-focus-key=info-settings]'))}else show(rootPanel)})}
 function updateReport(){
  report.textContent=nextName()+': '+counts.Space+' · '+selectName()+': '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -388,7 +395,7 @@ function renderProfiles(){
   profiles=players;prefs=next;persist();renderProfiles();reset();say('Player '+(i+1)+' selected.',schedule)},current?'Current preferences are saved automatically':slot?(slot.autoScan&&!autoPause(slot)?'One switch':'Two switches')+' · '+slot.scanInterval/1000+' s · Speech '+(slot.ttsEnabled?'on':'off'):'Create using current preferences');b.setAttribute('aria-pressed',String(current))});
  button(profileControls,'Back to games',()=>show(rootPanel));
 }
-function show(p){checkingLaunch=null;if(p===home||p===menu){rootPanel=p;settingsFromInfo=false;}home.hidden=p!==home;if(p===home)renderHome();endCapture();if(p!==modePanel)endModeCheck();modePanel.hidden=p!==modePanel;genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
+function show(p){checkingLaunch=null;if(p===home||p===menu){rootPanel=p;settingsFromInfo=false;}home.hidden=p!==home;if(p===home)renderHome();endCapture();if(p!==modePanel)endModeCheck();modePanel.hidden=p!==modePanel;genrePanel.hidden=p!==genrePanel;keysPanel.hidden=p!==keysPanel;supportPanel.hidden=p!==supportPanel;achievementPanel.hidden=p!==achievementPanel;tutorial.hidden=p!==tutorial;advanced.hidden=p!==advanced;recentPanel.hidden=p!==recentPanel;if(p===menu)renderCatalogue(catalogue);infoPanel.hidden=p!==infoPanel;offlinePanel.hidden=p!==offlinePanel;profilePanel.hidden=p!==profilePanel;menu.hidden=p!==menu;settings.hidden=p!==settings;calibration.hidden=p!==calibration;panel=p;lastFocus=null;reset();scrollTo(0,0);focusPanel()}
 let checkingLaunch=null;
 async function checkSnapshotLaunch(g,source,homeKey){
  if(checkingLaunch)return;
@@ -406,7 +413,27 @@ async function checkSnapshotLaunch(g,source,homeKey){
   announceStatus(message);say(message,schedule);
  }finally{if(checkingLaunch===attempt)checkingLaunch=null}
 }
-function launch(g,source='catalogue',homeKey=null){if(!navigator.onLine){announceStatus('Games require an internet connection. Hub settings remain available offline.');say(status.textContent);return}if(g.snapshotEntry){void checkSnapshotLaunch(g,source,homeKey);return}gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}returnChoice={id:g.id,source,homeKey,page:catalogueIndex,genre:catalogueGenre};infoReturn=null;gamePress={command:null,at:-Infinity};infoPanel.hidden=true;recentPanel.hidden=true;stop();active=g;const attempt={game:g,profile:profiles.selected,recorded:false};launchAttempt=attempt;gameRoles={};home.hidden=true;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();frame.src=profileLaunchUrl(g,location.origin,saveIds[profiles.selected],keyboardNavigation);updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(launchAttempt!==attempt||attempt.recorded)return;const page=framePage();if(!page||!page.ready)failLaunch();else checkLoaded()},30000)}
+function launch(g,source='catalogue',homeKey=null){
+ if(offlineMode()||g.offlineInstalled){
+  const record=downloads.get(g.id);
+  if(record?.ready){void launchOffline(g,source,homeKey,record.version);return}
+  announceStatus('This game requires an internet connection. Downloaded games and Hub settings remain available offline.');say(status.textContent);return
+ }
+ if(g.snapshotEntry){void checkSnapshotLaunch(g,source,homeKey);return}
+ beginGame(g,source,homeKey);
+}
+async function launchOffline(g,source='catalogue',homeKey=null,version=downloads.get(g.id)?.version){
+ if(checkingLaunch||active)return;
+ const attempt={panel,info:infoReturn,profile:profiles.selected};checkingLaunch=attempt;
+ announceStatus('Checking downloaded '+g.title+'…');say(status.textContent);
+ try{
+  const {record,release}=await offlineManager.beginPlay(g.id,version);
+  if(checkingLaunch!==attempt||active||panel!==attempt.panel||infoReturn!==attempt.info||profiles.selected!==attempt.profile){release();return}
+  beginGame(record.game,source,homeKey,{record,release});
+ }catch(e){if(checkingLaunch===attempt){announceStatus(e.message||'Download unavailable. Check offline options.');say(status.textContent,schedule);void refreshDownloads()}}
+ finally{if(checkingLaunch===attempt)checkingLaunch=null}
+}
+function beginGame(g,source,homeKey,offline=null){gameSpeech.reset();persist();if(g.profileSaves===1&&!saveIdsStored){offline?.release();announceStatus('Profile save storage unavailable. Check browser storage before playing.');say(status.textContent);return}offlineRelease=offline?.release??null;returnChoice={id:g.id,source,homeKey,page:catalogueIndex,genre:catalogueGenre};infoReturn=null;gamePress={command:null,at:-Infinity};infoPanel.hidden=true;offlinePanel.hidden=true;recentPanel.hidden=true;stop();active=g;const attempt={game:g,profile:profiles.selected,recorded:false,offline:offline?.record??null};launchAttempt=attempt;gameRoles={};home.hidden=true;menu.hidden=true;settings.hidden=true;player.hidden=false;announceStatus('Loading '+g.title);frame.title=g.title;player.setAttribute('aria-label','Playing '+g.title);document.querySelector('#game-exit-help').textContent=keyboardNavigation?'Keyboard: Shift plus Escape returns to the hub.':'Choose Return to Hub or Exit in the game to go back.';back.setAttribute('aria-label','Return to games from '+g.title);watchGameKeys();const launchUrl=new URL(profileLaunchUrl(offline?{...g,path:offlinePaths[g.id]+'index.html'}:g,location.origin,saveIds[profiles.selected],keyboardNavigation));if(offline){launchUrl.searchParams.set('hubOffline','1');launchUrl.searchParams.set('hubOfflineVersion',offline.record.version)}frame.src=launchUrl.href;updateTitle();frame.focus();clearTimeout(loadTimer);loadTimer=setTimeout(()=>{if(launchAttempt!==attempt||attempt.recorded)return;const page=framePage();if(!page||!page.ready)failLaunch();else checkLoaded()},30000)}
 // Switch input belongs to the game frame, so a game that never starts would trap
 // a switch-only player. Return to the hub when its page is missing or stalls.
 let loadTimer=null,launchAttempt=null;
@@ -425,9 +452,9 @@ function framePage(){
  }catch{return null}
 }
 function failLaunch(){
- const title=active.title;
+ const title=active.title,offline=!!launchAttempt?.offline;
  exit();
- announceStatus(title+' could not load. Select it to try again.');
+ announceStatus(offline?title+' could not load from the download. Reconnect to check or repair it.':title+' could not load. Select it to try again.');
  say(status.textContent,schedule);
 }
 function checkLoaded(){
@@ -435,6 +462,13 @@ function checkLoaded(){
  if(!attempt||attempt.recorded||page?.href==='about:blank')return;
  if(!page||page.status>=400){failLaunch();return}
  if(!page.ready)return;
+ if(attempt.offline){
+  try{
+   const u=new URL(page.href),doc=frame.contentDocument,controller=frame.contentWindow.navigator.serviceWorker.controller;
+   if(doc.contentType!=='text/html'||u.searchParams.get('hubOffline')!=='1'||u.searchParams.get('hubOfflineVersion')!==attempt.offline.version||controller?.scriptURL!==offlineManager.workerUrl(attempt.game.id)){failLaunch();return}
+   announceLoaded(attempt);return
+  }catch{failLaunch();return}
+ }
  if(page.status){announceLoaded(attempt);return}
  // Guard the fallback request by both the unique launch and its document.
  // Exiting and immediately relaunching the same game must not credit a stale response.
@@ -467,7 +501,7 @@ function exit(){
  // A game's change that was never shown to work is asked about here instead.
  let untried=null;
  if(gameWatch){untried=prefs;restoreGameMode()}
- gameSpeech.reset();active=null;launchAttempt=null;replaceFrame();player.hidden=true;
+ gameSpeech.reset();active=null;launchAttempt=null;replaceFrame();offlineRelease?.();offlineRelease=null;player.hidden=true;
  if(target){catalogueIndex=target.page;catalogueGenre=target.genre}
  // Keep the catalogue page and restore by stable identity, not old numeric index:
  // a first launch inserts the Recently played button and shifts scan positions.
@@ -589,13 +623,135 @@ function showGameInfo(g,source='catalogue',homeKey=null){
  const note=document.createElement('p');note.textContent=saveNote;infoContent.append(note);
  const spoken=gameDescriptionSpeech(g);
  infoControls.replaceChildren();
- button(infoControls,'Play '+g.title,()=>launch(g,source,homeKey),'Launch game').dataset.speech=gameScanLabel(g,{action:'Play'});
+ const download=downloads.get(g.id);
+ if(!offlineMode()&&!g.offlineInstalled)button(infoControls,'Play '+g.title,()=>launch(g,source,homeKey),'Launch game').dataset.speech=gameScanLabel(g,{action:'Play'});
+ else if(download?.ready)button(infoControls,'Play offline',()=>launchOffline(g,source,homeKey,download.version),'Launch the installed game').dataset.speech=gameScanLabel(g,{action:'Play offline'});
  button(infoControls,'Read information',()=>repeatInformation(spoken),'Repeat spoken description');
  if(source==='home'&&homeKey==='home-surprise')button(infoControls,'Another suggestion',()=>suggestGame(g.id),'Choose a different game');
  button(infoControls,'Back to games',closeGameInfo);
  button(infoControls,'Home',()=>{infoReturn=null;show(home)},'Return to Play Station');
+ if(offlineSupported(g.id)){
+  note.append(document.createTextNode(download?.ready?' Downloaded for offline play.':download?' Download needs repair.':' Offline download available for compatible browsers.'));
+  button(infoControls,'Offline options',()=>openOfflineGame(g,source,homeKey,()=>{showGameInfo(g,source,homeKey);landOnChoice(infoControls.querySelector('[data-focus-key=info-offline]'))}),download?.ready?'Play, update or remove download':'Download for offline play').dataset.focusKey='info-offline';
+ }
  button(infoControls,'Accessibility settings',()=>{settingsFromInfo=true;renderSettings();show(settings)},'Adjust switches, display and speech').dataset.focusKey='info-settings';
  show(infoPanel);stop();say(spoken,schedule);
+}
+// Download management uses the normal switch scanner and neutral stop.
+// Progress is text and a meter, never an additional scan stop.
+async function refreshDownloads(){
+ const revision=++downloadRefresh,next=await offlineManager.list();if(revision!==downloadRefresh)return;downloads=next;
+ if(offlineMode()&&!active&&(panel===home||panel===menu)){catalogue=offlineCatalogue();redrawRoot()}
+}
+function offlineCatalogue(){
+ const base=extendRegistry([]).map(g=>({...g,unavailable:true}));
+ for(const record of downloads.values()){
+  const g={...record.game,offlineInstalled:true,offlineReady:record.ready,unavailable:!record.ready};
+  const found=base.findIndex(x=>x.id===g.id);
+  if(found<0)base.push(g);else base[found]=g;
+ }
+ return base.sort(byTitle);
+}
+function offlineScreen(title,text,actions=[],{progress=null,speak=true}={}){
+ offlineTitle.textContent=title;offlineText.textContent=text;
+ offlineProgress.hidden=progress===null;if(progress!==null){offlineProgress.max=100;offlineProgress.value=progress}
+ offlineControls.replaceChildren();
+ for(const [id,label,run,description] of actions)button(offlineControls,label,run,description).dataset.focusKey='offline-'+id;
+ show(offlinePanel);if(speak){stop();say(text,schedule)}
+}
+function openDownloads(){
+ offlineContext=null;
+ const actions=[...downloads.values()].map(r=>[r.gameId,r.game.title,()=>openOfflineGame(r.game,'catalogue',null,openDownloads),offlineSize(r.totalBytes)+(r.ready?' downloaded — ready to play':' — needs repair')]);
+ actions.push(['back','Back to settings',()=>{renderSettings();show(settings);landOnChoice(settingsControls.querySelector('[data-focus-key=manage-downloads]'))}]);
+ offlineScreen('Downloaded games','Downloads are stored on this browser for all players. Your game saves are separate.',actions);
+}
+function leaveOffline(){
+ if(offlineOperation)return;
+ const back=offlineContext?.back;offlineContext=null;back?.();
+}
+function openOfflineGame(game,source,homeKey,back){
+ offlineContext={game,source,homeKey,back};
+ renderOfflineOptions();
+ // A second tab may have installed or removed a release since the Hub opened.
+ const context=offlineContext,revision=downloadRefresh;
+ void offlineManager.state(game.id).then(record=>{
+  if(revision!==downloadRefresh||offlineOperation)return;
+  if(record)downloads.set(game.id,record);else downloads.delete(game.id);
+  // Keep the player's scan position; do not replace the new screen if
+  // nothing changed or the player is already choosing an operation.
+  if(offlineContext===context&&panel===offlinePanel&&!offlineOperation&&offlineTitle.textContent==='Offline play — '+game.title&&context.shownRecord!==record?.version+':'+record?.ready)renderOfflineOptions();
+ });
+}
+function renderOfflineOptions(message=''){
+ const context=offlineContext;if(!context)return;
+ const {game,source,homeKey}=context,record=downloads.get(game.id);
+ context.shownRecord=record?.version+':'+record?.ready;
+ const header='Offline play — '+game.title;
+ const actions=[];
+ let text=message||(!offlineManager.available?'This browser does not support safe offline downloads.':record?.ready?'Ready to play offline. ' + offlineSize(record.totalBytes)+' stored on this browser.':record?'This download is incomplete. Reconnect to repair it.':'Download this game once while connected, then play without internet.');
+ if(offlineManager.available){
+  if(record?.ready)actions.push(['play','Play offline',()=>launchOffline(game,source,homeKey,record.version),'Launch the verified download']);
+  if(navigator.onLine)actions.push(['download',record?.ready?'Check for update':record?'Repair download':'Download for offline play',()=>inspectDownload(),'Check the release and download size']);
+  if(record)actions.push(['remove','Remove download',confirmRemove,'Remove game files, not your saves']);
+ }
+ actions.push(['back','Back',leaveOffline]);
+ offlineScreen(header,text,actions);
+}
+function cancelDownload(){
+ if(!offlineOperation)return;
+ offlineOperation.controller.abort();
+ offlineText.textContent='Cancelling. Any existing verified download will be kept.';
+ announceStatus(offlineText.textContent);
+}
+async function inspectDownload(){
+ if(!offlineContext||offlineOperation)return;
+ const context=offlineContext,{game}=context,controller=new AbortController();
+ offlineOperation={controller};
+ offlineScreen('Check download','Checking the verified release and its download size.',[['cancel','Cancel',cancelDownload]]);
+ try{
+  const result=await offlineManager.inspect(game.id,controller.signal);
+  if(controller.signal.aborted)throw new DOMException('Download cancelled','AbortError');
+  if(offlineContext!==context)return;
+  const record=downloads.get(game.id);
+  offlineOperation=null;
+  if(record?.ready&&record.version===result.manifest.version){renderOfflineOptions('Your '+offlineSize(record.totalBytes)+' download is up to date.');return}
+  // Consent is tied to the exact manifest hash and byte size. No assets are
+  // downloaded until the player explicitly selects the confirmation.
+  const size=offlineSize(result.manifest.totalBytes),label=record?'Update download':'Confirm download';
+  offlineScreen('Confirm offline download',game.title+' requires '+size+' ('+result.manifest.totalBytes.toLocaleString('en-GB')+' bytes). Game files are stored on this browser for all players. '+(record?'Your previous working download stays available until the replacement is verified.':'Your game progress stays separate.'),[
+   ['cancel','Cancel',()=>renderOfflineOptions()],['confirm',label,()=>installDownload(result.manifest.version,result.manifest.totalBytes),'Download '+size]
+  ]);
+ }catch(e){offlineOperation=null;if(offlineContext===context)renderOfflineOptions(controller.signal.aborted?'Download check cancelled.':e.message||'Download unavailable. Try again when connected.')}
+}
+async function installDownload(version,total){
+ if(!offlineContext||offlineOperation)return;
+ const context=offlineContext,{game}=context,controller=new AbortController();
+ offlineOperation={controller};downloadRefresh++;
+ offlineScreen('Downloading '+game.title,'Downloading and verifying '+offlineSize(total)+'. Keep this page open.',[['cancel','Cancel download',cancelDownload]],{progress:0});
+ try{
+  const record=await offlineManager.install(game.id,version,{signal:controller.signal,progress:({loaded,total,stage})=>{
+   if(offlineContext!==context||controller.signal.aborted)return;
+   const percentage=Math.floor(100*loaded/total);offlineProgress.value=percentage;
+   offlineText.textContent=stage==='worker'?'Files verified. Preparing offline play…':'Downloaded and verified '+percentage+'% ('+offlineSize(loaded)+' of '+offlineSize(total)+').';
+  }});
+  downloadRefresh++;downloads.set(game.id,{...record,ready:true});offlineOperation=null;
+  if(offlineContext===context)renderOfflineOptions('Download verified. Ready to play offline. '+offlineSize(record.totalBytes)+' stored.');
+ }catch(e){offlineOperation=null;await refreshDownloads();if(offlineContext===context)renderOfflineOptions(controller.signal.aborted?'Download cancelled. Any previous working download is unchanged.':e.message||'Download failed. Please reconnect and try again.')}
+}
+function confirmRemove(){
+ if(!offlineContext||offlineOperation)return;
+ offlineScreen('Remove download?','Remove only the downloaded game files from this browser? Your saved progress and settings will not be deleted.',[
+  ['cancel','Cancel',()=>renderOfflineOptions()],['confirm','Remove download',removeDownload]
+ ]);
+}
+async function removeDownload(){
+ if(!offlineContext||offlineOperation)return;
+ const context=offlineContext,id=context.game.id;offlineOperation={controller:new AbortController()};downloadRefresh++;
+ // The pointer deletion is short and atomic; do not offer a false Cancel
+ // after a confirmed removal has started.
+ offlineScreen('Removing download','Removing game files. Saved progress and settings are kept.',[]);
+ try{await offlineManager.remove(id);downloadRefresh++;downloads.delete(id);offlineOperation=null;if(offlineMode())catalogue=offlineCatalogue();if(offlineContext===context)renderOfflineOptions('Download removed. Your saved progress is unchanged.')}
+ catch(e){offlineOperation=null;await refreshDownloads();if(offlineContext===context)renderOfflineOptions(e.message||'Could not remove this download. Try again.')}
 }
 // The information screen is opened from a card, so leaving it returns there.
 function closeGameInfo(){
@@ -611,6 +767,10 @@ function closeGameInfo(){
 const displayEnhancedVoice=v=>v[0].toUpperCase()+v.slice(1);
 function voicePickerLabel(){
  if(prefs.enhancedSpeech)return 'Voice: '+displayEnhancedVoice(prefs.enhancedVoice)+' (Enhanced'+(prefs.pitch!==1?' — pitch requires device speech, using '+voiceSelectionLabel(speech.voices(),prefs):!enhancedPreview?.speechReady()?' — using '+voiceSelectionLabel(speech.voices(),prefs):'')+')';
+ if(offlineMode()){
+  const selected=voiceSelectionLabel(speech.voices(),prefs),local=speech.voices().filter(v=>v.localService===true);
+  return 'Voice: '+selected+' (Device; '+(local.length?'offline uses a local voice':'speech unavailable offline')+')';
+ }
  return 'Voice: '+voiceSelectionLabel(speech.voices(),prefs)+' (Device)';
 }
 async function cycleSpeechVoice(){
@@ -935,10 +1095,10 @@ function renderCatalogue(list){
  const preview=el('aside','console-preview');preview.setAttribute('aria-label','Game preview');consoleBody.append(preview);menu.append(gallery);
  for(const g of page.entries){
   const unavailable=g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):'';
-  const fullSummary=unavailable||gameCatalogueSummary(g);
+  const fullSummary=g.offlineReady?'Downloaded for offline play':g.offlineInstalled?'Download needs repair':unavailable||gameCatalogueSummary(g);
   const summary=!unavailable&&portrait?.density==='short'?fullSummary.split(/(?<=\.)\s+/)[0]:fullSummary;
-  const b=button(cards,g.title,()=>{if(g.unavailable){void retryGame(g);return}showGameInfo(g)},summary);
-  b.classList.add('comic-game');b.dataset.ordinal=String(filtered.indexOf(g)+1).padStart(2,'0');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.unavailable&&navigator.onLine?'. Select to try again':'');
+  const b=button(cards,g.title,()=>{if(g.unavailable&&!g.offlineInstalled){void retryGame(g);return}showGameInfo(g)},summary);
+  b.classList.add('comic-game');b.dataset.ordinal=String(filtered.indexOf(g)+1).padStart(2,'0');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.offlineReady?'. Downloaded for offline play':g.offlineInstalled?'. Download needs repair':g.unavailable&&navigator.onLine?'. Select to try again':'');
   const blurb=b.querySelector('small');if(blurb)blurb.className='game-blurb';
   b.removeAttribute('aria-describedby');
   const genres=gameGenres(g);
@@ -1043,6 +1203,7 @@ async function findSlowGames(epoch,delays=[2000,5000,15000]){
  if(epoch!==refreshEpoch)return;
  wanted.forEach(e=>askedGames.add(e.id));slowGames=failed;indexMissing=missing;
  const fresh=found.filter(g=>!catalogue.some(c=>c.id===g.id));
+ if(catalogueOffline&&found.some(g=>!g.unavailable)){catalogueOffline=false;void refreshCatalogue();return}
  if(fresh.length){catalogue=[...catalogue,...fresh].sort(byTitle);if(!active&&(panel===menu||panel===home))redrawRoot()}
  return findSlowGames(epoch,delays.slice(1));
 }
@@ -1059,7 +1220,7 @@ async function refreshCatalogue(){
   if(epoch!==catalogueEpoch)return;
   const initial=snapshotCatalogue(raw,location.origin);
   if(initial){
-   catalogueLoading=false;catalogue=initial;
+   catalogueOffline=false;catalogueLoading=false;catalogue=initial;
    if(!active&&(panel===menu||panel===home))redrawRoot();
    await new Promise(resolve=>setTimeout(resolve,1200));
    if(epoch!==catalogueEpoch||!navigator.onLine)return;
@@ -1067,10 +1228,15 @@ async function refreshCatalogue(){
  }
 
  let list,asked=[],missing=false;
- if(!navigator.onLine)list=extendRegistry([]).map(g=>({...g,unavailable:true}));
+ if(!navigator.onLine){catalogueOffline=true;await refreshDownloads();list=offlineCatalogue()}
  else {
   ({entries:asked,missing}=await catalogueEntries(5000));
   list=await loadCatalogue(location.origin,fetch,asked,{failed});
+  // navigator.onLine can remain true when the web host or DNS is actually
+  // unreachable. Use only verified downloads if discovery and every live
+  // listing failed; never resurrect an opted-out game in a healthy catalogue.
+  catalogueOffline=(missing||failed.length>0)&&list.every(g=>g.unavailable===true);
+  if(catalogueOffline){await refreshDownloads();list=offlineCatalogue()}
  }
  if(epoch!==catalogueEpoch)return;
  const changed=catalogueLoading||JSON.stringify(catalogue.map(({snapshotEntry,...g})=>g))!==JSON.stringify(list);
@@ -1089,6 +1255,7 @@ async function reloadUnavailable(){
  const entries=catalogue.filter(g=>g.unavailable).map(({unavailable,...entry})=>entry);
  const fresh=await loadCatalogue(location.origin,fetch,entries);
  if(epoch!==catalogueEpoch)return false;
+ if(catalogueOffline){if(fresh.some(g=>!g.unavailable)){catalogueOffline=false;void refreshCatalogue()}return false}
  const before=catalogue.length;
  catalogue=catalogue.flatMap(g=>g.unavailable?fresh.find(f=>f.id===g.id)??[]:[g]);
  return catalogue.length!==before||fresh.some(g=>!g.unavailable);
@@ -1111,9 +1278,10 @@ async function retryGame(g){
  announceStatus(g.title+(ready?' is ready.':' is still unavailable. Select it to try again.'));
  say(status.textContent);
 }
-window.addEventListener('offline',()=>{void refreshCatalogue();if(!active){announceStatus('Offline — hub settings available; games require internet.');sayLabel(status.textContent,schedule)}});
-window.addEventListener('online',()=>{void refreshCatalogue()});
-queueMicrotask(()=>void refreshCatalogue());
+window.addEventListener('offline',()=>{catalogueOffline=true;void refreshCatalogue();if(!active){announceStatus(offlineStatus());sayLabel(status.textContent,schedule)}});
+window.addEventListener('online',()=>{catalogueOffline=false;void refreshDownloads();void refreshCatalogue()});
+window.addEventListener('focus',()=>{void refreshDownloads()});
+queueMicrotask(()=>{if(navigator.onLine)void refreshDownloads();void refreshCatalogue()});
 function frameLoaded(event){if(event.currentTarget!==frame)return;gameSpeech.reset({preserveCurrentDocument:true});if(active){for(const message of messages(prefs))frame.contentWindow.postMessage(message,location.origin);sendGameAwards();checkLoaded();if(active&&framePage()?.ready){bindFrameKeyboardExit();clearInterval(gameKeysTimer);bindGameKeys()}}}
 frame.addEventListener('load',frameLoaded);
 window.addEventListener('message',e=>{if(!active)return;const result=handleMessage(e,frame.contentWindow,location.origin,prefs,active);if(!result)return;if(result.progress){

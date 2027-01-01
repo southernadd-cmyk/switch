@@ -6,6 +6,7 @@ on:
       - core.js
       - app.js
       - protocol.js
+      - offline-games.js
       - style.css
       - index.html
       - scripts/audit-goblins-rest-preview.mjs
