@@ -70,9 +70,10 @@ function fixture({concurrency=OFFLINE_DOWNLOAD_CONCURRENCY,latency=1,estimate}={
  const manager=createOfflineManager({origin,storage,serviceWorker,locks,fetcher,subtle:webcrypto.subtle,concurrency,estimate});
  return {manager,activity,storage,set(r,o={}){current=r;slowWrites=!!o.slowWrites;corrupt=!!o.corrupt;cancelOnWrite=o.cancelOnWrite??null;reserved.clear();activity.expected=0},async pointer(){return (await storage.match(root+'offline-installed.json',{cacheName:OFFLINE_META}))?.json()}};
 }
-test('offline allowlist uses exact IDs and case-sensitive paths, includes Far Lantern; large transfer timeout stays bounded',()=>{
+test('offline allowlist uses exact IDs and case-sensitive paths, includes precisely the ten approved titles; large transfer timeout stays bounded',()=>{
  assert.equal(offlinePaths.pipes,'/pipes/');assert.equal(offlinePaths['the-goblins-rest'],'/goblins-rest/');assert.equal(offlinePaths['football-manager'],'/footballManager/');assert.equal(offlinePaths['far-lantern'],'/far-lantern/');
- for(const game of ['broom','headswap','swamp-gate','pipes','the-goblins-rest','football-manager','far-lantern'])assert.ok(offlineSupported(game));
+ assert.deepEqual(offlinePaths,{broom:'/broom/',headswap:'/headswap/','swamp-gate':'/swamp-gate/',pipes:'/pipes/','the-goblins-rest':'/goblins-rest/','football-manager':'/footballManager/','far-lantern':'/far-lantern/','hell-descent':'/doom/',scree:'/scree/',taxi:'/taxi/'});
+ for(const game of ['broom','headswap','swamp-gate','pipes','the-goblins-rest','football-manager','far-lantern','hell-descent','scree','taxi'])assert.ok(offlineSupported(game));
  assert.equal(offlineSupported('farLantern'),false);assert.equal(offlineSupported('footballManager'),false);assert.equal(offlineSupported('goblins-rest'),false);
  assert.equal(offlineSize(52424177),'52.4 MB');assert.equal(offlineSize(524),'524 bytes');assert.equal(offlineFileTimeout(0),30000);assert.ok(offlineFileTimeout(16*1024*1024)>30000);assert.equal(offlineFileTimeout(64*1024*1024),20*60*1000);
 });
