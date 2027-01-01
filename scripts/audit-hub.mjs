@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {games} from '../core.js';
 import {publicEntries,snapshotCatalogue} from '../catalogue.js';
 // Release-approved games add one offline-management stop without replacing the original controls.
-const offlineApproved=new Set(['broom','headswap','swamp-gate','pipes','the-goblins-rest','football-manager','far-lantern','hell-descent','scree','taxi','thornmoot','dr-gary-pringle','merlin','unremembered','deadsignal','ink-ember','clockwork-nightingale']);
+const offlineApproved=new Set(['broom','headswap','swamp-gate','pipes','the-goblins-rest','football-manager','far-lantern','hell-descent','scree','taxi','thornmoot','dr-gary-pringle','merlin','unremembered','deadsignal','ink-ember','clockwork-nightingale','bass','office','scrapzilla']);
 function expectedInfoControls(game,surprise=false){
  return ['Play '+game.title,'Read information',...(surprise?['Another suggestion']:[]),'Back to games','Home',...(offlineApproved.has(game.id)?['Offline options']:[]),'Accessibility settings'];
 }
