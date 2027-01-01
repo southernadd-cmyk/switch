@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto';
 const root=process.argv[2]||'site';
 const branding=["favicon.png","apple-touch-icon.png","social-preview.png","fonts/Lexend.woff2","fonts/Lexend-OFL.txt","fonts/Mooli-Regular.woff2","fonts/Mooli-OFL.txt"];
 const brandingOnly=process.argv.includes('--branding-only');
-const files=brandingOnly?branding:[...branding,...games.map(g=>'previews/'+g.id+'.webp'),'catalogue-index.json','cover-index.json','catalogue-snapshot.json'];
+const files=brandingOnly?branding:[...branding,...games.map(g=>'previews/'+g.id+'.webp'),'catalogue-index.json','cover-index.json','catalogue-snapshot.json','offline-games.js'];
 for(const file of files){const s=await stat(join(root,file));if(!s.isFile()||!s.size)throw Error('Missing or empty asset: '+file)}
 if(!brandingOnly){
  const index=JSON.parse(await readFile(join(root,'catalogue-index.json'),'utf8'));

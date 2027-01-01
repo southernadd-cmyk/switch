@@ -42,5 +42,5 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
  assert.ok(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').isVisible());
  await mkdir('hub-audit',{recursive:true});
- await writeFile('hub-audit/offline-report.json',JSON.stringify({passed:true,cachedPaths:keys,scope:'Launcher only; games not cached'},null,2));
+ await writeFile('hub-audit/offline-report.json',JSON.stringify({passed:true,cachedPaths:keys,scope:'Uninstalled games remain unavailable; no implicit game downloads'},null,2));
 }finally{await browser.close();server.close()}

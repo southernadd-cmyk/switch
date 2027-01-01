@@ -183,3 +183,9 @@ The [WCAG 2.2 AA gap register](docs/WCAG-2.2-AA-GAP-REGISTER.md) tracks all 55 L
 The [cross-standard accessibility audit](docs/CROSS-STANDARD-ACCESSIBILITY-AUDIT.md) also tracks the Game Accessibility Guidelines (basic/intermediate/advanced) and the Accessible Games Initiative's per-feature eligibility criteria. These are separate from WCAG conformance; no AGI label is claimed before its technical requirements are verified per game and release.
 
 This guide should be updated whenever the scan contract, settings, navigation, profile behaviour or integrated game requirements change. Report accessibility issues through the repository issue tracker with reproducible steps and no identifiable learner information.
+
+## Offline downloads
+
+The initial offline-play games (Broom, Stop!, Headswap and The Swamp Gate) expose an optional Offline options screen from game information. The ordinary Play action is still first while connected. Download confirmation states the size and uses a neutral scan stop, with an explicit Cancel option. Download progress is visible without adding scan stops. The downloaded game launches with the existing one- or two-switch mapping and current player identity. Returning restores the original Hub choice. Removing the downloaded files never clears saved game progress.
+
+Offline speech is device-dependent. A network voice preference is retained; the Hub temporarily uses a declared local device voice or cached enhanced voice if available. When none is available, the speech-unavailable status is shown and scanning continues rather than waiting indefinitely. This is not a claim that every physical switch device or offline voice engine has been tested.

@@ -6,7 +6,7 @@ import {extname} from 'node:path';
 import {chromium} from 'playwright';
 import {publicEntries,snapshotCatalogue} from '../catalogue.js';
 const type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json','.webp':'image/webp'};
-const paths=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','offline-worker.js','favicon.svg','fonts/Lexend.woff2','previews/taxi.webp','previews/office.webp'];
+const paths=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','offline-games.js','offline-worker.js','favicon.svg','fonts/Lexend.woff2','previews/taxi.webp','previews/office.webp'];
 let assets=Object.fromEntries(await Promise.all(paths.map(async f=>[f,await readFile('site/'+f)])));
 const id=assets['offline-worker.js'].toString().match(/VERSIONED\+'([a-f0-9]{16})'/)[1],next=id==='aaaaaaaaaaaaaaaa'?'bbbbbbbbbbbbbbbb':'aaaaaaaaaaaaaaaa';
 const sha=b=>createHash('sha256').update(b).digest('hex');

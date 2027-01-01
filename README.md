@@ -157,3 +157,12 @@ The hub's own code is available under the [MIT licence](LICENSE). This does not 
 The Hub is inspired by [Benny's Hub (SwitchedGames)](https://switchedgames.org/) and its work making games accessible to switch users. It retains compatibility with [Benny's Accessibility Hub 2.0](https://github.com/NARBEHOUSE/Benny-s-Accessibility-Hub-2.0). The interface uses Lexend (SIL Open Font License). See individual game repositories for their code, art, audio, narrative and third-party licence notices. Do not assume that all game assets share a single licence.
 
 When reporting a problem, include the game, browser/device, switch mode, access settings, steps to reproduce, expected and actual behaviour. Do not include personal learner information. Physical switch feedback is particularly valuable.
+
+## Offline play (initial release)
+
+Broom, Stop!, Headswap and The Swamp Gate are available as optional downloads in compatible browsers. Open a game’s information page, select **Offline options**, check the download size, and confirm. Once verification finishes, **Play offline** uses the stored release even with the connection switched off. The Hub remains available on a return visit after it has finished saving its own launcher files. No game is downloaded automatically.
+
+- A download belongs to this browser and is shared by its player profiles. Game saves remain separate: removing a download does not remove saved progress.
+- Downloads are versioned and checked file by file. **Check for update** tells you if a new release is available; confirming an update replaces the download only after the replacement is verified. Cancel a download before completion to keep the previous release.
+- A download may need repair if the browser clears or evicts storage. Browser storage limits vary; keep the Hub open during downloads, and reconnect to repair an incomplete download.
+- The three initial games are the only offline-play titles in this release; other games still need a connection. Offline voice availability depends on the device. When no local speech voice is available, switch scanning remains usable and visible text remains available.

@@ -7,7 +7,7 @@ import {extname} from 'node:path';
 import {chromium} from 'playwright';
 
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff2':'font/woff2','.svg':'image/svg+xml','.json':'application/json'};
-const paths=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','favicon.svg','fonts/Lexend.woff2','fonts/Mooli-Regular.woff2','offline-worker.js'];
+const paths=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','offline-games.js','favicon.svg','fonts/Lexend.woff2','fonts/Mooli-Regular.woff2','offline-worker.js'];
 const candidate=Object.fromEntries(await Promise.all(paths.map(async p=>[p,await readFile('site/'+p)])));
 const hiddenId='hub-update-preview-fixture',hiddenPath='/hub-update-preview-fixture/';
 const fixture="{id:'"+hiddenId+"',title:'Hidden fixture',path:'"+hiddenPath+"'},";
@@ -16,7 +16,7 @@ const id=candidate['offline-worker.js'].toString().match(/VERSIONED\+'([a-f0-9]{
 assert.ok(id,'Build the Hub with version-offline before running this test');
 const prefix='switch-hub-shell-v3-',later=id==='bbbbbbbbbbbbbbbb'?'cccccccccccccccc':'bbbbbbbbbbbbbbbb';
 const old={...candidate};
-for(const p of paths.slice(0,8))old[p]=await readFile(p);
+for(const p of paths.slice(0,9))old[p]=await readFile(p);
 old['catalogue.js']=old['catalogue.js'].toString().replace(/^export const hiddenGames=.*$/m,'export const hiddenGames=[];');
 // Legacy semantics: precache and claim control, with no skipWaiting.
 const legacyName='switch-hub-shell-v2-legacy-fixture';

@@ -1,9 +1,9 @@
-// Only the launcher shell is cached. Games and optional voice assets have independent lifecycles.
+// The launcher shell is cached here. Explicit downloads use independent game-scoped workers and caches.
 const SHELL='switch-hub-shell-',VERSIONED=SHELL+'v3-',CACHE=VERSIONED+'__BUILD_ID__';
 const base=new URL('./',self.location.href);
 const MEDIA='switch-hub-media-v1',FONT='__FONT_HASH__';
 const fontPath='fonts/Lexend.woff2',fontUrl=new URL(fontPath+'?asset='+FONT,base).href;
-const files=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','favicon.svg'];
+const files=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','offline-games.js','favicon.svg'];
 const urls=files.map(p=>new URL(p,base).href);
 let previous;
 const digest=async bytes=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');

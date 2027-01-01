@@ -146,15 +146,15 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 .comic-future{display:grid;place-items:center;padding:8px;text-align:center;border:2px dashed var(--line);border-radius:var(--radius-sm);font-weight:600;color:var(--muted)}
 
 /* ---------- Secondary screens (settings, profiles, tutorial, achievements, etc.) ---------- */
-:is(#genres,#settings,#calibration,#switch-keys,#mode-check,#profiles,#game-info,#recent,#advanced,#tutorial,#achievements,#support){flex:1 0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
+:is(#genres,#settings,#calibration,#switch-keys,#mode-check,#profiles,#game-info,#offline-game,#recent,#advanced,#tutorial,#achievements,#support){flex:1 0 auto;display:flex;flex-direction:column;gap:clamp(8px,1.2vh,14px)}
 .calibration-heading{flex:none}
 .calibration-heading h2,#info-title{font:700 clamp(20px,min(2.4vw,4vh),36px)/1.2 var(--body);color:var(--signal);margin:0 0 4px}
 .calibration-heading p{font-size:.88em;line-height:1.3;color:var(--muted)}
 #switch-report{color:var(--accent);margin-top:6px}
 #tutorial-progress{color:var(--accent);margin-bottom:6px;font-weight:700}
 #profile-controls{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(min-content,1fr));gap:var(--gap)}
-:is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls){flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:var(--gap)}
-:is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#profile-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#info-controls) .game{text-align:center;align-items:center;overflow-wrap:anywhere}
+:is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#offline-controls){flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:var(--gap)}
+:is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#profile-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#info-controls,#offline-controls) .game{text-align:center;align-items:center;overflow-wrap:anywhere}
 /* The empty place on the previous screen, so the pointer is never already on Cancel. */
 #switch-keys-controls .capture-cancel{grid-column:3;grid-row:2}
 /* Selected profile: shape change as well as text, not colour alone. */
@@ -277,7 +277,7 @@ iframe{width:100%;flex:1;min-height:0;border:0}
    like "information". Break only when a word cannot fit, and hyphenate it when the
    browser can, instead of splitting it unannounced. */
 @media(max-width:360px){
- :is(#settings-controls,#calibration-controls,#info-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls) .game strong{overflow-wrap:break-word;hyphens:auto}
+ :is(#settings-controls,#calibration-controls,#info-controls,#offline-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls) .game strong{overflow-wrap:break-word;hyphens:auto}
  /* Three columns leave ~97px a button here, too narrow for "Read information" and
     "Play <long title>". Two columns, with the last button across the full width. */
  #info-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1140,3 +1140,10 @@ a[data-scan-link].scanned:focus-visible{outline:4px solid var(--accent);outline-
  a[data-scan-link],a[data-scan-link].scanned{color:LinkText;background:Canvas!important;border-color:LinkText;box-shadow:none}
  a[data-scan-link].scanned,a[data-scan-link].scanned:focus-visible{outline-color:Highlight;box-shadow:none}
 }
+
+#offline-progress{display:block;width:100%;height:24px;margin-top:16px;accent-color:var(--signal)}
+#offline-progress[hidden]{display:none}
+#offline-text{white-space:normal;overflow-wrap:anywhere;font-size:1em;max-width:85ch}
+#offline-controls{flex:0 0 auto;grid-auto-rows:auto}
+@media(max-width:600px){#offline-controls{grid-template-columns:repeat(2,minmax(0,1fr))}#offline-controls .game{min-height:64px}}
+@media(min-width:1100px) and (min-height:601px){#info-controls:has(>button:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}}

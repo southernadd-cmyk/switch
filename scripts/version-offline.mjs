@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 import {join} from 'node:path';
 import assert from 'node:assert/strict';
 const root=process.argv[2]||'site';
-const shell=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','favicon.svg','fonts/Lexend.woff2'];
+const shell=['index.html','style.css','app.js','core.js','carers.js','catalogue.js','protocol.js','offline-games.js','favicon.svg','fonts/Lexend.woff2'];
 const files=[...shell,'cover-index.json',...(await readdir(join(root,'previews'))).filter(n=>n.endsWith('.webp')).sort().map(n=>'previews/'+n)];
 const worker=join(root,'offline-worker.js'),source=await readFile(worker,'utf8');
 assert.ok(source.includes('__BUILD_ID__'),'Expected unversioned worker template');
@@ -21,7 +21,8 @@ const references={
  'style.css':[],
  'core.js':[],
  'carers.js':[/((?:from '\.\/core\.js))'/g,"'"],
- 'app.js':[/((?:from |import\()'\.\/(?:core|catalogue|protocol|carers)\.js)'/g,"'"],
+ 'app.js':[/((?:from |import\()'\.\/(?:core|catalogue|protocol|carers|offline-games)\.js)'/g,"'"],
+ 'offline-games.js':[/((?:from '\.\/catalogue\.js))'/g,"'"],
  'catalogue.js':[/((?:from '\.\/core\.js))'/g,"'"],
  'protocol.js':[/((?:from '\.\/core\.js))'/g,"'"]
 };
