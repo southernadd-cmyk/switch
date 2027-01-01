@@ -275,7 +275,7 @@ try{
     assert.equal(await welcome.locator('button,a[data-welcome-link]').count(),5);
     assert.equal(await welcome.locator('.scanned').count(),0);
     const urls=await welcome.locator('a[data-welcome-link]').evaluateAll(as=>as.map(a=>[a.href,a.target,a.rel]));
-    assert.deepEqual(urls.map(a=>a[0]),['https://switchedgames.org/','https://github.com/southernadd-cmyk/switch','https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md']);
+    assert.deepEqual(urls.map(a=>a[0]),['https://switchedgames.org/','https://github.com/southernadd-cmyk/switch']);
     assert.ok(urls.every(a=>a[1]==='_blank'&&a[2].includes('noopener')));
     assert.equal(await page.evaluate(()=>document.activeElement?.id),'welcome-title','Modal starts at its heading, not a stray background button');
     // Native modal prevents focusing or clicking background controls.
@@ -283,7 +283,7 @@ try{
     assert.ok(await page.evaluate(()=>document.querySelector('#welcome').contains(document.activeElement)));
     if(!prefs.autoScan){
      await page.keyboard.press('Enter');assert.ok(await welcome.isVisible(),'Neutral select does nothing');
-     const order=['Enter the Hub','Enter and do not show again','Visit Benny’s Hub. Opens in a new browser tab.','View GitHub project. Opens in a new browser tab.','Read accessibility guide. Opens in a new browser tab.'];
+     const order=['Enter the Hub','Enter and do not show again','Visit Benny’s Hub. Opens in a new browser tab.','View GitHub project. Opens in a new browser tab.','Parents, teachers and carers'];
      const geometry=()=>welcome.locator('button,a[data-welcome-link]').evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(n=>Math.round(n*10)/10)}));
      const baseline=await geometry();
      for(const label of order){await page.keyboard.press('Space');await page.waitForTimeout(160);assert.equal(await scanned(page),label);assert.deepEqual(await geometry(),baseline,'Welcome choices stay still during scanning')}
@@ -304,6 +304,57 @@ try{
       await page.keyboard.press('Space');assert.ok(await welcome.isVisible());assert.equal(await statusText(page),'Scanning paused');
       await page.waitForTimeout(160);await page.keyboard.press('Space');assert.ok(await welcome.isVisible(),'Pause resume never selects');
      }else{await page.keyboard.press('Space');await welcome.waitFor({state:'hidden'});assert.ok(await page.locator('#home').isVisible())}
+    }
+   }finally{await page.context().close()}
+  }
+ });
+ await check('welcome carer guide opens and returns by switch without dismissing',async()=>{
+  for(const {viewport,prefs} of [
+   {viewport:{width:1366,height:768},prefs:{autoScan:false}},
+   {viewport:{width:390,height:844},prefs:{autoScan:true,autoInput:'single',scanInterval:1000}},
+   {viewport:{width:844,height:390},prefs:{autoScan:false,largeText:true}}
+  ]){
+   const page=await browser.newPage({viewport,serviceWorkers:'block'}),welcome=page.locator('#welcome'),support=page.locator('#support');
+   try{
+    await page.addInitScript(p=>{if(!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify(p))},{ttsEnabled:false,...prefs});
+    await page.goto(url.split('?')[0]);await welcome.waitFor({state:'visible'});
+    const choose=async selector=>{
+     if(prefs.autoScan)await page.locator(selector+'.scanned').waitFor({timeout:15000});
+     else await scanTo(page,selector);
+     const bounds=await page.locator(selector).boundingBox();
+     assert.ok(bounds.x>=0&&bounds.x+bounds.width<=viewport.width+1,'Selected control fits horizontally');
+     await page.waitForTimeout(150);await page.keyboard.press('Enter');
+    };
+    await choose('#welcome-carers');
+    await welcome.waitFor({state:'hidden'});await support.waitFor({state:'visible'});
+    assert.equal(await support.locator('h2').innerText(),'Parents, teachers and carers');
+    assert.equal(page.context().pages().length,1,'Guide stays in the same tab');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('switch-hub-welcome-dismissed-v1')),null);
+    if(!prefs.autoScan){
+     await choose('#support-controls button[data-status^="Practical advice"]');
+     await page.waitForFunction(()=>document.querySelector('#support-title').textContent.startsWith('Practical advice'));
+     await choose('#support-controls button[data-status^="Back to parents, teachers and carers"]');
+     assert.equal(await support.locator('h2').innerText(),'Parents, teachers and carers');
+    }
+    await choose('#support-controls button[data-status^="Back to welcome"]');
+    await welcome.waitFor({state:'visible'});
+    assert.equal(await page.evaluate(()=>document.activeElement?.id),'welcome-title');
+    await choose('#welcome-actions .welcome-secondary');
+    await welcome.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>localStorage.getItem('switch-hub-welcome-dismissed-v1')),'true');
+    if(!prefs.autoScan){
+     await page.locator('#home').getByRole('button',{name:'About',exact:true}).click();
+     await page.getByRole('button',{name:'Welcome screen',exact:true}).click();await welcome.waitFor({state:'visible'});
+     await choose('#welcome-carers');await support.waitFor({state:'visible'});
+     assert.equal(await support.locator('h2').innerText(),'Parents, teachers and carers');
+     await choose('#support-controls button[data-status^="Back to welcome"]');
+     await welcome.waitFor({state:'visible'});
+     assert.equal(await page.evaluate(()=>localStorage.getItem('switch-hub-welcome-dismissed-v1')),'true','Returning from About preserves saved dismissal');
+     await choose('#welcome-actions .welcome-primary');await welcome.waitFor({state:'hidden'});
+     await page.locator('#home').getByRole('button',{name:'Accessibility settings',exact:true}).click();
+     await page.locator('#settings').getByRole('button',{name:'Parents, teachers and carers',exact:true}).click();
+     await support.getByRole('button',{name:'Back to settings',exact:true}).waitFor();
+     assert.equal(await support.getByRole('button',{name:'Back to welcome',exact:true}).count(),0,'Settings remains a separate return route');
     }
    }finally{await page.context().close()}
   }
