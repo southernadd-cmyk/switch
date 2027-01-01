@@ -1,7 +1,7 @@
 // Explicit, verified, game-scoped offline downloads. Never put a game in the
 // launcher shell, never cache saves, never use an unverified partial release.
 import {validate} from './catalogue.js';
-export const offlinePaths=Object.freeze({broom:'/broom/',headswap:'/headswap/','swamp-gate':'/swamp-gate/',pipes:'/pipes/','the-goblins-rest':'/goblins-rest/','football-manager':'/footballManager/','far-lantern':'/far-lantern/','hell-descent':'/doom/',scree:'/scree/',taxi:'/taxi/',thornmoot:'/thornmoot/','dr-gary-pringle':'/afterstep-play/',merlin:'/merlin/',unremembered:'/scp/',deadsignal:'/deadsignal/','ink-ember':'/ink-ember-unity/'});
+export const offlinePaths=Object.freeze({broom:'/broom/',headswap:'/headswap/','swamp-gate':'/swamp-gate/',pipes:'/pipes/','the-goblins-rest':'/goblins-rest/','football-manager':'/footballManager/','far-lantern':'/far-lantern/','hell-descent':'/doom/',scree:'/scree/',taxi:'/taxi/',thornmoot:'/thornmoot/','dr-gary-pringle':'/afterstep-play/',merlin:'/merlin/',unremembered:'/scp/',deadsignal:'/deadsignal/','ink-ember':'/ink-ember-unity/','clockwork-nightingale':'/clockwork-nightingale-playtest/'});
 export const OFFLINE_DOWNLOAD_CONCURRENCY=4;
 export const OFFLINE_INFLIGHT_BYTES=64*1024*1024;
 // Keep control requests at 30 seconds. Steadily arriving assets get time
