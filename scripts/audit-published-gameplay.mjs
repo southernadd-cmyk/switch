@@ -242,11 +242,23 @@ try{
      await choose(/^Start Story$/i);
      await capture('chorus',/^Dunnock/i);
      await choose(/^Dunnock/i);
-     await capture('placing',/^Beat 1$/i);
-     await choose(/^Beat 1$/i);
-     await choose(/^Chaffinch/i);await choose(/^Beat 3$/i);
-     await choose(/^Great tit/i);await choose(/^Beat 5$/i);
+     // Dawn Chorus announces the start AND the beats the bird will sing.
+     // Match the complete accessible names, not the old bare beat labels.
+     const first=/^Beat 1\. Sings on beats 1, 2\.$/i;
+     await capture('placing',first);
+     await choose(first);
+     assert.equal(await frame.locator('.score .beat.full').count(),2,'Dawn Chorus: Dunnock placed');
+     await choose(/^Chaffinch/i);
+     await choose(/^Beat 3\. Sings on beats 3, 4, 6\.$/i);
+     assert.equal(await frame.locator('.score .beat.full').count(),5,'Dawn Chorus: Chaffinch placed');
+     await choose(/^Great tit/i);
+     await choose(/^Beat 5\. Sings on beats 5, 7\.$/i);
      await capture('solved',/^Next chorus$/i);
+     assert.equal(await frame.locator('.score .beat.full').count(),7,'Dawn Chorus: all seven beats filled');
+     await choose(/^Menu$/i);
+     await choose(/^Main menu$/i);
+     await choose(/^Exit to Hub$/i);
+     await page.locator('#player').waitFor({state:'hidden'});
      break;
     }
     case 'far-lantern':
