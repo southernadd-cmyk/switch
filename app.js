@@ -729,10 +729,16 @@ async function installDownload(version,total){
  offlineOperation={controller};downloadRefresh++;
  offlineScreen('Downloading '+game.title,'Downloading and verifying '+offlineSize(total)+'. Keep this page open.',[['cancel','Cancel download',cancelDownload]],{progress:0});
  try{
-  const record=await offlineManager.install(game.id,version,{signal:controller.signal,progress:({loaded,total,stage})=>{
+  let shownStage='',shownPercent=-1,shownVerified=-1;
+  const record=await offlineManager.install(game.id,version,{signal:controller.signal,progress:({loaded,received,total,completed,fileCount,stage})=>{
    if(offlineContext!==context||controller.signal.aborted)return;
-   const percentage=Math.floor(100*loaded/total);offlineProgress.value=percentage;
-   offlineText.textContent=stage==='worker'?'Files verified. Preparing offline play…':'Downloaded and verified '+percentage+'% ('+offlineSize(loaded)+' of '+offlineSize(total)+').';
+   // Show progress during a large asset, but only call it verified after
+   // the hash and cache write finish. Avoid a DOM update per arriving chunk.
+   const percentage=Math.floor(100*received/total),verified=Math.floor(100*loaded/total);
+   if(stage===shownStage&&percentage===shownPercent&&verified===shownVerified)return;
+   shownStage=stage;shownPercent=percentage;shownVerified=verified;
+   offlineProgress.value=Math.min(completed===fileCount?100:99,percentage);
+   offlineText.textContent=stage==='worker'?'Files verified. Preparing offline play…':'Received '+percentage+'% ('+offlineSize(received)+' of '+offlineSize(total)+'). '+completed+' of '+fileCount+' files verified.';
   }});
   downloadRefresh++;downloads.set(game.id,{...record,ready:true});offlineOperation=null;
   if(offlineContext===context)renderOfflineOptions('Download verified. Ready to play offline. '+offlineSize(record.totalBytes)+' stored.');
