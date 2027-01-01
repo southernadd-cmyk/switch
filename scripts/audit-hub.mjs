@@ -156,11 +156,14 @@ try{
   const hold=new Promise(resolve=>{releaseSnapshotIndex=resolve});
   const origin='http://127.0.0.1:'+server.address().port;
   const snapshot={schemaVersion:1,generatedAt:Date.now(),discovery:[],coverIndex:null,manifests:publicEntries([],null,origin).map(e=>({id:e.id,manifest:e.manifest,status:404}))};
+  let manifestRequests=0;
+  snapshotHome.on("request",request=>{if(new URL(request.url()).pathname.endsWith("/hub.config.json"))manifestRequests++});
   await snapshotHome.route('**/catalogue-snapshot.json',route=>route.fulfill({json:snapshot}));
   await snapshotHome.route('**/catalogue-index.json',async route=>{await hold;await route.fulfill({json:[]})});
   await returningPlayer(snapshotHome);
   await snapshotHome.goto(origin+'/switch/');
   await snapshotHome.getByRole('button',{name:/^Switch Cab /}).waitFor();
+  assert.equal(manifestRequests,0,'The Continue card must resolve without any live game manifests');
   assert.equal(await snapshotHome.locator('#home .station-loading').count(),0);
   assert.equal(await snapshotHome.locator('#home .station-primary').getAttribute('data-speech'),'Play again Switch Cab');
   await snapshotHome.keyboard.press('Space');
