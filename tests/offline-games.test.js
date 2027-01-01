@@ -12,7 +12,7 @@ const validate=(x,id='broom')=>validateOfflineManifest(x,id,webcrypto.subtle);
 test('offline manifest canonical version, exact file records and safe encoded paths',async()=>{
  const result=await validate(make());assert.deepEqual(result.files,make().files.toSorted((a,b)=>a.path<b.path?-1:1));
  assert.equal(offlineFileUrl('https://example.test/broom/','assets/first image.png'),'https://example.test/broom/assets/first%20image.png');
- assert.ok(offlineSupported('broom'));assert.ok(offlineSupported('headswap'));assert.ok(offlineSupported('swamp-gate'));assert.equal(offlineSupported('__proto__'),false);assert.equal(offlineSupported('taxi'),false);
+ assert.ok(offlineSupported('broom'));assert.ok(offlineSupported('headswap'));assert.ok(offlineSupported('swamp-gate'));assert.equal(offlineSupported('__proto__'),false);assert.equal(offlineSupported('taxi'),true);assert.equal(offlineSupported('deadsignal'),false);
 });
 test('offline manifests reject unknown ids, mismatched versions and sums, no missing entry or config',async()=>{
  for(const raw of [make(records,{gameId:'taxi'}),make(records,{totalBytes:999}),make(records,{version:'0'.repeat(64)}),make(records,{entry:'game.html'}),make(records.filter(x=>x.path!=='hub.config.json')),make(records.filter(x=>x.path!=='index.html')),make([...records,records[0]])])await assert.rejects(()=>validate(raw));
