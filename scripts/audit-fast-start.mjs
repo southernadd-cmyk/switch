@@ -67,9 +67,23 @@ try{
  const returning=await context.newPage();await returning.goto(url);await returning.waitForFunction(()=>!!navigator.serviceWorker.controller);
  const before=requests.filter(r=>r.includes('Lexend.woff2')).length,coverBefore=requests.filter(r=>r.includes('/switch/previews/broom.webp?asset=')).length;
  revision=next;
- await returning.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update()});
- await returning.waitForFunction(async k=>await caches.has('switch-hub-shell-v3-'+k),next);
+ // The shell's cache is created at the start of installation, not when the
+ // replacement controls the page. Compare media only after actual activation;
+ // otherwise the rapid reloads can race the worker's controller change.
+ await returning.evaluate(async()=>{
+  window.__auditPreviousWorker=navigator.serviceWorker.controller;
+  const r=await navigator.serviceWorker.getRegistration();await r.update();
+ });
+ await returning.waitForFunction(async k=>{
+  const controller=navigator.serviceWorker.controller;
+  const registration=await navigator.serviceWorker.getRegistration();
+  return !!controller&&controller!==window.__auditPreviousWorker&&controller.state==='activated'&&registration?.active===controller&&await caches.has('switch-hub-shell-v3-'+k);
+ },next);
+ // Finish the normal background listing validation for this visit before
+ // changing the fixture's artwork for the next visit.
+ const liveListing=returning.waitForResponse(r=>r.url()===origin+'/broom/hub.config.json'&&r.ok());
  await returning.reload();
+ await liveListing;
  await returning.locator('#menu [data-game=broom]').click();
  await returning.waitForFunction(()=>document.querySelector('#info-image')?.naturalWidth>0);
  assert.equal(requests.filter(r=>r.includes('Lexend.woff2')).length,before,'Unchanged font downloaded again');
