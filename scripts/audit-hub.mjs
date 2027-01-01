@@ -5,6 +5,7 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
 import {games} from '../core.js';
+import {publicEntries} from '../catalogue.js';
 const root=resolve('site'), output=resolve('hub-audit');
 await mkdir(output,{recursive:true});
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
@@ -111,14 +112,9 @@ try{
   assert.equal(await station.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-welcome-dismissed-v1'))),true,'Reopening does not clear dismissal');
   console.log('PASS Welcome and Play Station: first entry, neutral scan, persisted dismissal, About reopen, continue, surprise, return focus');
  }finally{await station.close()}
- // Hold the catalogue response while a returning player's real game is unresolved.
- // The temporary card must not become a scan stop or speak the wrong title.
- const slowHome=await browser.newPage({viewport:{width:1366,height:768}});
- let releaseCatalogue;
- try{
-  const hold=new Promise(resolve=>{releaseCatalogue=resolve});
-  await slowHome.route('**/catalogue-index.json',async route=>{await hold;await route.fulfill({json:[]})});
-  await slowHome.addInitScript(()=>{
+ // Identical returning-player and deterministic speech fixtures in both
+ // startup paths: the missing snapshot/fallback and the valid snapshot.
+ const returningPlayer=page=>page.addInitScript(()=>{
    localStorage.setItem('switch-hub-welcome-dismissed-v1','true');
    localStorage.setItem('switch-hub-v1',JSON.stringify({ttsEnabled:true,autoScan:false}));
    localStorage.setItem('switch-hub-recent-v1',JSON.stringify([['taxi'],[],[],[]]));
@@ -126,6 +122,16 @@ try{
    Object.defineProperty(window,'SpeechSynthesisUtterance',{value:class{constructor(text){this.text=text}},configurable:true});
    Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[],speak(u){window.__speechLog.push(u.text);u.onstart?.();queueMicrotask(()=>u.onend?.())},cancel(){}},configurable:true});
   });
+ // A full Pages build contains a valid startup snapshot. Blocking only the
+ // discovery index won't exercise this loading state: the snapshot resolves
+ // the game first. Explicitly model a missing snapshot in this test.
+ const slowHome=await browser.newPage({viewport:{width:1366,height:768},serviceWorkers:'block'});
+ let releaseCatalogue;
+ try{
+  const hold=new Promise(resolve=>{releaseCatalogue=resolve});
+  await slowHome.route('**/catalogue-snapshot.json',route=>route.fulfill({status:404,body:''}));
+  await slowHome.route('**/catalogue-index.json',async route=>{await hold;await route.fulfill({json:[]})});
+  await returningPlayer(slowHome);
   await slowHome.goto('http://127.0.0.1:'+server.address().port+'/switch/');
   const loading=slowHome.locator('#home .station-loading');
   await loading.waitFor();assert.match(await loading.innerText(),/Loading your last game/);
@@ -140,6 +146,32 @@ try{
   assert.ok(!(await slowHome.evaluate(()=>window.__speechLog)).some(text=>text==='Play again'||text.includes('Loading your last game')),'No placeholder spoken');
   console.log('PASS Loading-safe Continue: noninteractive placeholder, real game label, stable scan');
  }finally{releaseCatalogue?.();await slowHome.close()}
+ // A fresh, complete snapshot must expose the real Continue card even
+ // while discovery is stalled, without speaking the temporary placeholder.
+ // Use the same registry and 404 fixture manifests as the rest of the audit
+ // so this also covers the path in CI's source/fixture build.
+ const snapshotHome=await browser.newPage({viewport:{width:1366,height:768},serviceWorkers:'block'});
+ let releaseSnapshotIndex;
+ try{
+  const hold=new Promise(resolve=>{releaseSnapshotIndex=resolve});
+  const origin='http://127.0.0.1:'+server.address().port;
+  const snapshot={schemaVersion:1,generatedAt:Date.now(),discovery:[],coverIndex:null,manifests:publicEntries([],null,origin).map(e=>({id:e.id,manifest:e.manifest,status:404}))};
+  let manifestRequests=0;
+  snapshotHome.on("request",request=>{if(new URL(request.url()).pathname.endsWith("/hub.config.json"))manifestRequests++});
+  await snapshotHome.route('**/catalogue-snapshot.json',route=>route.fulfill({json:snapshot}));
+  await snapshotHome.route('**/catalogue-index.json',async route=>{await hold;await route.fulfill({json:[]})});
+  await returningPlayer(snapshotHome);
+  await snapshotHome.goto(origin+'/switch/');
+  await snapshotHome.getByRole('button',{name:/^Switch Cab /}).waitFor();
+  assert.equal(manifestRequests,0,'The Continue card must resolve without any live game manifests');
+  assert.equal(await snapshotHome.locator('#home .station-loading').count(),0);
+  assert.equal(await snapshotHome.locator('#home .station-primary').getAttribute('data-speech'),'Play again Switch Cab');
+  await snapshotHome.keyboard.press('Space');
+  assert.equal(await snapshotHome.locator('#home .scanned').getAttribute('data-focus-key'),'home-primary');
+  assert.ok(!(await snapshotHome.evaluate(()=>window.__speechLog)).some(text=>text==='Play again'||text.includes('Loading your last game')),'No placeholder spoken');
+  releaseSnapshotIndex();
+  console.log('PASS Snapshot Continue: direct real game label and first scan stop before discovery');
+ }finally{releaseSnapshotIndex?.();await snapshotHome.close()}
  const fresh=await browser.newPage();
  try{
   await fresh.goto('http://127.0.0.1:'+server.address().port+'/switch/?view=library');
