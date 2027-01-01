@@ -5,7 +5,12 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
 import {games} from '../core.js';
-import {publicEntries} from '../catalogue.js';
+import {publicEntries,snapshotCatalogue} from '../catalogue.js';
+// Release-approved games add one offline-management stop without replacing the original controls.
+const offlineApproved=new Set(['broom','headswap','swamp-gate','pipes','the-goblins-rest','football-manager']);
+function expectedInfoControls(game,surprise=false){
+ return ['Play '+game.title,'Read information',...(surprise?['Another suggestion']:[]),'Back to games','Home',...(offlineApproved.has(game.id)?['Offline options']:[]),'Accessibility settings'];
+}
 const root=resolve('site'), output=resolve('hub-audit');
 await mkdir(output,{recursive:true});
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.ttf':'font/ttf','.woff2':'font/woff2','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png'};
@@ -87,7 +92,12 @@ try{
   assert.equal(await station.locator('#player').isVisible(),false,'Surprise must never launch automatically');
   const first=await station.locator('#info-title').innerText();
   assert.notEqual(first,'Switch Cab','Suggest an unplayed game first');
-  assert.equal(await station.locator('#info-controls button').count(),6,'Surprise information retains all six actions');
+  // Scheduled publishes also carry a real snapshot that may briefly offer a discovered game.
+  const snapshot=await readFile(resolve(root,'catalogue-snapshot.json'),'utf8').then(JSON.parse).catch(()=>null);
+  const suggestions=[...games,...(snapshotCatalogue(snapshot,new URL(station.url()).origin)??[])];
+  const suggested=suggestions.find(game=>game.title===first);
+  assert.ok(suggested,'Surprise chooses a catalogue game');
+  assert.deepEqual(await station.locator('#info-controls button strong').allTextContents(),expectedInfoControls(suggested,true),'Surprise retains the exact expected actions');
   await station.locator('#game-info').getByRole('button',{name:'Accessibility settings',exact:true}).click();
   await station.getByRole('button',{name:'Back to game information',exact:true}).click();
   assert.equal(await station.locator('#info-title').innerText(),first,'Returning from settings keeps this surprise');
@@ -472,7 +482,7 @@ try{
     assert.equal(await page.locator('#info-title').innerText(),game.title);
     assert.match(await page.locator('#info-content').innerText(),/Controls:/);
     assert.equal(await page.locator('#player').isVisible(),false);
-    assert.equal(await page.locator('#info-controls button').count(),5);
+    assert.deepEqual(await page.locator('#info-controls button strong').allTextContents(),expectedInfoControls(game),game.id+' game information controls');
     const fit=await page.locator('#info-controls').evaluate(e=>e.getBoundingClientRect().bottom<=innerHeight+1);
     assert.ok(fit,game.id+' info controls outside viewport '+width+'x'+height);
     await page.locator('#info-controls button').filter({hasText:'Read information'}).click();

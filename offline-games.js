@@ -1,7 +1,13 @@
 // Explicit, verified, game-scoped offline downloads. Never put a game in the
 // launcher shell, never cache saves, never use an unverified partial release.
 import {validate} from './catalogue.js';
-export const offlinePaths=Object.freeze({broom:'/broom/',headswap:'/headswap/','swamp-gate':'/swamp-gate/'});
+export const offlinePaths=Object.freeze({broom:'/broom/',headswap:'/headswap/','swamp-gate':'/swamp-gate/',pipes:'/pipes/','the-goblins-rest':'/goblins-rest/','football-manager':'/footballManager/'});
+export const OFFLINE_DOWNLOAD_CONCURRENCY=4;
+export const OFFLINE_INFLIGHT_BYTES=64*1024*1024;
+// Keep control requests at 30 seconds. Steadily arriving assets get time
+// proportional to their size (32 KiB/s), capped at 20 minutes. A stalled
+// stream still aborts after 30 seconds of inactivity.
+export const offlineFileTimeout=bytes=>Math.min(20*60*1000,30000+Math.ceil(bytes/(32*1024))*1000);
 export const OFFLINE_META='switch-hub-offline-meta-v1';
 const PREFIX='switch-hub-offline-v1:',hex=/^[a-f0-9]{64}$/,LIMIT=256*1024*1024,FILE_LIMIT=64*1024*1024,JSON_LIMIT=512*1024;
 export const offlineSupported=id=>Object.hasOwn(offlinePaths,id);
@@ -37,24 +43,33 @@ function storedGame(g,id,origin){
  // trusting an arbitrary cached path or newly added property.
  return normalizeGame({schemaVersion:1,id,title:g.title,description:g.description,version:g.version,launchPath:g.path,image:g.image,hubs:g.hubs,standalone:true,profileSaves:g.profileSaves,keyboardNavigation:g.keyboardNavigation,achievements:g.achievements},id,origin);
 }
-async function bytesOf(response,max,signal){
+async function bytesOf(response,max,signal,onBytes=()=>{},exact=false){
  const reader=response.body?.getReader();
- if(!reader){const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>max)throw error('A release file is larger than expected.');return bytes}
- const parts=[];let length=0;
- try{for(;;){abort(signal);const {done,value}=await reader.read();if(done)break;length+=value.length;if(length>max){void reader.cancel();throw error('A release file is larger than expected.')}parts.push(value)}}finally{reader.releaseLock()}
+ if(!reader){const bytes=new Uint8Array(await response.arrayBuffer());if(bytes.length>max)throw error('A release file is larger than expected.');onBytes(bytes.length);return bytes}
+ // The manifest provides the exact size for assets. Fill one bounded buffer
+ // directly instead of retaining all chunks plus a second concatenated copy.
+ const fixed=exact?new Uint8Array(max):null,parts=[];let length=0;
+ try{for(;;){
+  abort(signal);const {done,value}=await reader.read();abort(signal);if(done)break;
+  const offset=length;length+=value.length;
+  if(length>max){void reader.cancel();throw error('A release file is larger than expected.')}
+  if(fixed)fixed.set(value,offset);else parts.push(value);onBytes(length);
+ }}finally{reader.releaseLock()}
+ if(fixed)return fixed.subarray(0,length);
  const bytes=new Uint8Array(length);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.length}return bytes;
 }
 const json=bytes=>JSON.parse(new TextDecoder().decode(bytes));
-export function offlineSize(bytes){return bytes===0?'0 KB':bytes>=1024*1024?(bytes/(1024*1024)).toFixed(1)+' MB':Math.max(1,Math.ceil(bytes/1024))+' KB'}
-export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker,locks,subtle=globalThis.crypto?.subtle,estimate,now=()=>Date.now()}={}){
+export function offlineSize(bytes){return bytes<1000?bytes+' bytes':bytes>=1000000?(bytes/1000000).toFixed(1)+' MB':Math.round(bytes/1000)+' KB'}
+export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker,locks,subtle=globalThis.crypto?.subtle,estimate,now=()=>Date.now(),concurrency=OFFLINE_DOWNLOAD_CONCURRENCY}={}){
  const available=!!(storage&&serviceWorker&&locks&&subtle&&AbortSignal.timeout&&AbortSignal.any);
+ const workerCount=Math.max(1,Math.min(OFFLINE_DOWNLOAD_CONCURRENCY,Number.isInteger(concurrency)?concurrency:OFFLINE_DOWNLOAD_CONCURRENCY));
  const root=id=>new URL(offlinePaths[id],origin);
  const pointerUrl=id=>new URL('offline-installed.json',root(id)).href;
  const workerUrl=id=>new URL('offline-worker.js',root(id)).href;
  function need(id){if(!available)throw error('This browser does not support safe offline downloads.');if(!offlineSupported(id))throw error('This game is not available for offline play.')}
- async function fetchExact(url,signal){
+ async function fetchExact(url,signal,timeout=30000){
   abort(signal);
-  const r=await fetcher(url,{cache:'no-store',redirect:'error',credentials:'same-origin',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(30000)]):AbortSignal.timeout(30000)});
+  const r=await fetcher(url,{cache:'no-store',redirect:'error',credentials:'same-origin',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout)});
   if(!r.ok||r.redirected||r.url&&r.url!==url)throw error('A download file could not be reached. Please reconnect and try again.');
   return r;
  }
@@ -113,7 +128,7 @@ export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker
    const {manifest,game}=await inspect(id,signal),previous=await readPointer(id);
    if(manifest.version!==approvedVersion)throw error('The download changed. Check its new size before confirming again.');
    if(previous?.version===manifest.version&&await complete(previous)){
-    if(!await workerReady(id)){progress({loaded:manifest.totalBytes,total:manifest.totalBytes,stage:'worker'});await registerWorker(id,signal);abort(signal);if(!await workerReady(id))throw error('The game could not finish setting up offline play.')}
+    if(!await workerReady(id)){progress({loaded:manifest.totalBytes,received:manifest.totalBytes,total:manifest.totalBytes,completed:manifest.files.length,fileCount:manifest.files.length,stage:'worker'});await registerWorker(id,signal);abort(signal);if(!await workerReady(id))throw error('The game could not finish setting up offline play.')}
     return previous;
    }
    const name=cacheName(id,manifest.version);
@@ -121,17 +136,65 @@ export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker
    // A failed update never touches the previous version. A same-version repair
    // may replace only an incomplete cache (or one lacking an active worker).
    await storage.delete(name);const cache=await storage.open(name);
-   let loaded=0,committed=false;
-   try{
-    for(const file of manifest.files){
-     abort(signal);
-     const url=offlineFileUrl(root(id),file.path),response=await fetchExact(url,signal);
-     const bytes=await bytesOf(response.clone(),file.bytes,signal);
-     if(bytes.length!==file.bytes||await sha(subtle,bytes)!==file.sha256)throw error('Download verification failed. The game may have been updated; check the download again.');
-     abort(signal);await cache.put(url,response);
-     loaded+=file.bytes;progress({loaded,total:manifest.totalBytes,stage:'download'});
+   let loaded=0,completed=0,next=0,committed=false,failed=null,reserved=0;
+   const stagingAbort=new AbortController();
+   const stagingSignal=signal?AbortSignal.any([signal,stagingAbort.signal]):stagingAbort.signal;
+   const receiving=new Map(),waiters=new Set();
+   function wake(){for(const done of waiters)done();waiters.clear()}
+   stagingSignal.addEventListener('abort',wake,{once:true});
+   const report=stage=>progress({loaded,received:loaded+[...receiving.values()].reduce((n,bytes)=>n+bytes,0),total:manifest.totalBytes,completed,fileCount:manifest.files.length,stage});
+   // Keep both request count and declared in-flight bytes bounded. The
+   // single-file maximum equals the in-flight byte budget. Reserve each
+   // file's size until its CacheStorage write settles.
+   async function take(){
+    while(next<manifest.files.length){
+     abort(stagingSignal);
+     const file=manifest.files[next];
+     if(reserved+file.bytes<=OFFLINE_INFLIGHT_BYTES){next++;reserved+=file.bytes;receiving.set(file.path,0);return file}
+     await new Promise(done=>waiters.add(done));
     }
-    progress({loaded,total:manifest.totalBytes,stage:'worker'});
+    return null;
+   }
+   async function transfer(file){
+    const idle=new AbortController(),transferSignal=AbortSignal.any([stagingSignal,idle.signal]);
+    let timer;
+    const touch=()=>{clearTimeout(timer);timer=setTimeout(()=>idle.abort(error('The download stopped receiving data. Check your connection and try again.')),30000)};
+    try{
+     touch();
+     const url=offlineFileUrl(root(id),file.path),response=await fetchExact(url,transferSignal,offlineFileTimeout(file.bytes));
+     const bytes=await bytesOf(response.clone(),file.bytes,transferSignal,length=>{
+      touch();receiving.set(file.path,length);report('download');
+     },true);
+     clearTimeout(timer);
+     if(bytes.length!==file.bytes||await sha(subtle,bytes)!==file.sha256)throw error('Download verification failed. The game may have been updated; check the download again.');
+     abort(stagingSignal);await cache.put(url,response);abort(stagingSignal);
+     // Move the bytes from receiving to verified in one synchronous step.
+     receiving.delete(file.path);loaded+=file.bytes;completed++;report('download');
+    }catch(e){
+     if(idle.signal.aborted&&!stagingSignal.aborted)throw idle.signal.reason;
+     if(e?.name==='TimeoutError'&&!stagingSignal.aborted)throw error('A download file took too long. Check your connection and try again.');
+     throw e;
+    }finally{clearTimeout(timer)}
+   }
+   // Abort the shared network signal on the first failure and join every
+   // worker, including already-started CacheStorage.put operations, before
+   // the incomplete release's staging cache can be deleted.
+   async function work(){
+    try{
+     for(;;){
+      const file=await take();if(!file)return;
+      try{await transfer(file)}finally{reserved-=file.bytes;receiving.delete(file.path);wake()}
+     }
+    }catch(e){if(!failed)failed=e;stagingAbort.abort()}
+   }
+   try{
+    await Promise.allSettled(Array.from({length:Math.min(workerCount,manifest.files.length)},()=>work()));
+    abort(signal); // A user's cancellation has one consistent outcome.
+    if(failed)throw failed;
+    abort(stagingSignal);
+    // Empty files add no bytes but must still have been verified.
+    if(completed!==manifest.files.length||loaded!==manifest.totalBytes)throw error('The download could not be completed.');
+    report('worker');
     await registerWorker(id,signal);abort(signal);
     const pointer={...manifest,cacheName:name,game};
     if(!await complete(pointer)||!await workerReady(id))throw error('The download could not be completed.');
