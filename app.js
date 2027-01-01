@@ -5,6 +5,7 @@ const home=document.querySelector('#home'),menu=document.querySelector('#menu'),
 let frame=document.querySelector('#game');
 const welcome=document.querySelector('#welcome'),welcomeActions=document.querySelector('#welcome-actions'),welcomeFooter=document.querySelector('#welcome-footer');
 const welcomeKey='switch-hub-welcome-dismissed-v1';
+let supportFromWelcome=false;
 let welcomeDismissed=false;try{welcomeDismissed=JSON.parse(localStorage.getItem(welcomeKey))===true}catch{}
 const hintHome=hint.parentElement;
 // Every save goes through here so a full or blocked browser store is visible
@@ -181,13 +182,20 @@ function openWelcome(){
  const intro=['Welcome. Play at your pace.',...['welcome-lead','welcome-note','welcome-credit','welcome-tab-note','welcome-practice'].map(id=>document.getElementById(id).textContent),'Choose Enter the Hub, or Enter and do not show again.'].join(' ');
  if(prefs.ttsEnabled){stop();say(intro,schedule)}
 }
+function closeWelcome(){
+ stop();welcome.close();document.body.classList.remove('welcome-open');
+ hintHome.append(hint);document.body.append(status,scanAnnouncement,statusAnnouncement);
+}
 function dismissWelcome(never){
  if(!welcome.open)return;
- stop();if(never){welcomeDismissed=store(welcomeKey,true)}
- welcome.close();document.body.classList.remove('welcome-open');
- hintHome.append(hint);document.body.append(status,scanAnnouncement,statusAnnouncement);
- show(rootPanel);
+ if(never){welcomeDismissed=store(welcomeKey,true)}
+ closeWelcome();show(rootPanel);
 }
+document.querySelector('#welcome-carers').addEventListener('click',()=>{
+ if(!welcome.open)return;
+ // This is an internal Hub screen, not a browser tab or a dismissal.
+ closeWelcome();supportFromWelcome=true;openSupport();
+});
 welcome.addEventListener('cancel',event=>{event.preventDefault();dismissWelcome(false)});
 for(const link of welcome.querySelectorAll('a[data-welcome-link]'))link.addEventListener('click',event=>{
  if(!navigator.onLine){event.preventDefault();announceStatus('Offline — links require internet.');say(status.textContent);return}
@@ -219,7 +227,7 @@ function save(){persist();if(panel===calibration)renderCalibration();else if(pan
 function renderSettings(){settingsControls.replaceChildren();button(settingsControls,prefs.autoScan?'Auto Scan: On':'Auto Scan: Off',()=>chooseMode({...prefs,autoScan:!prefs.autoScan}),'On: wait for the highlight. Off: Next switch moves the highlight.');button(settingsControls,'Scan: '+scanSeconds(),()=>{prefs={...prefs,scanInterval:prefs.scanInterval===5000?1000:prefs.scanInterval+1000};save()});button(settingsControls,'Speech: '+(prefs.ttsEnabled?'On':'Off'),()=>{prefs={...prefs,ttsEnabled:!prefs.ttsEnabled};save()});button(settingsControls,'Auto input: '+(prefs.autoInput==='dual'?'Select + Pause':'One switch'),()=>{
  const dual=prefs.autoInput!=='dual';
  chooseMode({...prefs,autoInput:dual?'dual':'single',spaceBrake:dual})
-},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Parents, teachers and carers',()=>openSupport(),'Game guide, options explained and research');button(settingsControls,settingsFromInfo?'Back to game information':'Back to games',()=>{if(settingsFromInfo){show(infoPanel);landOnChoice(infoControls.querySelector('[data-focus-key=info-settings]'))}else show(rootPanel)})}
+},'Automatic scanning only. One switch: either button chooses. Select + Pause: button 1 pauses or resumes, button 2 chooses.');button(settingsControls,'Test and calibrate switches',()=>{counts={Space:0,Enter:0,ignored:0};practiceHits=0;renderCalibration();show(calibration);say('Switch practice. With one switch, wait for the highlight and press your switch to choose. In manual scanning, Next moves and Select chooses. In Select plus Pause, button one pauses and button two chooses.')},'Check input and practise scanning');button(settingsControls,'Advanced accessibility',()=>{advancedPage='display';renderAdvanced();show(advanced)},'Display, speech and scanning');button(settingsControls,'Getting started',()=>openTutorial(),'Learn to scan and select');button(settingsControls,'Parents, teachers and carers',()=>{supportFromWelcome=false;openSupport()},'Game guide, options explained and research');button(settingsControls,settingsFromInfo?'Back to game information':'Back to games',()=>{if(settingsFromInfo){show(infoPanel);landOnChoice(infoControls.querySelector('[data-focus-key=info-settings]'))}else show(rootPanel)})}
 function updateReport(){
  report.textContent=nextName()+': '+counts.Space+' · '+selectName()+': '+counts.Enter+' · Filtered: '+counts.ignored+' · Practice selections: '+practiceHits;
 }
@@ -1277,6 +1285,10 @@ async function withCarers(use){
  }
  use(carers);
 }
+function supportBackButton(){
+ if(supportFromWelcome)button(supportControls,'Back to welcome',openWelcome);
+ else button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});
+}
 function openSupport(){
  supportView(carersTitle,'Find a game that suits the player, learn what each option does, and see the research behind the hub.');
  const list=(title,text,guides,description,label=title)=>button(supportControls,label,()=>withCarers(c=>openGuideList({title,text,guides:c[guides],back:openSupport,backLabel:backToCarers})),description);
@@ -1286,7 +1298,7 @@ function openSupport(){
  list('Practical advice','Setting up, planning a session, fixing problems and privacy.','practicalGuides','Set-up, sessions, problems and privacy');
  button(supportControls,'Player summaries',()=>openSupportPlayers(),'View existing local player slots');
  button(supportControls,'Manage profiles',openProfileAdmin,'Clear individual local hub profiles');
- button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});
+ supportBackButton();
  show(supportPanel);
 }
 // Six to a page keeps a round of scanning short.
@@ -1424,6 +1436,6 @@ async function commitProfileClear(i){
  const message=name+' has been cleared. '+(gone?'':'Some old game saves could not be deleted from this browser. No player can open them. ')+(activeReset?'Default accessibility settings are now active.':'The slot is available for a new player.')+' Other profiles and shared standalone saves are unchanged.';
  supportView('Profile cleared',message);
  button(supportControls,'Back to manage profiles',openProfileAdmin);
- button(supportControls,'Back to settings',()=>{renderSettings();show(settings)});
+ supportBackButton();
  show(supportPanel);stop();say(message,schedule);
 }

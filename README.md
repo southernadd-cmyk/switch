@@ -9,7 +9,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 ## Getting started
 
 1. [Open the Hub](https://southernadd-cmyk.github.io/switch/) in a modern browser. There is no account or installation.
-2. On the welcome screen, read about the project or follow the links to Benny's Hub, the GitHub project and the accessibility guide. Choose **Enter the Hub** or **Enter & don’t show again**; About → Welcome screen reopens it at any time.
+2. On the welcome screen, read about the project, visit Benny's Hub or the GitHub project, or open the Hub’s **Parents, teachers and carers** information. Choose **Enter the Hub** or **Enter & don’t show again**; About → Welcome screen reopens it at any time.
 3. Select **Start here** to practise with one or two switches, or **Select profile** to choose one of four local player slots. If a player has already played, Start here is also available in the game library.
 4. Connect your switches. Use **Accessibility settings → Test and calibrate switches → Choose switch keys** to configure a different keyboard or mouse mapping if needed. Configure your scan mode, speed, speech and input filtering before playing.
 5. Choose a game, read its information, then select Play. **Continue playing** opens the most recent game for the selected player; **Surprise me** suggests a game and never launches it without a choice.

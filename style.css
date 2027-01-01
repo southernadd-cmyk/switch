@@ -1011,7 +1011,7 @@ body.welcome-open{overflow:hidden}
 .welcome-links{display:grid;gap:8px}
 #welcome .welcome-link{
  display:flex;align-items:center;justify-content:space-between;gap:12px;
- min-height:48px;padding:10px 14px;text-decoration:none;background:var(--panel);
+ min-height:48px;padding:10px 14px;text-decoration:none;text-align:left;background:var(--panel);
  border:1px solid var(--line);border-radius:12px;color:var(--text);scroll-margin:12px
 }
 #welcome .welcome-link strong{display:block;font-size:16px;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
