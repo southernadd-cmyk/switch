@@ -3,20 +3,24 @@ import ts from 'typescript';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {parse} from 'parse5';
-// Nightingale checks in its release as one HTML file. Its first inline script
-// bundles meshoptimizer 1.3.0 and Three.js (including GLTFLoader), then the
-// game starts at the next statement, partway through the same HTML line.
-// Reviewed against Nightingale 44e97b219850770b8f3fe3a92169824a1601f991.
-// Exclude only this exact prefix. A vendor rebuild is audited in full until
-// the new boundary is reviewed. Authored code after it can change normally.
-function bundledVendorEnd(input,text){
- if(input.game!=='clockwork-nightingale-playtest'||input.path!=='index.html')return 0;
- const boundary=677462; // TypeScript uses UTF-16 source offsets.
- if(!text.startsWith('var Vt=s=>document.querySelector(s),',boundary))return 0;
- const digest=createHash('sha256').update(text.slice(0,boundary),'utf8').digest('hex');
- return digest==='cadaf4c2d5145b6869690c3245f29265fc85cacea25454255e7437d0001c93d0'?boundary:0;
+// Dawn Chorus originally kept its release in index.html. The loading
+// improvement in 97c89bd8398b2a00d8191ec26944d85530ee64a6 moved that same
+// script to engine.js, byte-for-byte through this reviewed vendor prefix.
+// It bundles meshoptimizer 1.3.0 and Three.js (including GLTFLoader), then
+// starts the authored game at the next statement, partway through a line.
+// A vendor rebuild is audited in full until its new boundary is reviewed.
+const DAWN_VENDOR=Object.freeze({
+ boundary:677462, // TypeScript uses UTF-16 source offsets.
+ marker:'var Vt=s=>document.querySelector(s),',
+ digest:'cadaf4c2d5145b6869690c3245f29265fc85cacea25454255e7437d0001c93d0'
+});
+function bundledVendorEnd(input,text,review){
+ if(input.game!=='clockwork-nightingale-playtest'||!['index.html','engine.js'].includes(input.path))return 0;
+ const {boundary,marker,digest}=review;
+ if(!text.startsWith(marker,boundary))return 0;
+ return createHash('sha256').update(text.slice(0,boundary),'utf8').digest('hex')===digest?boundary:0;
 }
-export function inventory(input){
+export function inventory(input,review=DAWN_VENDOR){
  const entries=[],parseErrors=[];
  const speechName=/^(?:speak(?:Text|Label|Line|Status|Help)?|say(?:Text|Label|Line)?|narrat(?:e|ion)|announce(?:Text|Status)?|hubSpeak|hubHelp|readAloud|queueSpeech|ttsSpeak|speechSynthesis\.speak)$/i;
  const candidate=s=>typeof s==='string'&&/[a-z]/i.test(s)&&s.trim().length>0;
@@ -120,7 +124,7 @@ export function inventory(input){
    if(n.tagName==='script'){
     const type=n.attrs?.find(a=>a.name==='type')?.value??'';
     const text=n.childNodes?.map(c=>c.value??'').join('')??'';
-    if(!n.attrs?.some(a=>a.name==='src')&&(!type||/^(module|text\/javascript|application\/javascript)$/.test(type)))script(text,input.path+'.js',(n.childNodes?.[0]?.sourceCodeLocation?.startLine??line)-1,bundledVendorEnd(input,text));
+    if(!n.attrs?.some(a=>a.name==='src')&&(!type||/^(module|text\/javascript|application\/javascript)$/.test(type)))script(text,input.path+'.js',(n.childNodes?.[0]?.sourceCodeLocation?.startLine??line)-1,bundledVendorEnd(input,text,review));
     else if(text.trim())entries.push({kind:'unprocessed-content',line,text:type});
     return;
    }
@@ -130,7 +134,7 @@ export function inventory(input){
    for(const c of n.childNodes??[])walk(c);
   }
   walk(doc);
- }else script(input.text,input.path);
+ }else script(input.text,input.path,0,bundledVendorEnd(input,input.text,review));
  return {entries,parseErrors};
 }
 if(process.argv[1]&&import.meta.url===new URL('file://'+process.argv[1]).href){
