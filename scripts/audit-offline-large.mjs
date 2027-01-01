@@ -1,6 +1,6 @@
 // Real versioned Hub + CacheStorage and Service Worker, exercising a
 // deterministic 906-file package matching Far Lantern's measured size.
-// Far Lantern itself is not listed or enabled by this phase-two fixture.
+// The deterministic large workload is a Pipes fixture, not Far Lantern game data.
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {createHash} from 'node:crypto';
