@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,webcrypto} from 'node:crypto';
-import {createOfflineManager,offlinePaths,offlineSupported,OFFLINE_DOWNLOAD_CONCURRENCY,OFFLINE_INFLIGHT_BYTES,offlineFileTimeout,OFFLINE_META} from '../offline-games.js';
+import {createOfflineManager,offlinePaths,offlineSupported,OFFLINE_DOWNLOAD_CONCURRENCY,OFFLINE_INFLIGHT_BYTES,offlineFileTimeout,offlineSize,OFFLINE_META} from '../offline-games.js';
 const digest=b=>createHash('sha256').update(b).digest('hex');
 const origin='https://example.test',id='pipes',root=origin+offlinePaths[id],base='switch-hub-offline-v1:'+id+':';
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -74,7 +74,7 @@ test('phase-two allowlist uses exact IDs and case-sensitive paths, excludes Far 
  assert.equal(offlinePaths.pipes,'/pipes/');assert.equal(offlinePaths['the-goblins-rest'],'/goblins-rest/');assert.equal(offlinePaths['football-manager'],'/footballManager/');
  for(const game of ['broom','headswap','swamp-gate','pipes','the-goblins-rest','football-manager'])assert.ok(offlineSupported(game));
  assert.equal(offlineSupported('far-lantern'),false);assert.equal(offlineSupported('footballManager'),false);assert.equal(offlineSupported('goblins-rest'),false);
- assert.equal(offlineFileTimeout(0),30000);assert.ok(offlineFileTimeout(16*1024*1024)>30000);assert.equal(offlineFileTimeout(64*1024*1024),20*60*1000);
+ assert.equal(offlineSize(52424177),'52.4 MB');assert.equal(offlineSize(524),'524 bytes');assert.equal(offlineFileTimeout(0),30000);assert.ok(offlineFileTimeout(16*1024*1024)>30000);assert.equal(offlineFileTimeout(64*1024*1024),20*60*1000);
 });
 test('bounded parallel downloader verifies 906 files, including empty assets, before atomic publication',async()=>{
  const f=fixture(),r=release('large',sizes(904)),progress=[];f.set(r);
@@ -120,7 +120,7 @@ test('quota check reserves space for the replacement while retaining the previou
  assert.equal((await f.pointer()).version,old.manifest.version);assert.equal((await f.manager.state(id)).ready,true);
  assert.deepEqual((await f.storage.keys()).filter(n=>n.startsWith(base)),[base+old.manifest.version]);
 });
-test('deterministic 906-file latency benchmark matches Far Lantern package size', {skip:process.env.OFFLINE_BENCHMARK!=='1'},async t=>{
+if(process.env.OFFLINE_BENCHMARK==='1')test('deterministic 906-file latency benchmark matches Far Lantern package size',async t=>{
  const target=52424177,label='bench',arr=Array.from({length:904},(_,i)=>35000+(i%23)*2000);
  const prelim=release(label,[]).manifest.totalBytes,delta=target-prelim-arr.reduce((n,b)=>n+b,0);
  arr[arr.length-1]+=delta;const r=release(label,arr);assert.equal(r.manifest.totalBytes,target);

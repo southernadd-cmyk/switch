@@ -59,7 +59,7 @@ async function bytesOf(response,max,signal,onBytes=()=>{},exact=false){
  const bytes=new Uint8Array(length);let offset=0;for(const part of parts){bytes.set(part,offset);offset+=part.length}return bytes;
 }
 const json=bytes=>JSON.parse(new TextDecoder().decode(bytes));
-export function offlineSize(bytes){return bytes===0?'0 KB':bytes>=1024*1024?(bytes/(1024*1024)).toFixed(1)+' MB':Math.max(1,Math.ceil(bytes/1024))+' KB'}
+export function offlineSize(bytes){return bytes<1000?bytes+' bytes':bytes>=1000000?(bytes/1000000).toFixed(1)+' MB':Math.round(bytes/1000)+' KB'}
 export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker,locks,subtle=globalThis.crypto?.subtle,estimate,now=()=>Date.now(),concurrency=OFFLINE_DOWNLOAD_CONCURRENCY}={}){
  const available=!!(storage&&serviceWorker&&locks&&subtle&&AbortSignal.timeout&&AbortSignal.any);
  const workerCount=Math.max(1,Math.min(OFFLINE_DOWNLOAD_CONCURRENCY,Number.isInteger(concurrency)?concurrency:OFFLINE_DOWNLOAD_CONCURRENCY));
@@ -189,6 +189,7 @@ export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker
    }
    try{
     await Promise.allSettled(Array.from({length:Math.min(workerCount,manifest.files.length)},()=>work()));
+    abort(signal); // A user's cancellation has one consistent outcome.
     if(failed)throw failed;
     abort(stagingSignal);
     // Empty files add no bytes but must still have been verified.
