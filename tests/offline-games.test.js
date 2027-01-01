@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash,webcrypto} from 'node:crypto';
-import {validateOfflineManifest,offlineFileUrl,offlineSupported} from '../offline-games.js';
+import {validateOfflineManifest,offlineFileUrl,offlinePaths,offlineSupported} from '../offline-games.js';
 const digest=x=>createHash('sha256').update(x).digest('hex');
 const records=[{path:'index.html',bytes:8,sha256:digest('12345678')},{path:'hub.config.json',bytes:2,sha256:digest('{}')},{path:'assets/first image.png',bytes:1,sha256:digest('x')}];
 const make=(files=records,overrides={})=>{
@@ -13,6 +13,16 @@ test('offline manifest canonical version, exact file records and safe encoded pa
  const result=await validate(make());assert.deepEqual(result.files,make().files.toSorted((a,b)=>a.path<b.path?-1:1));
  assert.equal(offlineFileUrl('https://example.test/broom/','assets/first image.png'),'https://example.test/broom/assets/first%20image.png');
  assert.ok(offlineSupported('broom'));assert.ok(offlineSupported('headswap'));assert.ok(offlineSupported('swamp-gate'));assert.equal(offlineSupported('__proto__'),false);assert.equal(offlineSupported('taxi'),true);assert.equal(offlineSupported('deadsignal'),false);
+});
+test('the three additional release IDs retain exact scopes and reject aliases or mismatched game manifests',async()=>{
+ for(const [id,path] of [['thornmoot','/thornmoot/'],['dr-gary-pringle','/afterstep-play/'],['merlin','/merlin/']]){
+  assert.equal(offlinePaths[id],path);
+  const raw=make(records,{gameId:id});
+  assert.equal((await validate(raw,id)).gameId,id);
+  assert.equal(offlineFileUrl('https://example.test'+path,'index.html'),'https://example.test'+path+'index.html');
+  await assert.rejects(()=>validate(raw,'broom'));
+ }
+ for(const id of ['Thornmoot','afterstep-play','drGaryPringle','Merlin'])await assert.rejects(()=>validate(make(records,{gameId:id}),id));
 });
 test('offline manifests reject unknown ids, mismatched versions and sums, no missing entry or config',async()=>{
  for(const raw of [make(records,{gameId:'taxi'}),make(records,{totalBytes:999}),make(records,{version:'0'.repeat(64)}),make(records,{entry:'game.html'}),make(records.filter(x=>x.path!=='hub.config.json')),make(records.filter(x=>x.path!=='index.html')),make([...records,records[0]])])await assert.rejects(()=>validate(raw));
