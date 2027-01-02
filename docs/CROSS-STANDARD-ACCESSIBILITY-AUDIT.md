@@ -1,6 +1,6 @@
-# Cross-standard accessibility audit — scope and initial evidence (18 December 2026)
+# Cross-standard accessibility audit — initial evidence (18 December 2026), scope updated 2 January 2027
 
-Internal project audit, not independent accreditation, a WCAG conformance statement, or an award. Scope: Switch Game Hub and the five current games (The Office Switch Edition, Switch Cab, Dead Signal, Oh No, Pipes!, and MERLIN), in the Hub and standalone; evaluate Benny's integration separately because its host and shared input implementation differ. Record exact release and deployment for each result.
+Internal project audit, not independent accreditation, a WCAG conformance statement, or an award. Current evaluation scope: the Switch Game Hub and all 21 titles in the [2 January 2027 release catalogue](../README.md#games), in the Hub and standalone, including optional offline download and disconnected recovery. The original 18 December audit concerned The Office Switch Edition, Switch Cab, Dead Signal, Oh No, Pipes! and MERLIN; retain its dated findings only for that scope. Evaluate Benny's integration separately because its host and shared input implementation differ. Record exact release and deployment for each result.
 
 ## Three distinct tracks
 
@@ -18,8 +18,8 @@ The following work packages group related guidelines for efficient testing; they
 
 | ID | Area | Existing project evidence (limited) | Required next evaluation |
 | --- | --- | --- | --- |
-| GAG-M01 | Motor: basic controls, target size, sensitivity and remapping | Hub scan and filter preferences; 40 entry layout samples in A04; Space/Enter mapping documented. | Sweep every route with physical one/two switches, verify large stable targets and input settings at each stage; assess remapping at game/host/device level, speed and haptics where present. |
-| GAG-M02 | Motor: alternatives to complex or repetitive actions | Discrete decisions, explicit pause/exit requirements; no universal full-play evidence. | Entire session without precision, holds, rapid/repeated/simultaneous presses, analogue or gesture. Exercise mouse/keyboard/touch and windowed use; review layout personalisation and macros separately. |
+| GAG-M01 | Motor: basic controls, target size, sensitivity and remapping | Hub scan and filter preferences; historical 40 entry layout samples in A04; Space/Enter mapping documented. | Sweep every route with physical one/two switches, verify large stable targets and input settings at each stage; assess remapping at game/host/device level, speed and haptics where present. |
+| GAG-M02 | Motor: alternatives to complex or repetitive actions | Discrete decisions, explicit pause/exit requirements; 42 representative browser-emulated offline journeys across all 21 games (2 January 2027), not universal full-play evidence. | Entire session without precision, holds, rapid/repeated/simultaneous presses, analogue or gesture. Exercise mouse/keyboard/touch and windowed use; review layout personalisation and macros separately. |
 | GAG-M03 | Motor: assistive devices, pacing, orientation | Maintainer-reported physical one- and two-switch tests of all 21 current Hub games (31 December 2026; see [dated evidence](../accessibility.md#evidence-available)). Earlier 14-game tests used a Pretorian SimplyWorks Switch Set (23 December); auto and manual scanning, brake, parking and speech wait exist. | Test real switch hardware and platform switch access, debounce and optional 500 ms post-acceptance cooldown (current Hub range is 50–300 ms), no-timing alternatives, portrait/landscape. Do not change existing defaults without regression tests. |
 | GAG-C01 | Cognitive: introductory experience and readable language | Hub tutorial and carers guidance, short selection labels, game-specific help targets. | Evaluate start-to-play friction, instructions, text pacing, readability, practice with no penalty and error/recovery feedback with players. |
 | GAG-C02 | Cognitive: context, memory and distraction | Game information and narration, preferences and some status inspection. | Review objective reminders, progress summaries, repeat instructions, contextual assistance, non-text reinforcement, save previews, background motion and optional distractions; inventory content warnings where relevant. |
@@ -28,7 +28,7 @@ The following work packages group related guidelines for efficient testing; they
 | GAG-H01 | Hearing: visual equivalents and audio controls | TTS and visible controls; speech audit includes optional speech. | Play muted; check essential speech, cues, alerts, speaker and sound direction, captions where relevant, separate audio control, stereo/mono choice and speech masking. |
 | GAG-S01 | Speech and communication | Core design uses buttons rather than required microphone input. | Confirm no essential speech recognition, inventory optional speech/chat/multiplayer; review alternative communication only where applicable. |
 | GAG-G01 | General: choice, preferences and support | Local profiles, settings, documentation and feedback routes; relaxed modes in some games. | Check setting persistence, gameplay difficulty/assists, autosave/manual save, safe skip and progress recovery for each game. |
-| GAG-G02 | General: lived experience | Limited maintainer-reported hardware tests. | Structured consent-based testing with disabled players across motor, sensory and cognitive needs. Record barriers and retest, without identifiable learner data. |
+| GAG-G02 | General: lived experience | Maintainer-reported one- and two-switch testing of all 21 games on 31 December 2026; independent lived-experience evaluation remains open. | Structured consent-based testing with disabled players across motor, sensory and cognitive needs. Record barriers and retest, without identifiable learner data. |
 
 ## AGI initial eligibility review
 
@@ -36,8 +36,8 @@ This is a shortlist and risk screen, not a list of awarded tags. Evaluate every 
 
 | Feature family (refer to official tag names) | Preliminary finding | Evidence needed before publishing |
 | --- | --- | --- |
-| Menu narration | Candidate across five games: historical speech coverage and voice tests. | Verify entire menu/notification journey, all settings and supported output; distinguish narration from actual screen-reader support. |
-| Digital button / keyboard play | Candidate for switch-first games; independent conventional keyboard route is still under development. | Complete core play and settings with each stated input method; verify no pointer-only blockers, and document any optional inaccessible content under the official criteria. |
+| Menu narration | Candidate for the original five games: historical speech coverage and voice tests. The 21-game offline audit exercised controlled voice availability, not complete audio/narration eligibility. | Verify entire menu/notification journey, all settings and supported output; distinguish narration from actual screen-reader support. |
+| Digital button / keyboard play | Candidate for switch-first games; automated native keyboard journeys covered the original five games in December. The 21-game offline switch journeys are keyboard-equivalent switch input, not general native keyboard or AT eligibility. | Complete core play and settings with each stated input method; verify no pointer-only blockers, and document any optional inaccessible content under the official criteria. |
 | No holds / no rapid presses / no motion or touch requirement | Candidate by design, not verified. | Play every critical route with discrete presses of unrestricted duration and no rapid sequences, gestures, touch or motion; verify pause/exit while moving and contextual actions. |
 | Mouse-only and touch-only play | Unverified. | Actual mouse and touch sessions including text entry, game action and exit; no keyboard dependence. |
 | Input remapping (basic or full) and stick inversion | Unverified; fixed Space/Enter mapping does not demonstrate remapping. | Test official scope and criteria independently; record missing features and relevance. |
@@ -51,6 +51,8 @@ This is a shortlist and risk screen, not a list of awarded tags. Evaluate every 
 
 ## Per-game priority journeys
 
+The [current 21-game acceptance targets](../accessibility.md#9-game-specific-acceptance-requirements) define the scope of representative game-specific checks in both switch modes, with native keyboard where implemented. Retain the original five priority journeys below as the 18 December baseline; expand criterion/guideline/tag records per title and release, without inferring eligibility from the offline audit.
+
 | Game | Priority gameplay evidence to gather (both switch modes + native keyboard where implemented) |
 | --- | --- |
 | The Office | Recruitment/inspection, manager identity, match setup and commentary, ringside decisions, tag match, results, pause and saved career. |
@@ -61,23 +63,24 @@ This is a shortlist and risk screen, not a list of awarded tags. Evaluate every 
 
 ### Initial Switch Cab source review — WCAG-01c / GAG-M02
 
-Review of current default-branch files, not an executed end-to-end test:
-- [Local input scanner](https://github.com/southernadd-cmyk/taxi/blob/main/js/input-scanning-voice.js) creates choice buttons outside tab order and consumes Enter/Space; [Hub scanner adapter](https://github.com/southernadd-cmyk/taxi/blob/main/js/hub-scan.js) also excludes its choices from the tab sequence. Native mode receiver is not yet implemented.
+Historical 18 December 2026 source review (not an executed end-to-end test at that time):
+- [Local input scanner](https://github.com/southernadd-cmyk/taxi/blob/main/js/input-scanning-voice.js) creates choice buttons outside tab order and consumes Enter/Space; [Hub scanner adapter](https://github.com/southernadd-cmyk/taxi/blob/main/js/hub-scan.js) also excludes its choices from the tab sequence. The native mode receiver was not implemented in this baseline.
 - [Driving pause](https://github.com/southernadd-cmyk/taxi/blob/main/js/menus.js) has a pointer pause button during movement, outside sequential tab focus. Provide keyboard access without a held key.
 - [Junction automation](https://github.com/southernadd-cmyk/taxi/blob/main/js/turns-carpool-police.js) can schedule automatic driving based on preferences. Native mode must prevent unexpected timed selection and preserve original switch-mode behaviour.
 
-These are actionable source findings, not verdicts that all game accessibility requirements fail. WCAG-01c remains open. Verify receiver and browser regressions before advertising the manifest capability.
+These were initial source findings, not verdicts that all game accessibility requirements fail. The subsequent [Switch Cab #123](https://github.com/southernadd-cmyk/switch/pull/123) automated native keyboard journey passed; the [WCAG register](WCAG-2.2-AA-GAP-REGISTER.md#subsequent-remediation-evidence) records the original five receiver journeys and their limits. Recheck the actual release and critical routes; manual AT evaluation remains open.
 
 ## Existing cross-track evidence and limitations
 
-- Hub WCAG-01a [#120](https://github.com/southernadd-cmyk/switch/pull/120) and WCAG-01b [#121](https://github.com/southernadd-cmyk/switch/pull/121) added session-native navigation and an opt-in game launch contract. [Hub checks for #121](https://github.com/southernadd-cmyk/switch/actions/runs/50290729423) passed. This does not demonstrate that games receive or implement that mode.
+- Hub WCAG-01a [#120](https://github.com/southernadd-cmyk/switch/pull/120) and WCAG-01b [#121](https://github.com/southernadd-cmyk/switch/pull/121) added session-native navigation and an opt-in game launch contract. [Hub checks for #121](https://github.com/southernadd-cmyk/switch/actions/runs/50290729423) passed. Those Hub changes alone did not demonstrate that games received or implemented that mode. Subsequent original five-game browser journeys are recorded in the WCAG register.
 - [WCAG evidence register](WCAG-2.2-AA-GAP-REGISTER.md), [TTS audit](TTS-AUDIT.md) and [accessibility specification](../accessibility.md) document historical coverage; entry layout and simulated controls cannot establish full-play, real AT or physical-switch coverage.
+- The [2 January 2027 offline release record](../README.md#verified-offline-release-2-january-2027) documents 42 representative browser-emulated journeys: every current game in both switch modes, before first launch explicit installation, disconnected play, supported save/cold resume and return. Controlled voice availability is not audible playback verification. Actual mobile OS switch access, screen readers, independent disabled-player evaluation and the [WCAG evidence matrix (#118)](https://github.com/southernadd-cmyk/switch/issues/118) remain open; no AGI tag, WCAG verdict or GAG completion status follows automatically.
 - Store findings at the criterion/guideline/tag level by game and release: source ID/link, exact tested build, host, device/AT, browser, viewport, settings, task, expectation, observation, evidence, outcome, severity, issue/PR, retest. For not applicable, record scope reasoning. For AGI verified, list evidence for each official subrequirement.
 - Prioritise remediation across the three tracks by player impact, reuse evidence where appropriate, keep independent outcomes, and record unresolved limitations in player-facing documentation. If AGI tags are later displayed, use official wording, distinguish them from project-specific switch features, provide the official link, and keep them discoverable within two interactions.
 
 ## Next increments
 
-1. WCAG-01c: first native receiver (Switch Cab), tests for focus and all critical routes; preserve physical-switch contract.
+1. WCAG-01: retain the five original automated receiver regressions; extend native keyboard/AT coverage to the current catalogue and test focus and all critical routes without regressing either switch mode.
 2. GAG motor baseline: full switch journey runs, physical device and cooldown review, including the other games; populate individual checklist rows from the official list.
 3. Complete WCAG visual, state, timing and structural work packages alongside cognitive/vision/hearing GAG checks.
 4. Assess each AGI technical criterion for each title; publish supported labels only after evidence review.
