@@ -221,6 +221,150 @@ try{
   await click(page,'#menu','Accessibility settings');await page.locator('#settings button').filter({hasText:'Auto Scan'}).click();
   assert.equal(await page.locator('#mode-check').isVisible(),false);assert.equal(await mode(page),'manual');
  });
+ const setup=async page=>{await click(page,'#menu','Accessibility settings');await click(page,'#settings','Set up switches');await shown(page,'#switch-setup')};
+ const rolePress=async(page,key)=>{await page.clock.runFor(500);await page.keyboard.press(key)};
+ const savedPrefs=page=>page.evaluate(()=>localStorage.getItem('switch-hub-v1'));
+ await check('direct setup from Start here and default manual two-switch trial',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});
+  const before=await savedPrefs(page);
+  await scanChoose(page,'#menu','Start here');await shown(page,'#tutorial');
+  await scanChoose(page,'#tutorial','Set up switches');await shown(page,'#switch-setup');
+  assert.match(await page.locator('#switch-setup-text').innerText(),/Saved mode: One switch/);
+  assert.match(await page.locator('#switch-setup-text').innerText(),/leave Left click unmapped/i);
+  await scanChoose(page,'#switch-setup','Next + Select');await shown(page,'#mode-check');
+  assert.equal(await savedPrefs(page),before);assert.equal(await page.locator('#home-shortcut').getAttribute('aria-disabled'),'true');
+  await page.locator('#home-shortcut').evaluate(b=>b.click());await shown(page,'#mode-check');
+  await click(page,'#mode-check-controls','Keep this mode');await rolePress(page,'Enter');assert.equal(await savedPrefs(page),before);
+  await rolePress(page,'Space');assert.match(await page.locator('#mode-check .scanned').innerText(),/Keep this mode/);
+  await click(page,'#mode-check-controls','Keep this mode');assert.equal(await savedPrefs(page),before);
+  await rolePress(page,'Enter');await shown(page,'#switch-setup');assert.equal(await mode(page),'manual');
+  assert.equal(await page.locator('#switch-setup [aria-pressed=true] strong').textContent(),'Two switches — Next + Select');
+  assert.deepEqual(await saved(page),['Space','Enter']);
+  await click(page,'#switch-setup-controls','Test and map switches');await shown(page,'#calibration');
+  await rolePress(page,'Space');await rolePress(page,'Enter');
+  assert.match(await page.locator('#switch-report').textContent(),/Space: 1 · Enter: 1.*Practice selections: 1/);
+  await click(page,'#calibration-controls','Back to switch setup');await shown(page,'#switch-setup');
+  await click(page,'#switch-setup-controls','Practise without changing settings');await shown(page,'#tutorial');
+  await click(page,'#tutorial-controls','Back to switch setup');await shown(page,'#switch-setup');assert.equal(await mode(page),'manual');
+  await click(page,'#switch-setup-controls','Back');await shown(page,'#tutorial');
+  await click(page,'#tutorial-controls','Back to games');await shown(page,'#menu');
+  await page.reload();assert.equal(await mode(page),'manual');
+ });
+ await check('pointer-started explicit setup rolls back on timeout, Escape or reload',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});await setup(page);
+  const before=await savedPrefs(page);
+  await page.locator('#switch-setup-controls button').filter({hasText:'Next + Select'}).click();
+  await shown(page,'#mode-check');assert.equal(await savedPrefs(page),before);
+  await rolePress(page,'Space');assert.match(await page.locator('#mode-check .scanned').innerText(),/Keep this mode/);
+  await page.clock.fastForward(35000);await shown(page,'#switch-setup');assert.equal(await savedPrefs(page),before);
+  await click(page,'#switch-setup-controls','Next + Select');await page.keyboard.press('Escape');await shown(page,'#switch-setup');assert.equal(await savedPrefs(page),before);
+  await click(page,'#switch-setup-controls','Next + Select');await page.reload();assert.equal(await savedPrefs(page),before);
+ });
+ await check('optional Select + Pause confirms both roles and never changes mapped keys',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',scanInterval:1000,nextKey:'KeyA',selectKey:'F8'},{clock:true});await setup(page);
+  const before=await savedPrefs(page);await click(page,'#switch-setup-controls','Select + Pause');await shown(page,'#mode-check');
+  await page.clock.runFor(1000);await rolePress(page,'F8');assert.equal(await savedPrefs(page),before,'Select alone cannot keep the optional two-switch mode');
+  await rolePress(page,'a');assert.match(await page.locator('#status').textContent(),/Scanning paused/);await rolePress(page,'a');
+  for(let i=0;i<10&&!await page.locator('#mode-check .scanned').filter({hasText:'Keep this mode'}).count();i++)await page.clock.runFor(1000);
+  await page.keyboard.press('F8');await shown(page,'#switch-setup');assert.equal(await mode(page),'dual');assert.deepEqual(await saved(page),['KeyA','F8']);
+  await click(page,'#switch-setup-controls','One switch');assert.equal(await mode(page),'single');assert.deepEqual(await saved(page),['KeyA','F8']);
+ });
+ await check('shared pointer click remains direct unless mapped; mapped click uses switch roles',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});await setup(page);
+  await click(page,'#switch-setup-controls','Test and map switches');await shown(page,'#calibration');
+  const target=page.locator('#calibration-controls button').filter({hasText:'Practice target'}),box=await target.boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.up();
+  assert.match(await page.locator('#switch-report').textContent(),/Space: 0 · Enter: 0.*Practice selections: 1/);
+  assert.deepEqual(await saved(page),['Space','Enter']);
+  await click(page,'#calibration-controls','Choose switch keys');await click(page,'#switch-keys-controls','Set both buttons');
+  assert.equal(await page.locator('#home-shortcut').getAttribute('aria-disabled'),'true');
+  await page.locator('#home-shortcut').evaluate(b=>b.click());assert.match(await cancelTitle(page),/button 1/);
+  await page.clock.runFor(500);await page.mouse.click(640,690,{button:'left'});await page.clock.runFor(500);await page.mouse.click(640,690,{button:'right'});
+  await page.clock.runFor(500);await page.mouse.click(640,690,{button:'right'});assert.deepEqual(await saved(page),['MouseLeft','MouseRight']);
+  await page.locator('#switch-keys-controls button').filter({hasText:'Back to switch test'}).click({modifiers:['Shift']});
+  await page.locator('#calibration-controls button').filter({hasText:'Back to switch setup'}).click({modifiers:['Shift']});
+  await page.locator('#switch-setup-controls button').filter({hasText:'Next + Select'}).click({modifiers:['Shift']});await shown(page,'#mode-check');
+  const logo=await page.locator('#home-shortcut').boundingBox();
+  await page.clock.runFor(500);await page.mouse.click(logo.x+10,logo.y+10,{button:'left'});
+  assert.match(await page.locator('#mode-check .scanned').innerText(),/Keep this mode/);
+  await page.clock.runFor(500);await page.mouse.click(logo.x+10,logo.y+10,{button:'right'});await shown(page,'#switch-setup');assert.equal(await mode(page),'manual');
+  await page.locator('#home-shortcut').click({modifiers:['Shift']});await shown(page,'#home');assert.deepEqual(await saved(page),['MouseLeft','MouseRight']);
+ });
+ await check('logo opens Home for pointer and native keyboard but not scans or active game',async()=>{
+  const page=await open({autoScan:false,ttsEnabled:false});
+  const before=await savedPrefs(page);assert.equal(await page.locator('#home-shortcut').getAttribute('aria-label'),'Home — Switch Game Hub');
+  for(let i=0;i<15;i++){await page.waitForTimeout(100);await page.keyboard.press('Space');assert.equal(await page.locator('#home-shortcut.scanned').count(),0)}
+  await page.locator('#home-shortcut').click();await shown(page,'#home');assert.equal(await savedPrefs(page),before);
+  await click(page,'#home','Choose a game');await play(page);
+  assert.equal(await page.locator('#home-shortcut').getAttribute('aria-disabled'),'true');
+  await page.locator('#home-shortcut').evaluate(b=>b.click());await shown(page,'#player');
+  await page.locator('#back').click();await shown(page,'#menu');
+  await click(page,'#menu','Accessibility settings');await click(page,'#settings','Keyboard navigation: Off');
+  await page.locator('#settings').focus();await page.keyboard.press('Shift+Tab');
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'home-shortcut');
+  await page.keyboard.press('Enter');await shown(page,'#home');assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
+  await click(page,'#home','Choose a game');await page.locator('#home-shortcut').focus();await page.keyboard.press('Space');await shown(page,'#home');
+  await page.goto(url.split('?')[0]);await page.locator('#welcome').waitFor();
+  assert.equal(await page.locator('#home-shortcut').getAttribute('aria-disabled'),'true');
+  await page.locator('#home-shortcut').evaluate(b=>b.click());assert.ok(await page.locator('#welcome').isVisible());
+ });
+ await check('setup remains keyboard reachable and responsive without changing saved input',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});
+  await click(page,'#menu','Accessibility settings');await click(page,'#settings','Keyboard navigation: Off');
+  const start=page.locator('#settings-controls button').filter({hasText:'Set up switches'});
+  await start.focus();await page.keyboard.press('Space');await shown(page,'#switch-setup');
+  for(const [width,height] of [[1280,720],[390,844],[320,720]]){
+   await page.setViewportSize({width,height});
+   assert.ok(await page.locator('#switch-setup-controls button').evaluateAll(bs=>bs.every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.width>=24&&r.height>=24})),width+' setup controls fit horizontally');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  }
+  const manual=page.locator('#switch-setup-controls button').filter({hasText:'Next + Select'});
+  await manual.focus();await page.keyboard.press('Enter');await shown(page,'#mode-check');
+  assert.equal(await mode(page),'single');assert.equal(await page.locator('#switch-mode').textContent(),'Two switch mode');
+  await rolePress(page,'Space');await rolePress(page,'Enter');await shown(page,'#switch-setup');
+  assert.equal(await mode(page),'manual');assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
+ });
+ await check('touching the logo returns to Home even with a mouse-based switch mapping',async()=>{
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,serviceWorkers:'block'});
+  const page=await context.newPage();await page.addInitScript(()=>{if(window===top&&!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,nextKey:'MouseLeft',selectKey:'MouseRight'}))});
+  await page.goto(url);await page.waitForFunction(()=>document.querySelector('#menu .comic-game'));
+  const box=await page.locator('#home-shortcut').boundingBox();assert.ok(box.width>=44&&box.height>=44);
+  await page.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await shown(page,'#home');
+  assert.deepEqual(await saved(page),['MouseLeft','MouseRight']);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),390);
+ });
+ await check('pointer-only targets, information, settings, game click and Home are independent of the scan',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',scanInterval:1000},{clock:true});
+  await page.clock.runFor(1000);
+  assert.equal(await page.locator('#menu .scanned').getAttribute('data-speech'),'Start here');
+  await page.locator('#menu [data-game=taxi]').click();await shown(page,'#game-info');
+  assert.equal(await page.locator('#info-title').textContent(),'Switch Cab');
+  await page.clock.runFor(1000);assert.match(await page.locator('#info-controls .scanned').textContent(),/Play Switch Cab/);
+  await page.locator('#info-controls button').filter({hasText:'Accessibility settings'}).click();await shown(page,'#settings');
+  await page.clock.runFor(1000);assert.match(await page.locator('#settings .scanned').textContent(),/Set up switches/);
+  await page.locator('#settings-controls button').filter({hasText:'Speech: Off'}).click();assert.ok(await page.locator('#settings-controls button').filter({hasText:'Speech: On'}).isVisible());
+  await page.locator('#settings-controls button').filter({hasText:'Speech: On'}).click();await page.locator('#settings-controls button').filter({hasText:'Back to game information'}).click();await shown(page,'#game-info');
+  assert.equal(await page.locator('#info-title').textContent(),'Switch Cab');
+  await page.locator('#info-controls button').filter({hasText:'Play Switch Cab'}).click();await page.frameLocator('#game').locator('h1').waitFor();
+  const game=page.frames()[1];await game.evaluate(()=>{log.length=0});
+  const box=await game.locator('#b').boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();await page.mouse.up();
+  const events=await game.evaluate(()=>log.splice(0));assert.ok(events.includes('click'));assert.ok(!events.some(e=>e.startsWith('keydown:')));
+  await page.locator('#back').click();await shown(page,'#menu');await page.locator('#home-shortcut').click();await shown(page,'#home');
+  await page.locator('#home button').filter({hasText:'Choose a game'}).click();await shown(page,'#menu');
+  assert.deepEqual(await saved(page),['Space','Enter']);
+ });
+ await check('mapped left click can be explicitly restored to ordinary pointer clicking',async()=>{
+  const page=await open({autoScan:true,autoInput:'single',nextKey:'MouseLeft',selectKey:'F8',scanInterval:1000},{clock:true});await setup(page);
+  assert.match(await page.locator('#switch-setup-text').textContent(),/acts on the highlighted choice, not the pointer/);
+  await page.locator('#switch-setup-controls button').filter({hasText:'Change mapped left click'}).click({modifiers:['Shift']});
+  await shown(page,'#switch-keys');assert.match(await page.locator('#switch-keys-text').textContent(),/reset both keys and restore ordinary clicking/);
+  // Nothing changes merely by opening the mapping page. The deliberate reset
+  // action is the existing standard-key reset, not an implicit switch change.
+  assert.deepEqual(await saved(page),['MouseLeft','F8']);
+  await page.locator('#switch-keys-controls button').filter({hasText:'Use Space and Enter'}).click({modifiers:['Shift']});
+  assert.deepEqual(await saved(page),['Space','Enter']);
+  await page.locator('#home-shortcut').click();await shown(page,'#home');
+ });
  // Player 1 plays with one switch; player 2 is already saved with other settings.
  const withPlayers=(first,second)=>open({autoScan:true,autoInput:'single',scanInterval:1000,...first},{clock:true}).then(async page=>{
   await page.evaluate(second=>{const p=JSON.parse(localStorage.getItem('switch-hub-v1'));localStorage.setItem('switch-hub-profiles-v1',JSON.stringify({selected:0,slots:[p,{...p,nextKey:'Space',selectKey:'Enter',...second},null,null]}))},second);
