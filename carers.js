@@ -183,7 +183,7 @@ export const optionGuides=[
  ]},
  {id:'keyboard',title:'Keyboard, touch and mouse',description:'Playing without switches, or with a helper',pages:[
   'Touch and mouse always work in the hub, so a helper can point at a choice without changing the player’s settings. If you make left click a switch, hold Shift for an ordinary click.',
-  'Open Accessibility settings → Keyboard navigation: On for a keyboard or screen reader. Tab moves, Shift + Tab goes back and Enter chooses. In games with a highlight, use Space to move it and Enter to choose. Shift + Escape returns to the Hub. Reload to restore switch scanning.'
+  'For a keyboard or screen reader, open Accessibility settings and turn on Keyboard navigation. Tab moves, Shift + Tab goes back and Enter chooses. In games with a highlight, use Space to move it and Enter to choose. Shift + Escape returns to the Hub. Reload to restore switch scanning.'
  ]},
  {id:'players',title:'Players and games',description:'Where settings are saved and what games use',pages:[
   'Settings are saved for each player on this browser. There are four player slots, so people who share a device can each keep their own speed, voice and switches. Pick the right player before you change anything.',

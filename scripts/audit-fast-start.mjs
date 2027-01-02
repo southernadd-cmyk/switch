@@ -90,9 +90,19 @@ try{
  assert.equal(requests.filter(r=>r.includes('/switch/previews/broom.webp?asset=')).length,coverBefore,'Unchanged cover downloaded again');
  assert.equal(await page.frameLocator('#game').getByRole('heading',{name:'Game loaded'}).count(),1,'Open game survives update');
  cover=assets['previews/office.webp'];assert.notEqual(sha(cover),sha(originalCover));
- await returning.reload();await returning.locator('#menu [data-game=broom]').click();await returning.waitForFunction(()=>document.querySelector('#info-image')?.naturalWidth>0);
+ // Check the new artwork on a fresh visit in the same browser context.
+ // This keeps the same worker and media cache without interrupting requests
+ // from the preceding visit. The original game stays open throughout.
+ const changed=await context.newPage();
+ await changed.goto(url,{waitUntil:'domcontentloaded'});
+ assert.ok(await changed.evaluate(()=>!!navigator.serviceWorker.controller));
+ await changed.locator('#menu [data-game=broom]').click();
  const newKey=origin+'/switch/previews/broom.webp?asset='+sha(cover);
- assert.ok(await returning.evaluate(async key=>{const r=await fetch(key);return r.ok},newKey));
+ await changed.waitForFunction(key=>{
+  const image=document.querySelector('#info-image');
+  return image?.currentSrc===key&&image.complete&&image.naturalWidth>0;
+ },newKey);
  assert.ok(requests.includes('/switch/previews/broom.webp?asset='+sha(cover)),'Changed artwork should fetch new content');
+ assert.equal(await page.frameLocator('#game').getByRole('heading',{name:'Game loaded'}).count(),1,'Open game survives cover update');
  console.log('PASS unchanged fonts and covers survive shell updates; changed cover gets a new content key; running game stays open');
 }finally{await browser.close();server.closeAllConnections();server.close()}
