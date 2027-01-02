@@ -17,7 +17,7 @@ const ids=['broom','headswap','pipes','scree','taxi','merlin'], releases=new Map
 const config=(id,title)=>({schemaVersion:1,id,title,description:'A deterministic game fixture for the Hub.',version:'1',launchPath:'./',standalone:true,profileSaves:1,hubs:{switch:true,benny:false}});
 for(const [i,id] of ids.entries()){
  const raw=config(id,'Fixture '+String.fromCharCode(65+i));
- const assets={'index.html':Buffer.from('<!doctype html><html lang="en"><title>Game fixture</title><h1>Game fixture</h1><button>Return to Hub</button></html>'),'hub.config.json':Buffer.from(JSON.stringify(raw)),'extra.js':Buffer.from('/* '+id+' */')};
+ const assets={'index.html':Buffer.from('<!doctype html><html lang="en"><title>Game fixture</title><h1>Game fixture</h1><button id="return">Return to Hub</button><script src="extra.js"></script></html>'),'hub.config.json':Buffer.from(JSON.stringify(raw)),'extra.js':Buffer.from('/* '+id+' */ document.querySelector("#return").onclick=()=>parent.postMessage({action:"focusBackButton"},location.origin);')};
  const files=Object.keys(assets).sort().map(path=>({path,bytes:assets[path].length,sha256:hash(assets[path])}));
  releases.set(id,{raw,assets,manifest:{schemaVersion:1,gameId:id,version:hash(JSON.stringify(files)),entry:'index.html',files,totalBytes:files.reduce((n,f)=>n+f.bytes,0)}});
 }
@@ -191,7 +191,16 @@ try{
  await settings(p);assert.match(await p.locator('#offline-text').innerText(),/5 of 6 downloads ready/);
  await select(p,'Fixture B');assert.match(await p.locator('#offline-text').innerText(),/incomplete/);
  assert.equal(await p.getByRole('button',{name:'Play offline',exact:true}).count(),0);
- await select(p,'Back');await select(p,'Back to settings');await select(p,'Back to games');
+ await select(p,'Back');await select(p,'More downloads');
+ // Play from the second page of Manage downloads. The actual game Exit
+ // returns to the same manager page and title, rather than the catalogue.
+ await select(p,'Fixture F');await select(p,'Play offline');
+ await p.locator('#status').filter({hasText:'Playing Fixture F'}).waitFor();
+ await p.frameLocator('#game').getByRole('button',{name:'Return to Hub'}).click();
+ await p.locator('#offline-controls .scanned strong').filter({hasText:'Fixture F'}).waitFor();
+ assert.match(await p.locator('#offline-text').innerText(),/Page 2 of 2/);
+ assert.equal(await p.locator('#menu').isVisible(),false);
+ await select(p,'Back to settings');await select(p,'Back to games');
  // Cold direct offline link works and not-downloaded link returns safely.
  await p.close();p=await ctx.newPage();await p.goto(entry+'?game=broom');
  await p.locator('#info-title').filter({hasText:'Fixture A'}).waitFor();assert.equal(await p.locator('#player').isVisible(),false);
@@ -240,6 +249,14 @@ try{
  await mobile.close();disconnect=true;await phone.setOffline(true);
  mobile=await phone.newPage();await mobile.goto(entry);await checkContinue(mobile,'broom',{auto:true});
  await mobile.locator('#back').click();await mobile.locator('#home').waitFor();
+ // Repeat via the compact one-switch interface and real iframe exit.
+ await select(mobile,'Accessibility settings',true);await select(mobile,'Manage downloads',true);
+ await select(mobile,'Fixture A',true);await select(mobile,'Play offline',true);
+ await mobile.locator('#status').filter({hasText:'Playing Fixture A'}).waitFor();
+ await mobile.frameLocator('#game').getByRole('button',{name:'Return to Hub'}).click();
+ await mobile.locator('#offline-controls .scanned strong').filter({hasText:'Fixture A'}).waitFor();
+ assert.equal(await mobile.locator('#home').isVisible(),false);
+ assert.match(await mobile.locator('#offline-text').innerText(),/Page 1 of 1/);
  // A different active player has no available recents; do not borrow P1's
  // history even though downloads are shared. Offer clear discovery guidance.
  await mobile.evaluate(()=>{localStorage.setItem('switch-hub-recent-v1',JSON.stringify([['broom'],['headswap'],[],[]]));const prefs=JSON.parse(localStorage.getItem('switch-hub-v1'));localStorage.setItem('switch-hub-profiles-v1',JSON.stringify({selected:1,slots:[prefs,prefs,null,null]}));});
