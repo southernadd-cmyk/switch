@@ -160,9 +160,47 @@ When reporting a problem, include the game, browser/device, switch mode, access 
 
 ## Offline play
 
-Broom, Stop!, Headswap, The Swamp Gate, Oh No, Pipes!, The Goblin’s Rest, Football Manager 1990, Far Lantern, Hell Descent, Scree!, Switch Cab, Thornmoot, Dr Gary Pringle, MERLIN - The Battle of Camlann, SCP: Unremembered, Dead Signal, Ink & Ember, Dawn Chorus, Beneath a Steel Sky, The Office — Switch Edition, Scrapzilla and Civilization II — Switch Edition are available as optional downloads in compatible browsers. Open a game’s information page, select **Offline options**, check the download size, and confirm. Once verification finishes, **Play offline** uses the stored release even with the connection switched off. The Hub remains available on a return visit after it has finished saving its own launcher files. No game is downloaded automatically.
+All 21 games in the current catalogue support optional offline downloads in compatible browsers. Open a game’s information page, select **Offline options**, check the download size, and confirm. Once verification finishes, **Play offline** uses the stored release even with the connection switched off. The Hub remains available on a return visit after it has finished saving its own launcher files. No game is downloaded automatically.
 
 - A download belongs to this browser and is shared by its player profiles. Game saves remain separate: removing a download does not remove saved progress.
 - Downloads are versioned and checked file by file. **Check for update** tells you if a new release is available; confirming an update replaces the download only after the replacement is verified. Cancel a download before completion to keep the previous release.
 - A download may need repair if the browser clears or evicts storage. Browser storage limits vary. An update needs room for the previous download and its verified replacement until the update finishes. Keep the Hub open during downloads, and reconnect to repair an incomplete download. Large files may take time; the progress display separates received bytes from verified files.
-- These twenty-one games are the offline-play titles in this release; other games still need a connection. Offline voice availability depends on the device. When no local speech voice is available, switch scanning remains usable and visible text remains available.
+- Offline speech depends on the device. A network-dependent voice is not used for offline speech; a local voice can be used instead without changing the saved voice preference. If no local voice is available, scanning remains usable and visible text remains available. Some games show the speech availability note in Settings or Help.
+
+### Verified offline release (2 January 2027)
+
+The live Hub release (shell `259b61e96b952e05`) passed **42 browser-emulated gameplay journeys**: every game in both one-switch automatic scanning and two-switch manual scanning. Fresh isolated browser profiles installed each package before playing, disconnected the network, made real gameplay decisions, checked profile-specific progress, cold-reopened and resumed at the supported save point, and returned to the Hub. Gameplay ran from the installed packages; optional cover and network-first navigation requests could still be attempted while offline, but no successful uncached runtime requests or gameplay page errors were observed. This is automated browser evidence; the separate maintainer-reported physical-switch tests of 31 December 2026 still stand as reported above. It does not certify physical hardware, audible speech quality or every possible playthrough.
+
+The following are the public package manifests checked on 2 January. Each game passed both modes. Sizes are decimal (1 MB = 1,000,000 bytes); the exact manifest payload excludes the Hub launcher, optional enhanced voices, browser overhead and temporary space required for updates. Current package sizes and versions can change.
+
+| Game (current manifest) | Files | Payload bytes | Approx. MB |
+| --- | ---: | ---: | ---: |
+| [Beneath a Steel Sky](https://southernadd-cmyk.github.io/bass/offline-manifest.json) | 53 | 94,946,539 | 94.95 |
+| [Broom, Stop!](https://southernadd-cmyk.github.io/broom/offline-manifest.json) | 25 | 514,893 | 0.51 |
+| [Civilization II — Switch Edition](https://southernadd-cmyk.github.io/civ2/offline-manifest.json) | 1,893 | 109,172,482 | 109.17 |
+| [Dawn Chorus](https://southernadd-cmyk.github.io/clockwork-nightingale-playtest/offline-manifest.json) | 98 | 12,617,189 | 12.62 |
+| [Dead Signal](https://southernadd-cmyk.github.io/deadsignal/offline-manifest.json) | 101 | 16,936,098 | 16.94 |
+| [Dr Gary Pringle](https://southernadd-cmyk.github.io/afterstep-play/offline-manifest.json) | 48 | 10,310,659 | 10.31 |
+| [Far Lantern](https://southernadd-cmyk.github.io/far-lantern/offline-manifest.json) | 906 | 52,424,177 | 52.42 |
+| [Football Manager 1990](https://southernadd-cmyk.github.io/footballManager/offline-manifest.json) | 17 | 674,264 | 0.67 |
+| [The Goblin’s Rest](https://southernadd-cmyk.github.io/goblins-rest/offline-manifest.json) | 15 | 321,283 | 0.32 |
+| [Headswap](https://southernadd-cmyk.github.io/headswap/offline-manifest.json) | 9 | 460,757 | 0.46 |
+| [Hell Descent](https://southernadd-cmyk.github.io/doom/offline-manifest.json) | 381 | 2,221,438 | 2.22 |
+| [Ink & Ember](https://southernadd-cmyk.github.io/ink-ember-unity/offline-manifest.json) | 55 | 19,153,742 | 19.15 |
+| [MERLIN - The Battle of Camlann](https://southernadd-cmyk.github.io/merlin/offline-manifest.json) | 164 | 10,888,966 | 10.89 |
+| [The Office — Switch Edition](https://southernadd-cmyk.github.io/wrestler/switch/offline-manifest.json) | 1,093 | 36,415,546 | 36.42 |
+| [Oh No, Pipes!](https://southernadd-cmyk.github.io/pipes/offline-manifest.json) | 21 | 879,799 | 0.88 |
+| [SCP: Unremembered](https://southernadd-cmyk.github.io/scp/offline-manifest.json) | 54 | 18,065,894 | 18.07 |
+| [Scrapzilla](https://southernadd-cmyk.github.io/scrapzilla/offline-manifest.json) | 8 | 21,168,409 | 21.17 |
+| [Scree!](https://southernadd-cmyk.github.io/scree/offline-manifest.json) | 24 | 1,628,336 | 1.63 |
+| [The Swamp Gate](https://southernadd-cmyk.github.io/swamp-gate/offline-manifest.json) | 36 | 589,356 | 0.59 |
+| [Switch Cab](https://southernadd-cmyk.github.io/taxi/offline-manifest.json) | 51 | 5,232,462 | 5.23 |
+| [Thornmoot](https://southernadd-cmyk.github.io/thornmoot/offline-manifest.json) | 53 | 6,777,654 | 6.78 |
+| **All 21 games** | **5,105** | **421,399,943** | **421.40** |
+
+**What the audit establishes and its limits:**
+
+- Resume follows each game's own save rules: Headswap resumes at the fight-start checkpoint, and The Goblin’s Rest at the morning/completed-day checkpoint, not an unfinished service. Other games resumed at supported checkpoints; this is not a promise of arbitrary mid-action saving.
+- Local-only speech and unavailable-speech behaviour were checked using simulated browser voices. Headswap does not explicitly announce that local speech is unavailable; Pipes provides the unavailable-speech message on demand via Help. Visible controls remained usable.
+- Beneath a Steel Sky used the live Hub and public non-original files. Its 17 original-file paths used exact bytes from an authorised local archive, checked against public manifest hashes and public HEAD metadata; the original public file bodies were not fetched. Hell Descent used nine music files from its existing authorised repository as the installation fixture, with other runtime files fetched from its live deployment.
+- SCP: Unremembered's fresh journeys used the painted 2D mode; its optional 3D assets were hash-verified but 3D was not relaunched in this round. Civilization II’s first public install attempt timed out; the fresh repeat installs completed in about 95–105 seconds on the audit connection. These times are not a speed guarantee.
