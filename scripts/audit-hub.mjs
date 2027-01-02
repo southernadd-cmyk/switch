@@ -9,7 +9,7 @@ import {publicEntries,snapshotCatalogue} from '../catalogue.js';
 // Release-approved games add one offline-management stop without replacing the original controls.
 const offlineApproved=new Set(['broom','headswap','swamp-gate','pipes','the-goblins-rest','football-manager','far-lantern','hell-descent','scree','taxi','thornmoot','dr-gary-pringle','merlin','unremembered','deadsignal','ink-ember','clockwork-nightingale','bass','office','scrapzilla','civ2']);
 function expectedInfoControls(game,surprise=false){
- return ['Play '+game.title,'Read information',...(surprise?['Another suggestion']:[]),'Back to games','Home',...(offlineApproved.has(game.id)?['Offline options']:[]),'Share game','Accessibility settings'];
+ return ['Play '+game.title,'Read information',...(surprise?['Another suggestion']:[]),'Back to games','Home',...(offlineApproved.has(game.id)?['Offline options']:[]),'Share / feedback','Accessibility settings'];
 }
 const root=resolve('site'), output=resolve('hub-audit');
 await mkdir(output,{recursive:true});
@@ -64,7 +64,7 @@ try{
     assert.ok(await info.locator('#info-content').isVisible(),'Written information remains visible');
    }
   }
-  assert.deepEqual(infoStops,['Play Switch Cab','Read information','Back to games','Home','Offline options','Share game','Accessibility settings']);
+  assert.deepEqual(infoStops,['Play Switch Cab','Read information','Back to games','Home','Offline options','Share / feedback','Accessibility settings']);
   await station.keyboard.press('Enter');
   await station.locator('#settings').waitFor({state:'visible'});
   await station.getByRole('button',{name:'Advanced accessibility',exact:true}).click();
