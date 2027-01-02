@@ -103,9 +103,36 @@ export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker
   const record=await readPointer(id);if(!record)return null;
   try{return {...record,ready:await complete(record)&&await workerReady(id)}}catch{return {...record,ready:false}}
  }
+ // A tab can vanish mid-install without running its finally block. Only
+ // sweep our exact versioned game-cache names, under the same exclusive lock
+ // used by installations, removals and active play in other Hub tabs.
+ async function sweepOrphans(records){
+  const names=await storage.keys().catch(()=>[]);
+  const candidates=new Map();
+  for(const name of names){
+   if(!name.startsWith(PREFIX))continue;
+   const [id,version,...rest]=name.slice(PREFIX.length).split(':');
+   if(rest.length||!offlineSupported(id)||!hex.test(version??''))continue;
+   if(!candidates.has(id))candidates.set(id,[]);
+   candidates.get(id).push(name);
+  }
+  await Promise.allSettled([...candidates].filter(([id,versions])=>versions.some(name=>name!==records.get(id)?.cacheName)).map(([id,versions])=>locks.request(lockName(id),{mode:'exclusive',ifAvailable:true},async lock=>{
+   if(!lock)return;
+   // Recheck under the lock, not against a stale list result. If a pointer
+   // exists but cannot be validated (including a transient storage error),
+   // preserve every version for this game rather than risk deleting a saveable
+   // download. No user progress or unrelated CacheStorage entry is touched.
+   const raw=await storage.match(pointerUrl(id),{cacheName:OFFLINE_META});
+   const keep=raw?await readPointer(id):null;
+   if(raw&&!keep)return;
+   for(const name of versions)if(name!==keep?.cacheName)await storage.delete(name);
+  })));
+ }
  async function list(){
   if(!available)return new Map();
-  return new Map((await Promise.all(Object.keys(offlinePaths).map(async id=>[id,await state(id)]))).filter(([,v])=>v));
+  const records=new Map((await Promise.all(Object.keys(offlinePaths).map(async id=>[id,await state(id)]))).filter(([,v])=>v));
+  await sweepOrphans(records);
+  return records;
  }
  async function exclusive(id,signal,run){
   need(id);abort(signal);
@@ -215,6 +242,14 @@ export function createOfflineManager({origin,fetcher=fetch,storage,serviceWorker
    // Never clear localStorage, IndexedDB, player preferences or game saves.
    if(await storage.has(OFFLINE_META))await (await storage.open(OFFLINE_META)).delete(pointerUrl(id));
    for(const old of await storage.keys())if(old.startsWith(lockName(id)+':'))await storage.delete(old);
+   // The Hub installed this worker solely for the downloaded snapshot.
+   // Only unregister the exact owned scope/script; never an ancestor or a
+   // different standalone worker. Existing online clients remain usable.
+   try{
+    const reg=await serviceWorker.getRegistration(root(id).href);
+    const workers=[reg?.active,reg?.waiting,reg?.installing].filter(Boolean);
+    if(reg?.scope===root(id).href&&workers.length&&workers.every(w=>w.scriptURL===workerUrl(id)))await reg.unregister();
+   }catch{} // Verified content was removed; a residual pass-through worker is harmless.
   });
  }
  async function beginPlay(id,version){
