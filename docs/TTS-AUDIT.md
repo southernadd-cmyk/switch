@@ -1,6 +1,6 @@
 # TTS01 — Hub-wide speech audit
 
-Audit date: 15 December 2026. Source inspection of the six default-branch applications. This is a code audit, not an acoustic test or physical-switch acceptance record. No runtime changes in TTS01.
+Audit date: 15 December 2026. Historical source inspection of the Hub and five original game applications. This is a code audit, not an acoustic test or physical-switch acceptance record. No runtime changes in TTS01.
 
 ## Existing implementation and evidence
 
@@ -55,7 +55,7 @@ The original findings above are the baseline, not a statement that the same bugs
 
 ## Manual acceptance still required
 
-Use the actual deployed hub and game versions, recording date, browser/OS, switch model, audio output and test result.
+Use the actual deployed Hub and game versions, recording date, browser/OS, switch model, audio output and test result. The original game examples below come from the 15 December baseline; apply the same manual checks to all 21 titles in the [current acceptance scope](../accessibility.md#9-game-specific-acceptance-requirements), including the offline path where speech depends on the device.
 
 | Test | Expected result |
 | --- | --- |
@@ -72,4 +72,4 @@ Use the actual deployed hub and game versions, recording date, browser/OS, switc
 | Speech disabled/unavailable | Visual equivalents and switch navigation remain usable |
 | Explicit help | Audible local request where supported; no implication of remote notification |
 
-Actual physical switches and audible playback cannot be certified by CI. Record partial or failed scenarios explicitly. No claim of WCAG conformance.
+The [2 January 2027 offline release audit](../README.md#verified-offline-release-2-january-2027) exercised all 21 titles through both browser-emulated switch modes and controlled local/no-local voice availability. This does not establish actual pronunciation, audio routing, screen-reader announcements or physical switches. The separate [31 December maintainer hardware report](../accessibility.md#evidence-available) is not an acoustic test. Actual physical switches and audible playback cannot be certified by CI. Record partial or failed scenarios explicitly. No claim of WCAG conformance.
