@@ -312,9 +312,9 @@ function chooseMode(next){
 // Long enough for the instructions and a few slow scan steps.
 const modeCheckSeconds=p=>30+4*p.scanInterval/1000;
 // `players` is set when the settings on trial are another player's: which player to try.
-function startModeCheck(next,players=null,{explicit=false}={}){
+function startModeCheck(next,players=null,{explicit=false,returnDownloadId=null}={}){
  const seconds=modeCheckSeconds(next)+(explicit&&next.ttsEnabled?Math.ceil(25/(next.rate||1)):0),was='Player '+(profiles.selected+1);
- modeCheck={previous:prefs,previousProfiles:profiles,was,players,explicit,nextUsed:false,origin:panel,timer:setTimeout(()=>finishModeCheck(false),seconds*1000)};
+ modeCheck={previous:prefs,previousProfiles:profiles,was,players,explicit,returnDownloadId,nextUsed:false,origin:panel,timer:setTimeout(()=>finishModeCheck(false),seconds*1000)};
  prefs=next;
  modeTitle.textContent=next.autoScan?'Keep Select + Pause?':'Keep two-switch scanning?';
  modeText.textContent='This mode needs two switches. '+(next.autoScan?'Wait for the highlight to reach Keep this mode, then press Select switch.':'Press Next switch to move to Keep this mode, then press Select switch.')+' If you do not choose within '+seconds+' seconds, your old mode comes back.';
@@ -347,13 +347,13 @@ function endModeCheck(keep=false){
  modeCheck=null;
 }
 function finishModeCheck(keep){
- const {origin,players,was}=modeCheck;
+ const {origin,players,was,returnDownloadId}=modeCheck;
  endModeCheck(keep);
  // The last press may still be held or bounce. Do not treat it as a choice.
  const now=performance.now();lastInput={Space:now,Enter:now};held={Space:true,Enter:true};
  persist();
  if(origin===calibration)renderCalibration();else if(origin===settings)renderSettings();else if(origin===profilePanel)renderProfiles();else if(origin===switchSetup)renderSwitchSetup();
- show(origin);
+ if(origin===offlinePanel&&returnDownloadId)openDownloads(returnDownloadId);else show(origin);
  const message=players?(keep?'Player '+(profiles.selected+1)+' selected.':was+' is back.'):keep?'New mode kept.':'Your old mode is back.';
  announceStatus(message);say(message,schedule);
 }
@@ -572,6 +572,15 @@ function exit(){
  if(gameWatch){untried=prefs;restoreGameMode()}
  gameSpeech.reset();active=null;launchAttempt=null;replaceFrame();offlineRelease?.();offlineRelease=null;player.hidden=true;
  if(target){catalogueIndex=target.page;catalogueGenre=target.genre}
+ // Playing a stored game from Manage downloads is not a catalogue launch.
+ // Preserve the manager's page and stable download identity even if new
+ // history entries or changes to the download list alter the old positions.
+ if(target?.source==='downloads'){
+  settingsFromInfo=false; // gameplay cleared the previous information context
+  openDownloads(target.id);
+  if(untried)startModeCheck(untried,null,{returnDownloadId:target.id});
+  return;
+ }
  // Keep the catalogue page and restore by stable identity, not old numeric index:
  // a first launch inserts the Recently played button and shifts scan positions.
  show(target?.source==='home'?home:menu);
@@ -796,7 +805,7 @@ function openDownloads(returnId=null){
  const actions=[['back','Back to settings',()=>{renderSettings();show(settings);landOnChoice(settingsControls.querySelector('[data-focus-key=manage-downloads]'))}]];
  for(const r of records.slice(downloadsPage*perPage,(downloadsPage+1)*perPage)){
   const detail=offlineSize(r.totalBytes)+(r.ready?' downloaded — ready to play':' — needs repair');
-  actions.push([r.gameId,r.game.title,()=>openOfflineGame(r.game,'catalogue',null,()=>openDownloads(r.gameId)),detail,r.game.title+'. '+detail]);
+  actions.push([r.gameId,r.game.title,()=>openOfflineGame(r.game,'downloads',null,()=>openDownloads(r.gameId)),detail,r.game.title+'. '+detail]);
  }
  if(downloadsPage>0)actions.push(['previous','Previous downloads',()=>{downloadsPage--;openDownloads()}]);
  if(downloadsPage+1<pages)actions.push(['more','More downloads',()=>{downloadsPage++;openDownloads()}]);
