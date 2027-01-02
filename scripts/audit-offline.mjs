@@ -27,13 +27,17 @@ try{
  await page.evaluate(()=>{localStorage.removeItem('switch-hub-profiles-v1');localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,largeText:true}))});
  await context.setOffline(true);
  await page.reload();
- try{await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5&&document.querySelector('#status').textContent.includes('Offline'))}catch(error){console.error('Offline reload state:',await page.evaluate(()=>({online:navigator.onLine,controller:!!navigator.serviceWorker.controller,gameCount:document.querySelectorAll('#menu .comic-game').length,status:document.querySelector('#status')?.textContent,body:document.body.innerText.slice(0,1000)})));throw error}
+ try{await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===0&&document.querySelector('#menu .comic-future')?.textContent.includes('No playable downloads')&&document.querySelector('#status').textContent.includes('Offline'))}catch(error){console.error('Offline reload state:',await page.evaluate(()=>({online:navigator.onLine,controller:!!navigator.serviceWorker.controller,gameCount:document.querySelectorAll('#menu .comic-game').length,status:document.querySelector('#status')?.textContent,body:document.body.innerText.slice(0,1000)})));throw error}
  assert.equal(await page.locator('html').getAttribute('data-large-text'),'true');
  assert.match(await page.locator('#status').innerText(),/Offline/);
+ assert.equal(await page.locator('#menu .comic-heading').innerText(),'Downloaded games');
+ assert.match(await page.locator('#menu .comic-future').innerText(),/No playable downloads.*Reconnect/);
+ assert.equal(await page.locator('#menu .comic-game').count(),0,'No uninstalled games are offered offline');
  await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
  assert.ok(await page.locator('#settings').isVisible());
  await page.locator('#settings button').filter({hasText:'Back to games'}).click();
- assert.equal(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').count(),0);
+ assert.equal(await page.locator('#menu .comic-game').count(),0,'Settings return keeps the offline-only empty library');
+ assert.equal(await page.locator('#player').isVisible(),false);
  const keys=await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('switch-hub-shell-v3-'));if(!key)throw Error('Missing versioned shell cache');const c=await caches.open(key);return (await c.keys()).map(r=>new URL(r.url).pathname)});
  assert.ok(keys.includes('/switch/app.js'));
  assert.ok(keys.every(k=>k.startsWith('/switch/')&&!k.startsWith('/switch/pico/')));
@@ -42,5 +46,5 @@ try{
  await page.waitForFunction(()=>document.querySelectorAll('#menu .comic-game').length===5);
  assert.ok(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').isVisible());
  await mkdir('hub-audit',{recursive:true});
- await writeFile('hub-audit/offline-report.json',JSON.stringify({passed:true,cachedPaths:keys,scope:'Uninstalled games remain unavailable; no implicit game downloads'},null,2));
+ await writeFile('hub-audit/offline-report.json',JSON.stringify({passed:true,cachedPaths:keys,scope:'Uninstalled games are hidden offline; settings remain usable; reconnect restores catalogue; no implicit game downloads'},null,2));
 }finally{await browser.close();server.close()}

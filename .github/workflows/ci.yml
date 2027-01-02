@@ -200,7 +200,7 @@ jobs:
             scripts: audit-hub audit-mobile-access
           - name: switch-safety
             browsers: chromium
-            scripts: audit-gameplay-text-fixture audit-switch-safety audit-switch-keys audit-offline audit-offline-games audit-offline-large audit-hub-update audit-fast-start
+            scripts: audit-gameplay-text-fixture audit-switch-safety audit-switch-keys audit-offline audit-offline-games audit-hub-download-discovery audit-offline-large audit-hub-update audit-fast-start
     name: hub (${{ matrix.name }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

@@ -1184,3 +1184,15 @@ a[data-scan-link].scanned:focus-visible{outline:4px solid var(--accent);outline-
 @media(max-width:360px){
  #info-controls:has(>button:nth-child(6):last-child) .game:last-child{grid-column:auto}
 }
+
+/* Game sharing adds one optional action after the existing play/navigation
+   choices. Fit seven actions on landscape screens without making text smaller. */
+@media(min-width:1100px) and (min-height:561px){
+ #info-controls:has(>button:nth-child(7):last-child){grid-template-columns:repeat(7,minmax(0,1fr))}
+ #info-controls:has(>button:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(min-width:801px) and (max-height:560px){
+ #info-controls:has(>button:nth-child(7):last-child){grid-template-columns:repeat(7,minmax(0,1fr))}
+ #info-controls:has(>button:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+.share-address{margin-top:1em;overflow-wrap:anywhere;user-select:all}

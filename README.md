@@ -32,7 +32,7 @@ New players start with automatic scanning, a two-second scan interval and speech
 
 ### Browsing games
 
-**Choose a game** opens the alphabetical game library. On larger landscape screens a list of titles sits next to a preview that updates as the scan highlight moves; the preview is not an additional switch stop. Compact displays show short summaries instead. Select a title for more detailed information and a Play action, or open Home or Accessibility settings directly from the information screen. Returning from settings keeps that game selected. Browse by genre, Recently played and paginated browsing provide alternative paths. Larger text and shorter screens reduce the number of choices per page rather than shrinking the text. [Open the library directly](https://southernadd-cmyk.github.io/switch/?view=library) to skip the welcome and home screens.
+**Choose a game** opens the alphabetical game library. On larger landscape screens a list of titles sits next to a preview that updates as the scan highlight moves; the preview is not an additional switch stop. Compact displays show short summaries instead. Select a title for more detailed information and a Play action, or open Home or Accessibility settings directly from the information screen. Returning from settings keeps that game selected. Browse by genre, Recently played and paginated browsing provide alternative paths. Choose **Browse by genre → Downloaded games** to show only installed, verified games. Without internet, the library automatically shows only playable downloads; incomplete downloads can still be repaired or removed in Manage downloads. On a game information screen, **Share game** provides a direct Hub link (for example, [Broom, Stop!](https://southernadd-cmyk.github.io/switch/?game=broom)). Opening a shared link shows information, never launches the game or changes the player’s saved settings. Larger text and shorter screens reduce the number of choices per page rather than shrinking the text. [Open the library directly](https://southernadd-cmyk.github.io/switch/?view=library) to skip the welcome and home screens.
 
 ## Games
 
@@ -68,7 +68,7 @@ The first five are the original registered games. The catalogue supports additio
 
 ## Hub features
 
-- **Welcome:** a switch-accessible introduction, credit to Benny's Hub, project and accessibility-guide links, persistent optional dismissal, and reopening through About.
+- **Welcome:** a switch-accessible introduction, credit to Benny's Hub, project and parents, teachers and carers links, persistent optional dismissal, and reopening through About.
 - **Home:** personalised play-again, discovery and surprise choices, or a guided introduction for new players.
 - **Select profile:** four local slots, active-player label, automatic preference saving and separate history and milestones.
 - **Recently played:** up to five distinct recent games per player, with a quick replay option.
@@ -165,7 +165,7 @@ When reporting a problem, include the game, browser/device, switch mode, access 
 All 21 games in the current catalogue support optional offline downloads in compatible browsers. Open a game’s information page, select **Offline options**, check the download size, and confirm. Once verification finishes, **Play offline** uses the stored release even with the connection switched off. The Hub remains available on a return visit after it has finished saving its own launcher files. No game is downloaded automatically.
 
 - A download belongs to this browser and is shared by its player profiles. Game saves remain separate: removing a download does not remove saved progress.
-- Downloads are versioned and checked file by file. **Check for update** tells you if a new release is available; confirming an update replaces the download only after the replacement is verified. Cancel a download before completion to keep the previous release.
+- Manage downloads shows four titles per page, with the number ready and total declared package size (not browser storage overhead). Downloads are versioned and checked file by file. **Check for update** tells you if a new release is available; confirming an update replaces the download only after the replacement is verified. Cancel a download before completion to keep the previous release.
 - A download may need repair if the browser clears or evicts storage. Browser storage limits vary. An update needs room for the previous download and its verified replacement until the update finishes. Keep the Hub open during downloads, and reconnect to repair an incomplete download. Large files may take time; the progress display separates received bytes from verified files.
 - Offline speech depends on the device. A network-dependent voice is not used for offline speech; a local voice can be used instead without changing the saved voice preference. If no local voice is available, scanning remains usable and visible text remains available. Some games show the speech availability note in Settings or Help.
 
