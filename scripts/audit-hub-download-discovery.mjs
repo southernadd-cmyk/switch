@@ -120,6 +120,16 @@ try{
   const {createOfflineManager}=await import('/switch/offline-games.js');
   const m=createOfflineManager({origin:location.origin,storage:caches,serviceWorker:navigator.serviceWorker,locks:navigator.locks});
   for(const id of ids){const {manifest}=await m.inspect(id);await m.install(id,manifest.version)}
+  // Simulate a killed download page: staged data with no committed pointer.
+  // A different tab/operation holding the same lock must never be swept.
+  const prefix='switch-hub-offline-v1:',orphan=prefix+'broom:'+'a'.repeat(64),idle=prefix+'civ2:'+'b'.repeat(64),busy=prefix+'scree:'+'c'.repeat(64),foreign='other-app-cache';
+  for(const name of [orphan,idle,busy,foreign])await caches.open(name);
+  await navigator.locks.request(prefix+'scree',{mode:'exclusive'},async()=>{
+   await m.list();
+   if(await caches.has(orphan)||await caches.has(idle)||!await caches.has(busy)||!await caches.has(foreign))throw Error('Unsafe orphan recovery');
+  });
+  await m.list();
+  if(await caches.has(busy)||!(await m.state('scree')).ready||!(await m.state('broom')).ready)throw Error('Orphan cleanup lost verified data');
   const r=await m.state('headswap');await (await caches.open(r.cacheName)).delete(location.origin+'/headswap/extra.js');
   localStorage.setItem('switch-hub-recent-v1',JSON.stringify([['headswap','broom','pipes'],['taxi'],[],[]]));
   localStorage.setItem('switch-hub-welcome-dismissed-v1','true');
@@ -188,6 +198,17 @@ try{
  await select(p,'Share / feedback');await checkReport(p,'Two switches (manual scanning)',{offline:true});await select(p,'Back to game information');
  await p.close();p=await ctx.newPage();await p.goto(entry+'?game=headswap');
  await p.locator('#status').filter({hasText:'This shared game is unavailable'}).waitFor();assert.equal(await p.locator('#game-info').isVisible(),false);
+ // Removing a game releases only its exact Hub-owned worker registration.
+ await p.evaluate(async()=>{
+  const {createOfflineManager}=await import('/switch/offline-games.js');
+  const m=createOfflineManager({origin:location.origin,storage:caches,serviceWorker:navigator.serviceWorker,locks:navigator.locks});
+  const before=(await navigator.serviceWorker.getRegistrations()).map(r=>r.scope);
+  const scope=location.origin+'/merlin/';
+  if(!before.includes(scope))throw Error('Missing prior game worker');
+  await m.remove('merlin');
+  const after=(await navigator.serviceWorker.getRegistrations()).map(r=>r.scope);
+  if(after.includes(scope)||before.filter(s=>s!==scope).some(s=>!after.includes(s))||await m.state('merlin'))throw Error('Removal worker cleanup was not isolated');
+ });
  await ctx.close();disconnect=false;liveBroomVersion='1';
  // Compact one-switch user can open a direct link and share/return via scan.
  const phone=await browser.newContext({viewport:{width:390,height:844}});

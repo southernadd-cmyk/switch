@@ -38,9 +38,10 @@ function fixture({concurrency=OFFLINE_DOWNLOAD_CONCURRENCY,latency=1,estimate}={
   match:async(url,{cacheName})=>caches.get(cacheName)?.match(url),
   delete:async n=>{const c=caches.get(n);if(c){if(c.pending)activity.deleteWhileWriting++;c.deleted=true}return caches.delete(n)}
  };
- const reg={scope:root,active:{state:'activated',scriptURL:root+'offline-worker.js'}};
- const serviceWorker={register:async()=>reg,getRegistration:async()=>reg};
- const locks={request:async(_name,_opts,fn)=>fn({})};
+ const reg={scope:root,active:{state:'activated',scriptURL:root+'offline-worker.js'},unregister:async()=>{activity.unregistered=(activity.unregistered||0)+1;registered=false;return true}};
+ let registered=true,busy=false;
+ const serviceWorker={register:async()=>{registered=true;return reg},getRegistration:async()=>registered?reg:null};
+ const locks={request:async(name,_opts,fn)=>fn(busy&&name===base.slice(0,-1)?null:{})};
  async function fetcher(url,{signal}){
   if(url===root+'offline-manifest.json')return new Response(JSON.stringify(current.manifest));
   const path=decodeURIComponent(url.slice(root.length)),body=current.assets.get(path);
@@ -68,7 +69,7 @@ function fixture({concurrency=OFFLINE_DOWNLOAD_CONCURRENCY,latency=1,estimate}={
   }finally{activity.network--}
  }
  const manager=createOfflineManager({origin,storage,serviceWorker,locks,fetcher,subtle:webcrypto.subtle,concurrency,estimate});
- return {manager,activity,storage,set(r,o={}){current=r;slowWrites=!!o.slowWrites;corrupt=!!o.corrupt;cancelOnWrite=o.cancelOnWrite??null;reserved.clear();activity.expected=0},async pointer(){return (await storage.match(root+'offline-installed.json',{cacheName:OFFLINE_META}))?.json()}};
+ return {manager,activity,storage,reg,busy(value){busy=value},set(r,o={}){current=r;slowWrites=!!o.slowWrites;corrupt=!!o.corrupt;cancelOnWrite=o.cancelOnWrite??null;reserved.clear();activity.expected=0},async pointer(){return (await storage.match(root+'offline-installed.json',{cacheName:OFFLINE_META}))?.json()}};
 }
 test('offline allowlist uses exact IDs and case-sensitive paths, includes precisely the twenty-one approved titles; large transfer timeout stays bounded',()=>{
  assert.equal(offlinePaths.pipes,'/pipes/');assert.equal(offlinePaths['the-goblins-rest'],'/goblins-rest/');assert.equal(offlinePaths['football-manager'],'/footballManager/');assert.equal(offlinePaths['far-lantern'],'/far-lantern/');
@@ -133,4 +134,24 @@ if(process.env.OFFLINE_BENCHMARK==='1')test('deterministic 906-file latency benc
   await f.manager.remove(id);
  }
  t.diagnostic('Controlled 5 ms per-file mock latency + real hashing/Response/cache-fixture writes (not live network): serial '+times[0].toFixed(0)+' ms, 4-worker '+times[1].toFixed(0)+' ms');
+});
+
+test('startup reclaims only exact orphan game caches under a non-busy lock',async()=>{
+ const f=fixture(),r=release('verified',sizes(3));f.set(r);await f.manager.install(id,r.manifest.version);
+ const orphan=base+'1'.repeat(64),foreign='other-app:'+id,invalid=base+'not-a-version',uninstalled='switch-hub-offline-v1:broom:'+'2'.repeat(64);
+ for(const name of [orphan,foreign,invalid,uninstalled])await f.storage.open(name);
+ f.busy(true);await f.manager.list();assert.ok(await f.storage.has(orphan),'busy game must not be cleaned');
+ assert.equal(await f.storage.has(uninstalled),false);
+ f.busy(false);await f.manager.list();assert.equal(await f.storage.has(orphan),false);
+ for(const name of [base+r.manifest.version,foreign,invalid,OFFLINE_META])assert.ok(await f.storage.has(name),name);
+ assert.equal((await f.manager.state(id)).ready,true);
+ // A damaged pointer cannot justify deleting any possibly recoverable cache.
+ await (await f.storage.open(OFFLINE_META)).put(root+'offline-installed.json',new Response('{}'));
+ await f.storage.open(orphan);await f.manager.list();assert.ok(await f.storage.has(orphan));assert.ok(await f.storage.has(base+r.manifest.version));
+});
+test('removal unregisters only the exact Hub-owned game worker after deleting its download',async()=>{
+ const f=fixture(),r=release('worker',sizes(3));f.set(r);await f.manager.install(id,r.manifest.version);
+ await f.manager.remove(id);assert.equal(f.activity.unregistered,1);assert.equal(await f.pointer(),undefined);assert.equal(await f.storage.has(base+r.manifest.version),false);
+ f.set(r);await f.manager.install(id,r.manifest.version);f.reg.active.scriptURL=root+'standalone-sw.js';
+ await f.manager.remove(id);assert.equal(f.activity.unregistered,1,'different worker is not unregistered');
 });
