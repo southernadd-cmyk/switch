@@ -1196,3 +1196,12 @@ a[data-scan-link].scanned:focus-visible{outline:4px solid var(--accent);outline-
  #info-controls:has(>button:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 .share-address{margin-top:1em;overflow-wrap:anywhere;user-select:all}
+
+/* A real text label, not a new control or a colour-only offline indicator.
+   Keep it inline with the title so downloaded cards use the same grid. */
+#menu .comic-game .offline-badge{
+ display:inline-block;vertical-align:middle;font-size:max(13px,.72em);font-weight:650;
+ line-height:1.15;letter-spacing:0;border:1px solid currentColor;border-radius:4px;
+ padding:1px 4px;color:inherit;white-space:nowrap;
+}
+:root[data-large-text=true] #menu .comic-game .offline-badge{font-size:max(16px,.78em)}

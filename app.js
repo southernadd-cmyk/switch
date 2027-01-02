@@ -691,7 +691,7 @@ function showGameInfo(g,source='catalogue',homeKey=null){
   note.append(document.createTextNode(download?.ready?' Downloaded for offline play.':download?' Download needs repair.':' Offline download available for compatible browsers.'));
   button(infoControls,'Offline options',()=>openOfflineGame(g,source,homeKey,()=>{showGameInfo(g,source,homeKey);landOnChoice(infoControls.querySelector('[data-focus-key=info-offline]'))}),download?.ready?'Play, update or remove download':'Download for offline play').dataset.focusKey='info-offline';
  }
- if(!g.hidden)button(infoControls,'Share game',()=>openShareGame(g),'Copy a link to this information screen').dataset.focusKey='info-share';
+ if(!g.hidden)button(infoControls,'Share / feedback',()=>openShareGame(g),'Copy a link or report a problem').dataset.focusKey='info-share';
  button(infoControls,'Accessibility settings',()=>{settingsFromInfo=true;renderSettings();show(settings)},'Adjust switches, display and speech').dataset.focusKey='info-settings';
  show(infoPanel);stop();say(spoken,schedule);
 }
@@ -1015,10 +1015,16 @@ function sendGameAwards(){
  if(!active)return;
  frame.contentWindow.postMessage({type:'hub-achievements-state',unlocked:(active.achievements??[]).filter(a=>gameAwards[profiles.selected].includes(active.id+':'+a.id)).map(a=>a.id)},location.origin);
 }
+// Only the current player's history is consulted. In offline mode, an old
+// online catalogue entry is not enough: the download must still be verified.
+function recentPlayableEntries(){
+ const available=visibleCatalogue(catalogue,null).filter(g=>!g.unavailable);
+ return history[profiles.selected].map(id=>available.find(g=>g.id===id)).filter(Boolean);
+}
 function renderRecent(){
  recentControls.replaceChildren();
- const entries=history[profiles.selected].map(id=>catalogue.find(g=>g.id===id&&!g.unavailable)).filter(Boolean);
- recentNote.textContent=entries.length?'Launch a recently played game. Saved progress, if any, is managed by the game.':'No recently launched games for this player.';
+ const entries=recentPlayableEntries();
+ recentNote.textContent=entries.length?'Launch a recently played game. Saved progress, if any, is managed by the game.':offlineMode()?'No recently played downloads are ready for this player. Choose a downloaded game or reconnect.':'No recently launched games for this player.';
  entries.forEach((g,i)=>{button(recentControls,(i===0?'Play again: ':'')+g.title,()=>launch(g,'recent'),i===0?'Most recently launched':'Launch game again').dataset.speech=gameScanLabel(g,{action:'Play again'});});
  button(recentControls,'Back to games',()=>show(rootPanel));
 }
@@ -1089,7 +1095,8 @@ function renderHome(){
  const subtitle=document.createElement('p');subtitle.textContent='Pick up where you left off, find a new game, or try something unexpected.';
  intro.append(title,subtitle);home.append(intro);
  const grid=document.createElement('div');grid.className='station-actions';home.append(grid);
- const lastId=history[profiles.selected][0],last=catalogue.find(g=>g.id===lastId&&!g.unavailable);
+ const lastId=history[profiles.selected][0],offline=offlineMode();
+ const last=offline?recentPlayableEntries()[0]:catalogue.find(g=>g.id===lastId&&!g.unavailable);
  const card=(label,action,description,cls,kicker,icon,key)=>{
   const b=button(grid,label,action,description,icon);b.classList.add('station-card',cls);b.dataset.focusKey=key;b.dataset.status=label;
   const eyebrow=document.createElement('span');eyebrow.className='station-kicker';eyebrow.textContent=kicker;eyebrow.setAttribute('aria-hidden','true');b.prepend(eyebrow);
@@ -1098,12 +1105,16 @@ function renderHome(){
  };
  if(last){
   const again=card(last.title,()=>{
-   const g=catalogue.find(c=>c.id===lastId&&!c.unavailable);
+   const g=recentPlayableEntries().find(c=>c.id===last.id);
    if(g){launch(g,'home','home-primary');return}
    renderRecent();show(recentPanel);
-  },gameCatalogueSummary(last)+ ' Continue your saved game if available.','station-primary','Continue playing','▷','home-primary');
-  again.dataset.speech=gameScanLabel(last,{action:'Play again'});
+  },gameCatalogueSummary(last)+(offline?' Downloaded for offline play.':'')+' Continue your saved game if available.','station-primary','Continue playing','▷','home-primary');
+  again.dataset.speech=gameScanLabel(last,{action:offline?'Play offline':'Play again'});
   card('Choose a game',openLibrary,'Browse the game library or find your favourite genre.','station-library','Discover','▤','home-library');
+ }else if(offline&&!catalogueLoading){
+  const ready=visibleCatalogue(catalogue,null).length>0;
+  card('Choose a game',openLibrary,ready?'No recently played downloads are ready. Choose one from your downloaded games.':'No playable downloads. Reconnect to download or repair games.','station-primary','Downloaded games','▷','home-primary');
+  card('Start here',openTutorial,'Learn how to play with one or two switches.','station-library','Learn your switches','▤','home-library');
  }else if(lastId){
   if(catalogueLoading){
    // No actionable or spoken placeholder: the real game becomes a switch stop
@@ -1137,9 +1148,10 @@ function updatePreviewTabStop(preview){
 }
 function updateLibraryPreview(choice){
  const preview=menu.querySelector('.console-preview');if(!preview)return;
- const candidate=choice?.dataset?.game&&catalogue.find(g=>g.id===choice.dataset.game);
+ const available=visibleCatalogue(catalogue);
+ const candidate=choice?.dataset?.game&&available.find(g=>g.id===choice.dataset.game);
  const fallback=menu.querySelector('.comic-game')?.dataset.game;
- const game=candidate||catalogue.find(g=>g.id===fallback);
+ const game=candidate||available.find(g=>g.id===fallback);
  if(!game){preview.replaceChildren();const p=document.createElement('p');p.textContent=catalogueLoading?'Loading game library…':'Choose a genre or return Home.';preview.append(p);updatePreviewTabStop(preview);return}
  // Keep the last preview while navigating utility choices; a new title replaces
  // it, never stealing focus or extending the scan dwell.
@@ -1198,10 +1210,12 @@ function renderCatalogue(list){
  const preview=el('aside','console-preview');preview.setAttribute('aria-label','Game preview');consoleBody.append(preview);menu.append(gallery);
  for(const g of page.entries){
   const unavailable=g.unavailable?(navigator.onLine?'Unavailable. Select to try again':'Unavailable offline'):'';
-  const fullSummary=downloadedOnly()&&downloads.get(g.id)?.ready?'Downloaded for offline play':g.offlineInstalled?'Download needs repair':unavailable||gameCatalogueSummary(g);
+  const downloaded=downloadedOnly()&&g.offlineReady;
+   const fullSummary=g.offlineInstalled&&!g.offlineReady?'Download needs repair':unavailable||gameCatalogueSummary(g);
   const summary=!unavailable&&portrait?.density==='short'?fullSummary.split(/(?<=\.)\s+/)[0]:fullSummary;
   const b=button(cards,g.title,()=>{pendingSharedGame=null;if(g.unavailable&&!g.offlineInstalled){void retryGame(g);return}showGameInfo(g)},summary);
-  b.classList.add('comic-game');b.dataset.ordinal=String(filtered.indexOf(g)+1).padStart(2,'0');b.dataset.game=g.id;b.dataset.status=g.title+(unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.offlineReady?'. Downloaded for offline play':g.offlineInstalled?'. Download needs repair':g.unavailable&&navigator.onLine?'. Select to try again':'');
+  b.classList.add('comic-game');b.dataset.ordinal=String(filtered.indexOf(g)+1).padStart(2,'0');b.dataset.game=g.id;b.dataset.status=g.title+(downloaded?' — Downloaded for offline play':unavailable?' — '+unavailable:'');if(g.unavailable)b.dataset.unavailable='true';b.dataset.speech=gameScanLabel(g,{unavailable:g.unavailable})+(g.offlineReady?'. Downloaded for offline play':g.offlineInstalled?'. Download needs repair':g.unavailable&&navigator.onLine?'. Select to try again':'');
+   if(downloaded)b.querySelector('strong').append(' ',el('span','offline-badge','Offline'));
   const blurb=b.querySelector('small');if(blurb)blurb.className='game-blurb';
   b.removeAttribute('aria-describedby');
   const genres=gameGenres(g);
@@ -1512,7 +1526,7 @@ function supportView(title,text){
 function openShareGame(game){
  const url=new URL('.',document.baseURI);url.searchParams.set('game',game.id);
  const link=url.href,title='Share '+game.title;
- supportView(title,'Share this link to open the game information in the Hub. It does not start the game or share your player data.');
+ supportView(title,'Share this link to open the game information, or report a problem. The link does not start the game or share your player data.');
  const address=document.createElement('p');address.textContent=link;address.className='share-address';supportText.append(address);
  button(supportControls,'Back to game information',()=>{show(infoPanel);landOnChoice(infoControls.querySelector('[data-focus-key=info-share]'))});
  button(supportControls,'Copy game link',async()=>{
@@ -1520,6 +1534,18 @@ function openShareGame(game){
   try{await navigator.clipboard.writeText(link);message='Game link copied.'}catch{}
   if(panel===supportPanel&&supportTitle.textContent===title){announceStatus(message);say(message,schedule)}
  });
+ const a=document.createElement('a'),label=document.createElement('strong'),note=document.createElement('small');
+ const mode=keyboardNavigation?'Keyboard navigation':prefs.autoScan?autoPause(prefs)?'Two switches (Select + Pause)':'One switch (automatic scanning)':'Two switches (manual scanning)';
+ const subject='Switch Game Hub feedback: '+game.title;
+ const lines=['Game: '+game.title,'Version: '+(game.version||'Not available'),'Control mode: '+mode,'Release: '+(game.offlineInstalled?'Downloaded copy':'Online listing'),'','What happened?','','What did you expect to happen?','','Please do not include personal information.'];
+ // This is an ordinary editable email draft, not a submission or telemetry.
+ // No URL, profile ID, save data or private browser details are included.
+ a.className='game';a.dataset.scanLink='';a.href='mailto:southernadd@googlemail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(lines.join('\r\n'));
+ label.textContent='Report a problem';note.textContent='Opens an email draft for you to review and send';a.append(label,' ',note);
+ a.dataset.speech='Report a problem. Opens an email draft.';a.dataset.status='Report a problem — Opens an email draft';
+ a.addEventListener('click',()=>{stop();announceStatus(a.dataset.status);schedule()});
+ a.addEventListener('keydown',e=>{if(e.key===' '&&keyboardMode()){e.preventDefault();if(!e.repeat)a.click()}});
+ supportControls.append(a);
  show(supportPanel);
 }
 function openAbout(){
