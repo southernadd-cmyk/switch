@@ -275,14 +275,40 @@ const genres={
  unremembered:['Strategy','Story'],'swamp-gate':['Story','Puzzle'],headswap:['Action','Strategy'],broom:['Puzzle'],scree:['Driving','Strategy'],bass:['Adventure','Puzzle'],browsercol:['Strategy','Management'],scrapzilla:['Action','Strategy'],'far-lantern':['Adventure','Strategy'],thornmoot:['Puzzle','Strategy'],'dr-gary-pringle':['Puzzle','Story']
 };
 export const gameGenres=game=>genres[game.id]??[];
+// Short, informal content guidance for the information page, condensed from
+// the carers guide's Good to know and Possible obstacles pages. This is not
+// an age rating; keep it aligned with the guide when game content changes.
+const contentGuidance=Object.freeze({
+ taxi:'Police chases and getaway passengers.',
+ pipes:'Gentle, nonviolent pipe puzzles.',
+ broom:'Comic floods and a grumpy master; gentle puzzles.',
+ 'swamp-gate':'Arrests, betrayal and disappearances; no fighting shown. Preview for younger players.',
+ scree:'Comic manticore, debt, illness and bribery; no injuries shown.',
+ 'clockwork-nightingale':'Calm birdsong and visual rhythm puzzles.',
+ office:'Staged fighting, injuries, insults and feuds. Preview for younger players.',
+ deadsignal:'Eerie setting, space battles, crew deaths and moral choices. Preview for younger players.',
+ merlin:'Fantasy fighting, skeletons, zombies and vampires.',
+ 'ink-ember':'Nonviolent board puzzles.',
+ 'football-manager':'Football injuries, red cards and losing.',
+ headswap:'Cartoon robot fighting, explosions, shaking and flashes. Calm effects available.',
+ scrapzilla:'Robot combat, fires, explosions, shaking and flashes. Reduced motion helps.',
+ 'the-goblins-rest':'Ale, wine, comic brawls, stolen goods and blackmail. Preview for younger players.',
+ 'far-lantern':'Pirate fights, optional smuggling, family quarrels and dying.',
+ civ2:'Historical war, captured cities and nuclear weapons; no gore shown.',
+ unremembered:'Eerie creatures, battles, lost memories and sad family letters; no gore shown.',
+ 'hell-descent':'Horror, guns, monsters, bodies and demons. Preview for younger or easily frightened players.',
+ bass:'Adventure for older players; characters can die. Preview for younger players.',
+ thornmoot:'Spooky tyrant, deception and banishment; no killing shown.',
+ 'dr-gary-pringle':'Comic clone mishaps and first-person motion; motion off may help.'
+});
 export function gameInformation(game){
- const [overview,challenge,session]=descriptions[game.id]??[game.description,'Varies','Varies'];
- return {overview,challenge,session,controls:game.keyboardNavigation===1?'One-switch or two-switch scanning; native keyboard mode supported.':'One-switch or two-switch scanning with shared speech and scan settings.'};
+ const [overview,challenge,session]=Object.hasOwn(descriptions,game.id)?descriptions[game.id]:[game.description,'Varies','Varies'];
+ return {overview,challenge,session,controls:'One-switch automatic or two-switch manual scanning. '+(game.keyboardNavigation===1?'Hub native keyboard mode supported.':'Hub native keyboard mode not declared.'),content:Object.hasOwn(contentGuidance,game.id)?contentGuidance[game.id]:'No content guide yet; preview the game before offering it to younger players.'};
 }
 
 export function gameDescriptionFields(game){
  const info=gameInformation(game);
- return [['About',info.overview],['Challenge',info.challenge],['Session',info.session],...(gameGenres(game).length?[['Genre',gameGenres(game).join(' and ')]]:[]),['Controls',info.controls]];
+ return [['About',info.overview],['Challenge',info.challenge],['Session',info.session],...(gameGenres(game).length?[['Genre',gameGenres(game).join(' and ')]]:[]),['Controls',info.controls],['Age and content (not a rating)',info.content]];
 }
 
 export function gameDescriptionSpeech(game){
