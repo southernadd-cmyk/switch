@@ -193,6 +193,9 @@ try{
    if(config.libraryOnly)continue; // targeted library coverage at short desktop sizes; full suite above is unchanged
    await click('#menu','Select profile');await inspect(page,'profiles',config);await click('#profile-controls','Back to games');
    await click('#menu','Accessibility settings');await inspect(page,'settings',config);
+   await click('#settings','Set up switches');await inspect(page,'switch-setup',config);
+   await click('#switch-setup-controls','Next + Select');await inspect(page,'switch-setup-trial',config);
+   await click('#mode-check-controls','Go back');await click('#switch-setup-controls','Back');
    await click('#settings','Advanced accessibility');await inspect(page,'advanced-display',config);
    await click('#advanced-controls','Speech options');await inspect(page,'advanced-speech',config);
    await click('#advanced-controls','Enhanced voices');await inspect(page,'advanced-enhanced',config);
