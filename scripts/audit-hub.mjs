@@ -302,7 +302,7 @@ try{
   await timing.keyboard.press('Space');
   await timing.waitForFunction(()=>document.querySelector('#settings .scanned')!==null);
   assert.doesNotMatch(await timing.locator('#status').innerText(),/Scanning parked/);
-  assert.match(await timing.locator('#settings .scanned').getAttribute('data-speech'),/Automatic scanning/);
+  assert.equal(await timing.locator('#settings .scanned').getAttribute('data-speech'),'Set up switches');
   // Chosen parking waits for intentional narration rather than cutting it off.
   await timing.locator('#settings button').filter({hasText:'Test and calibrate switches'}).click();
   assert.ok(await timing.locator('#calibration').isVisible());
@@ -403,12 +403,14 @@ try{
    assert.ok(result.scrollWidth<=width+1);assert.ok(result.scrollHeight<=height+1,JSON.stringify(result));
    assert.deepEqual(await page.locator('#menu button').evaluateAll(bs=>bs.map(b=>b.closest('nav')?'nav':'gallery')),[...Array(2).fill('nav'),...Array(width<=600?4:5).fill('gallery'),...Array(4).fill('nav')]);
    await page.keyboard.press('Tab');
+   assert.equal(await page.evaluate(()=>document.activeElement.id),'home-shortcut','Logo is the first native keyboard stop, not a switch scan stop');
+   await page.keyboard.press('Tab');
    assert.equal(await page.locator('#menu .comic-navigation button').first().evaluate(b=>document.activeElement===b),true);
    await page.locator('#menu .comic-navigation button').first().blur();
    assert.equal(await page.locator('#switch-mode').innerText(),'Two switch mode');
    assert.equal(await page.locator('#hint').innerText(),'Next switch: move · Select switch: choose');
    await page.keyboard.press('Space');assert.equal(await page.locator('#menu .scanned').count(),1);
-   assert.match(await page.locator('#status').innerText(),/^Start here — Practise with one or two switches/);
+   assert.match(await page.locator('#status').innerText(),/^Start here — Set up or practise with one or two switches/);
    assert.equal(await page.locator('#menu .scanned').evaluate(e=>getComputedStyle(e).outlineStyle),'solid');
    await page.screenshot({path:output+'/hub-'+width+'x'+height+'.png',fullPage:true});
    await showGamePage(page,'taxi');

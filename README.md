@@ -13,7 +13,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 3. Select **Start here** to practise with one or two switches, or **Select profile** to choose one of four local player slots. If a player has already played, Start here is also available in the game library.
 4. Connect your switches. Use **Accessibility settings → Test and calibrate switches → Choose switch keys** to configure a different keyboard or mouse mapping if needed. Configure your scan mode, speed, speech and input filtering before playing.
 5. Choose a game, read its information, then select Play. **Continue playing** opens the most recent game for the selected player; **Surprise me** suggests a game and never launches it without a choice.
-6. Use the game's **Return to Hub** or **Exit** action when finished.
+6. Use the game's **Return to Hub** or **Exit** action when finished. On Hub screens, the logo is a pointer/keyboard Home shortcut; switch scanning retains its existing Home action.
 
 ### Switch controls
 
@@ -26,7 +26,7 @@ Switch Game Hub brings together games built around accessible choice-making rath
 
 When scanning is paused or parked, resume it with a switch before choosing. Routine switch play does not require precise timing, holding switches or pressing a pair together. Many games use untimed or turn-based decisions; individual game rules vary.
 
-New players start with automatic scanning, a two-second scan interval and speech enabled. Under Accessibility settings → Auto input, choose One switch or Select + Pause explicitly. Two-switch automatic players should configure Select + Pause before playing. Manual mode retains Next and Select. For keyboard equivalents and custom mappings, see the setup/calibration screens and [accessibility specification](accessibility.md).
+New players start with automatic scanning, a two-second scan interval and speech enabled. Open **Start here → Set up switches** or **Accessibility settings → Set up switches** to choose One switch (automatic), Two switches — Next + Select (manual), or the optional Two switches — Select + Pause (automatic). Two-switch setup runs an unsaved test: use Next or Pause, then Select to keep the mode; a timeout, Go back or Escape restores previous controls. Test and map switches to check inputs or practise without changing saved settings. If someone points and a player left-clicks, leave Left click unmapped; an explicitly mapped Left click is a switch anywhere, and a helper can hold Shift to click normally. For keyboard equivalents and custom mappings, see the setup/calibration screens and [accessibility specification](accessibility.md).
 
 **Using a keyboard?** Open **Accessibility settings → Keyboard navigation** and turn it on. Tab and Shift+Tab move between buttons; Enter chooses. In games that use a highlight, Space moves it and Enter chooses without waiting. Shift+Escape returns to the Hub. Reloading restores your saved scanning mode.
 

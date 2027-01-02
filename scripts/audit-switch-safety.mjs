@@ -653,9 +653,9 @@ try{
   await tabTo('Accessibility settings');await enter();
   assert.equal(await focus(),'settings');
   await page.keyboard.press('Tab');
-  assert.equal(await focus(),'Automatic scanning: Off','Tab starts at the top of the new panel');
+  assert.equal(await focus(),'Set up switches','Tab starts at the top of the new panel');
   await tabTo('Auto input');
-  for(const expected of ['Auto input: Select + Pause','Auto input: One switch']){await enter();assert.equal(await focus(),expected)}
+  for(const expected of ['Auto input: Select + Pause (auto only)','Auto input: One switch (auto only)']){await enter();assert.equal(await focus(),expected)}
   await tabTo('Test and calibrate');await enter();await tabTo('Two switches');await enter();
   assert.equal(await focus(),'One switch','A renamed toggle keeps focus');
   await enter();
@@ -700,7 +700,7 @@ try{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
   await page.locator('#settings button').filter({hasText:'Auto input: One switch'}).click();
-  await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
+  await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
   assert.match(await scanned(page),/^Scan interval/);
   await page.keyboard.press('Enter');
   const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')));
