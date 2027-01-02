@@ -30,6 +30,20 @@ const server=createServer(async(req,res)=>{
   if(gameMode==='stall'||gameMode==='stallAsset'&&path.endsWith('/stall.png'))return;
   if(gameMode==='drop'){req.socket.destroy();return}
   res.writeHead(gameMode==='missing'?404:200,{'Content-Type':'text/html'});
+  if(gameMode==='manual-keyboard'){
+   res.end(`<!doctype html><h1>Pick one</h1><button tabindex="-1">First</button><button>Second</button><input>
+    <script>
+     const scan='narbe-scan-settings';
+     const choices=document.querySelectorAll('button');
+     window.actions=[];
+     for(const b of choices)b.onclick=()=>actions.push(b.textContent);
+     window.addEventListener('keydown',e=>{
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();actions.push(e.key)}
+     });
+     window.addEventListener('message',e=>{if(e.data.type===scan+'-changed')window.received=e.data.settings});
+     parent.postMessage({type:scan+'-request'},location.origin);
+    </script>`);return;
+  }
   res.end('<!doctype html><html lang="en"><title>Fixture</title><h1>Fixture</h1>'+(gameMode==='stallAsset'?'<img src="stall.png" alt="">':'')+'</html>');return;
  }
  // Voice worker under test with stand-in assets; one is missing.
@@ -62,11 +76,8 @@ const statusText=page=>page.locator('#status').textContent();
 // Native keyboard mode through the settings screens, as a keyboard user reaches it.
 async function keyboardOn(page){
  await page.locator('#menu').getByRole('button',{name:'Accessibility settings',exact:true}).click();
- await page.locator('#settings').getByRole('button',{name:'Advanced accessibility',exact:true}).click();
- await page.locator('#advanced').getByRole('button',{name:'Scanning options',exact:true}).click();
- await page.locator('#advanced').getByRole('button',{name:'Keyboard navigation: Off',exact:true}).click();
- await page.locator('#advanced').getByRole('button',{name:'Keyboard navigation: On',exact:true}).waitFor();
- await page.locator('#advanced').getByRole('button',{name:'Back to settings',exact:true}).click();
+ await page.locator('#settings').getByRole('button',{name:'Keyboard navigation: Off',exact:true}).click();
+ await page.locator('#settings').getByRole('button',{name:'Keyboard navigation: On',exact:true}).waitFor();
  await page.locator('#settings').getByRole('button',{name:'Back to games',exact:true}).click();
  await page.locator('#menu').waitFor();
 }
@@ -788,6 +799,58 @@ try{
   assert.ok(await page.locator('#menu .comic-game[data-game=taxi]:not([data-unavailable])').evaluate(b=>b===document.activeElement&&b.classList.contains('scanned')));
   assert.equal(await page.locator('#game').getAttribute('title'),'Selected game');
   await page.context().close();
+ });
+
+ await check('an accidental switch selection cannot turn off scanning',async()=>{
+  const page=await open();
+  try{
+   await page.locator('#menu').getByRole('button',{name:'Accessibility settings',exact:true}).click();
+   const toggle=page.locator('#settings').getByRole('button',{name:'Keyboard navigation: Off',exact:true});
+   await scanTo(page,'#settings button[data-speech="Keyboard navigation: Off"]');
+   await page.keyboard.press('Enter');
+   assert.ok(await toggle.isVisible());
+   assert.equal(await page.locator('#settings .scanned').count(),1);
+   for(let i=0;i<12&&!await toggle.evaluate(b=>b===document.activeElement);i++)await page.keyboard.press('Tab');
+   assert.ok(await toggle.evaluate(b=>b===document.activeElement));
+   await page.waitForTimeout(130);await page.keyboard.press('Enter');
+   assert.equal(await page.locator('#switch-mode').textContent(),'Keyboard mode');
+   assert.equal(await page.locator('#settings .scanned').count(),0);
+  }finally{await page.context().close()}
+ });
+
+ await check('keyboard fallback: untimed choices, Tab, single activation, exit and switch safety',async()=>{
+  gameMode='manual-keyboard';
+  const page=await open({autoScan:true,autoInput:'dual',spaceBrake:true,parking:'auto'});
+  try{
+   await keyboardOn(page);
+   await launchFromCard(page);
+   await page.frameLocator('#game').locator('h1').waitFor();
+   const f=page.frames().find(frame=>frame.parentFrame());
+   await f.waitForFunction(()=>window.received?.autoScan===false);
+   assert.equal(new URL(f.url()).searchParams.has('hubKeyboard'),false);
+   assert.deepEqual(await f.evaluate(()=>[received.spaceBrake,received.parking,parent.NarbeScanManager.getSettings().autoScan]),[false,'off',false]);
+   await page.keyboard.press('Space');await page.keyboard.press('Enter');
+   await page.keyboard.press('Tab');
+   assert.equal(await f.evaluate(()=>document.activeElement.textContent),'First');
+   await page.keyboard.press('Enter');
+   await page.keyboard.press('Tab');await page.keyboard.press('Space');
+   await page.keyboard.press('Shift+Tab');await page.keyboard.press('Enter');
+   await page.keyboard.press('Tab');await page.keyboard.press('Tab');await page.keyboard.type('two words');
+   assert.equal(await f.locator('input').inputValue(),'two words');
+   assert.deepEqual(await f.evaluate(()=>actions),[' ','Enter','First','Second','First']);
+   await f.evaluate(()=>parent.NarbeScanManager.updateSettings({...received,scanInterval:4000}));
+   await page.keyboard.press('Shift+Escape');
+   await page.locator('#menu').waitFor();
+   assert.equal(await page.evaluate(()=>document.activeElement.dataset.game),'taxi');
+   const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')));
+   assert.deepEqual([after.autoScan,after.spaceBrake,after.parking,after.scanInterval],[true,true,'auto',4000]);
+   await page.reload();
+   await launchFromCard(page);
+   await page.frameLocator('#game').locator('h1').waitFor();
+   const switched=page.frames().find(frame=>frame.parentFrame());
+   await switched.waitForFunction(()=>window.received?.autoScan===true);
+   assert.equal(await switched.evaluate(()=>document.querySelector('button').tabIndex),-1);
+  }finally{await page.context().close()}
  });
 
  await check('WCAG-01a/b: native keyboard mode, launch opt-in, practice and return focus',async()=>{

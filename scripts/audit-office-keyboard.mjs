@@ -58,7 +58,7 @@ try{
   await hubGo(hubButton('#genre-controls','All games'));
   for(let i=0;i<5&&!(await card.isVisible().catch(()=>false));i++)await hubGo(hubButton('#menu','More games'));
   await hubGo(card);
-  assert.match(await page.locator('#info-content').innerText(),/native keyboard mode supported/i);
+  assert.match(await page.locator('#info-content').innerText(),/Keyboard: Tab moves, Enter chooses/i);
   await hubGo(hubButton('#info-controls','Play The Office'));
   let frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
   assert.ok(frame,'real game iframe');

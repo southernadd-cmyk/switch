@@ -303,7 +303,7 @@ const contentGuidance=Object.freeze({
 });
 export function gameInformation(game){
  const [overview,challenge,session]=Object.hasOwn(descriptions,game.id)?descriptions[game.id]:[game.description,'Varies','Varies'];
- return {overview,challenge,session,controls:'One-switch automatic or two-switch manual scanning. '+(game.keyboardNavigation===1?'Hub native keyboard mode supported.':'Hub native keyboard mode not declared.'),content:Object.hasOwn(contentGuidance,game.id)?contentGuidance[game.id]:'No content guide yet; preview the game before offering it to younger players.'};
+ return {overview,challenge,session,controls:'One-switch automatic or two-switch manual scanning. '+(game.keyboardNavigation===1?'Keyboard: Tab moves, Enter chooses.':'Keyboard: Space moves the highlight, Enter chooses.'),content:Object.hasOwn(contentGuidance,game.id)?contentGuidance[game.id]:'No content guide yet; preview the game before offering it to younger players.'};
 }
 
 export function gameDescriptionFields(game){

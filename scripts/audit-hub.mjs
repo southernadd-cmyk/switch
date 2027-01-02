@@ -481,7 +481,7 @@ try{
     await page.locator('#menu .comic-game').filter({has:page.locator('strong',{hasText:game.title})}).click();
     assert.equal(await page.locator('#info-title').innerText(),game.title);
     assert.match(await page.locator('#info-content').innerText(),/Controls:/);
-    assert.match(await page.locator('#info-content').innerText(),/One-switch automatic or two-switch manual scanning\. Hub native keyboard mode not declared\./);
+    assert.match(await page.locator('#info-content').innerText(),/One-switch automatic or two-switch manual scanning\. Keyboard: Space moves the highlight, Enter chooses\./);
     assert.match(await page.locator('#info-content').innerText(),/Age and content \(not a rating\):/);
     assert.equal(await page.locator('#player').isVisible(),false);
     assert.deepEqual(await page.locator('#info-controls button strong').allTextContents(),expectedInfoControls(game),game.id+' game information controls');

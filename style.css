@@ -154,6 +154,9 @@ body:has(#menu:not([hidden])) #status{flex:0 0 auto;height:calc(2lh + 14px);min-
 #tutorial-progress{color:var(--accent);margin-bottom:6px;font-weight:700}
 #profile-controls{flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(min-content,1fr));gap:var(--gap)}
 :is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#offline-controls){flex:1 0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);gap:var(--gap)}
+/* Let the tall switch instructions use more space than the short Back row.
+   Equal rows put Back below the viewport with large text at 1280 × 720. */
+#settings-controls{grid-auto-rows:auto}
 :is(#settings-controls,#calibration-controls,#switch-keys-controls,#mode-check-controls,#profile-controls,#recent-controls,#advanced-controls,#tutorial-controls,#achievement-controls,#support-controls,#info-controls,#offline-controls) .game{text-align:center;align-items:center;overflow-wrap:anywhere}
 /* The empty place on the previous screen, so the pointer is never already on Cancel. */
 #switch-keys-controls .capture-cancel{grid-column:3;grid-row:2}

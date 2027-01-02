@@ -43,7 +43,7 @@ test('all 21 offline catalogue games have advisory content and honest manifest-d
    const g={...base,keyboardNavigation,profileSaves:1},info=gameInformation(g);
    const fields=gameDescriptionFields(g),spoken=gameDescriptionSpeech(g);
    assert.match(info.controls,/One-switch automatic or two-switch manual scanning/);
-   assert.match(info.controls,keyboardNavigation===1?/Hub native keyboard mode supported/:/Hub native keyboard mode not declared/);
+   assert.match(info.controls,keyboardNavigation===1?/Keyboard: Tab moves, Enter chooses/:/Keyboard: Space moves the highlight, Enter chooses/);
    assert.notEqual(info.content,gameInformation({id:'unknown'}).content,id);
    assert.ok(info.content.length<=110,id+' guidance is compact');
    assert.match(info.content,/[.!?]$/);
@@ -51,7 +51,7 @@ test('all 21 offline catalogue games have advisory content and honest manifest-d
    assert.equal(fields.at(-1)[1],info.content);
    assert.ok(spoken.includes('Controls: '+info.controls));
    assert.ok(spoken.includes('Age and content (not a rating): '+info.content));
-   assert.doesNotMatch(info.controls,/screen reader|compatible with all|\b(?:Space|Enter|Tab)\b/i);
+   assert.doesNotMatch(info.controls,/screen reader|compatible with all/i);
    assert.doesNotMatch(info.content,/\b(?:PEGI|ESRB|rated|ages? \d+)\b/i);
   }
  }

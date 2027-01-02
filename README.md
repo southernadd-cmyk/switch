@@ -28,6 +28,8 @@ When scanning is paused or parked, resume it with a switch before choosing. Rout
 
 New players start with automatic scanning, a two-second scan interval and speech enabled. Under Accessibility settings → Auto input, choose One switch or Select + Pause explicitly. Two-switch automatic players should configure Select + Pause before playing. Manual mode retains Next and Select. For keyboard equivalents and custom mappings, see the setup/calibration screens and [accessibility specification](accessibility.md).
 
+**Using a keyboard?** Open **Accessibility settings → Keyboard navigation** and turn it on. Tab and Shift+Tab move between buttons; Enter chooses. In games that use a highlight, Space moves it and Enter chooses without waiting. Shift+Escape returns to the Hub. Reloading restores your saved scanning mode.
+
 ### Browsing games
 
 **Choose a game** opens the alphabetical game library. On larger landscape screens a list of titles sits next to a preview that updates as the scan highlight moves; the preview is not an additional switch stop. Compact displays show short summaries instead. Select a title for more detailed information and a Play action, or open Home or Accessibility settings directly from the information screen. Returning from settings keeps that game selected. Browse by genre, Recently played and paginated browsing provide alternative paths. Larger text and shorter screens reduce the number of choices per page rather than shrinking the text. [Open the library directly](https://southernadd-cmyk.github.io/switch/?view=library) to skip the welcome and home screens.
