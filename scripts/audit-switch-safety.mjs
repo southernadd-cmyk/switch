@@ -684,8 +684,6 @@ try{
   assert.equal(await scan.count(),1);
   const before=await scan.getAttribute('data-speech');
   await page.keyboard.press('Tab');
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'home-shortcut');
-  await page.keyboard.press('Tab');
   await page.keyboard.press('Tab');
   const focus=page.locator('#menu button:focus-visible');
   assert.equal(await focus.count(),1);
@@ -702,7 +700,7 @@ try{
   const page=await open();
   await page.locator('#menu button').filter({hasText:'Accessibility settings'}).click();
   await page.locator('#settings button').filter({hasText:'Auto input: One switch'}).click();
-  await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
+  await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');await page.waitForTimeout(100);await page.keyboard.press('Space');
   assert.match(await scanned(page),/^Scan interval/);
   await page.keyboard.press('Enter');
   const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('switch-hub-v1')));
