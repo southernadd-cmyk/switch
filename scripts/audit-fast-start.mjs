@@ -90,18 +90,29 @@ try{
  assert.equal(requests.filter(r=>r.includes('/switch/previews/broom.webp?asset=')).length,coverBefore,'Unchanged cover downloaded again');
  assert.equal(await page.frameLocator('#game').getByRole('heading',{name:'Game loaded'}).count(),1,'Open game survives update');
  cover=assets['previews/office.webp'];assert.notEqual(sha(cover),sha(originalCover));
- // Check the new artwork on a fresh visit in the same browser context.
- // This keeps the same worker and media cache without interrupting requests
- // from the preceding visit. The original game stays open throughout.
- const changed=await context.newPage();
- await changed.goto(url,{waitUntil:'domcontentloaded'});
- assert.ok(await changed.evaluate(()=>!!navigator.serviceWorker.controller));
- await changed.locator('#menu [data-game=broom]').click();
+ // The earlier reload already verifies upgraded-shell navigation with a
+ // running game. Exercise changed media separately via the real catalogue
+ // refresh handler: redundant immediate navigations can stall in Chromium
+ // before a request reaches the fixture. Keep the same worker/media cache.
+ await returning.getByRole('button',{name:'Back to games',exact:true}).click();
  const newKey=origin+'/switch/previews/broom.webp?asset='+sha(cover);
- await changed.waitForFunction(key=>{
+ const refresh=returning.waitForResponse(r=>r.url()===origin+'/broom/hub.config.json'&&r.ok());
+ await returning.evaluate(()=>window.dispatchEvent(new Event('online')));
+ await refresh;
+ // Verify both the live library preview and the information page use the
+ // newly indexed content hash, not the previously cached cover.
+ await returning.waitForFunction(key=>{
+  const image=document.querySelector('#menu img.console-art');
+  return image?.currentSrc===key&&image.complete&&image.naturalWidth>0;
+ },newKey);
+ await returning.locator('#menu [data-game=broom]').click();
+ assert.ok(await returning.evaluate(()=>!!navigator.serviceWorker.controller));
+ await returning.waitForFunction(key=>{
   const image=document.querySelector('#info-image');
   return image?.currentSrc===key&&image.complete&&image.naturalWidth>0;
  },newKey);
+ assert.ok(await returning.evaluate(async key=>!!await (await caches.open('switch-hub-media-v1')).match(key),newKey));
+ assert.ok(await returning.evaluate(async key=>!!await (await caches.open('switch-hub-media-v1')).match(key),key),'Prior content-addressed cover survives');
  assert.ok(requests.includes('/switch/previews/broom.webp?asset='+sha(cover)),'Changed artwork should fetch new content');
  assert.equal(await page.frameLocator('#game').getByRole('heading',{name:'Game loaded'}).count(),1,'Open game survives cover update');
  console.log('PASS unchanged fonts and covers survive shell updates; changed cover gets a new content key; running game stays open');
