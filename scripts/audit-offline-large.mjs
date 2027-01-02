@@ -41,7 +41,7 @@ const server=createServer(async(req,res)=>{
    if(name.startsWith('assets/')){
     activeFiles++;maxFiles=Math.max(maxFiles,activeFiles);
     try{
-     await sleep(5);
+     await sleep(40);
      if(delayed&&name==='assets/blob-0000.bin'){delayRequested=true;await gate}
      if(corrupt&&name==='assets/blob-0003.bin'){const bad=Buffer.from(b);bad[0]^=255;return send('application/octet-stream',bad)}
      return send(type[extname(name)]||'application/octet-stream',b);
@@ -76,27 +76,34 @@ try{
   if(window!==top)return;
   if(!localStorage.getItem('switch-hub-v1'))localStorage.setItem('switch-hub-v1',JSON.stringify({autoScan:false,ttsEnabled:false,parking:'off'}));
   localStorage.setItem('switch-hub-welcome-dismissed-v1','true');
-  window.__receivedUpdates=[];
+  window.__receivedUpdates=[];window.__progressAnnouncements=[];
   document.addEventListener('DOMContentLoaded',()=>{
    const node=document.querySelector('#offline-text');
+   const announcer=document.querySelector('#download-announcement');
+   if(announcer)new MutationObserver(()=>{if(announcer.textContent)window.__progressAnnouncements.push(announcer.textContent)}).observe(announcer,{childList:true,characterData:true,subtree:true});
    if(node)new MutationObserver(()=>{if(/^Received /.test(node.textContent))window.__receivedUpdates.push(node.textContent)}).observe(node,{childList:true,characterData:true,subtree:true});
   });
  });
  let page=await context.newPage();await page.goto(entry);await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);await openCard(page);
  await choose(page,'Offline options');await choose(page,'Download for offline play');await title(page,'Confirm offline download');
- assert.match(await page.locator('#offline-text').innerText(),/52,424,177 bytes/);assert.equal(await pointer(page),null);
+ assert.match(await page.locator('#offline-text').innerText(),/52.4 MB/);assert.doesNotMatch(await page.locator('#offline-text').innerText(),/bytes/);assert.equal(await pointer(page),null);
  const start=performance.now();await choose(page,'Confirm download');
  await page.locator('#offline-text').filter({hasText:'Ready to play offline'}).waitFor({timeout:90000});
  const elapsed=performance.now()-start,record=await pointer(page);
  assert.equal(record.version,first.manifest.version);assert.equal(record.totalBytes,targetBytes);assert.equal(record.files.length,906);
  assert.equal(await page.evaluate(async name=>(await (await caches.open(name)).keys()).length,record.cacheName),906);
  const reports=await page.evaluate(()=>window.__receivedUpdates);assert.ok(reports.length>0&&reports.length<=Math.min(205,Math.ceil(elapsed/100)+3),'Progress updates are bounded by percentages, not 906 individual files');
- assert.ok(reports.some(t=>/of 906 files verified/.test(t)));assert.ok(maxFiles>=2&&maxFiles<=4,'actual HTTP requests use bounded concurrency');
+ assert.ok(reports.some(t=>/of 906 files verified/.test(t)));
+ const live=page.locator('#download-announcement');assert.equal(await live.getAttribute('role'),'status');assert.equal(await live.getAttribute('aria-live'),'polite');
+ const announcements=await page.evaluate(()=>window.__progressAnnouncements);
+ assert.ok(announcements.some(s=>/Download \d+ percent received/.test(s)),'A slow transfer has intermediate live progress');
+ assert.ok(announcements.includes('Download verified. Ready to play offline.'));
+ assert.ok(announcements.length<=12,'Live progress is bounded');assert.ok(maxFiles>=2&&maxFiles<=4,'actual HTTP requests use bounded concurrency');
  console.log('PASS actual versioned Hub 906-file/52,424,177-byte package: '+Math.round(elapsed)+' ms localhost, '+reports.length+' visual progress updates, '+maxFiles+' simultaneous HTTP files');
  release=second;delayed=true;delayRequested=false;gate=new Promise(r=>{releaseGate=r});
  await choose(page,'Check for update');await choose(page,'Update download');
  for(let n=0;n<300&&!delayRequested;n++)await page.waitForTimeout(30);assert.ok(delayRequested);
- await choose(page,'Cancel download');delayed=false;releaseGate();await button(page,'Check for update').waitFor();
+ await choose(page,'Cancel download');await title(page,'Cancel this download?');await choose(page,'Keep downloading');await title(page,'Downloading');await choose(page,'Cancel download');await title(page,'Cancel this download?');await choose(page,'Yes, cancel download');delayed=false;releaseGate();await button(page,'Check for update').waitFor();
  assert.equal((await pointer(page)).version,first.manifest.version);assert.deepEqual(await cacheVersions(page),[prefix+first.manifest.version]);
  corrupt=true;await choose(page,'Check for update');await choose(page,'Update download');
  await page.locator('#offline-text').filter({hasText:/verification failed|larger than expected/}).waitFor();

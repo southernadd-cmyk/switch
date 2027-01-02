@@ -9,7 +9,8 @@ import {chromium} from 'playwright';
 import {publicEntries} from '../catalogue.js';
 const root=resolve('site'),worker=await readFile(new URL('../tests/fixtures/offline-game-worker.js',import.meta.url));
 const hash=b=>createHash('sha256').update(b).digest('hex'),type={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp'};
-const id='broom',config={schemaVersion:1,id,title:'Broom fixture',description:'Verified offline game fixture',version:'1',launchPath:'./',standalone:true,profileSaves:1,hubs:{switch:true,benny:false}};
+const fixtureCover=await readFile(new URL('../previews/clockwork-nightingale.webp',import.meta.url));
+const id='broom',config={schemaVersion:1,id,title:'Broom fixture',description:'Verified offline game fixture',image:'cover.webp',version:'1',launchPath:'./',standalone:true,profileSaves:1,hubs:{switch:true,benny:false}};
 const makeRelease=label=>{
  const assets={'index.html':Buffer.from('<!doctype html><html lang="en"><title>Broom fixture</title><link rel="stylesheet" href="game.css"><h1>Loading fixture</h1><button id="score">Score</button><button id="exit">Return to Hub</button><script src="game.js"></script></html>'),'game.css':Buffer.from('body{background:#fff;color:#000}button{padding:15px}'),'game.js':Buffer.from(`document.querySelector('h1').textContent='Release ${label}';const profile=new URL(location.href).searchParams.get('hubProfile');const key='switch-hub-save-v1:'+profile+':broom:offline-fixture';document.querySelector('#score').onclick=()=>{localStorage.setItem(key,String(Number(localStorage.getItem(key)||0)+1))};document.querySelector('#exit').onclick=()=>parent.postMessage({action:'focusBackButton'},location.origin);`),'hub.config.json':Buffer.from(JSON.stringify(config))};
  const files=Object.keys(assets).sort().map(path=>({path,bytes:assets[path].length,sha256:hash(assets[path])}));
@@ -17,7 +18,8 @@ const makeRelease=label=>{
 };
 const first=makeRelease('one'),second=makeRelease('two');let release=first,corrupt=false,delayFile=false,delayRequested=false,disconnect=false,network=[],origin,releaseFile,gate;
 const discovery=[{id,path:'/broom/'}];
-function snapshot(){return {schemaVersion:1,generatedAt:Date.now(),discovery,coverIndex:null,manifests:publicEntries(discovery,null,origin).map(e=>e.id===id?{id,manifest:e.manifest,status:200,raw:config}:{id:e.id,manifest:e.manifest,status:404})}}
+const coverIndex=()=>({schemaVersion:1,covers:[{id,source:origin+'/broom/cover.webp',sha256:hash(fixtureCover)}]});
+function snapshot(){return {schemaVersion:1,generatedAt:Date.now(),discovery,coverIndex:coverIndex(),manifests:publicEntries(discovery,coverIndex(),origin).map(e=>e.id===id?{id,manifest:e.manifest,status:200,raw:config}:{id:e.id,manifest:e.manifest,status:404})}}
 const server=createServer(async(req,res)=>{
  const p=new URL(req.url,'http://localhost').pathname;network.push(p);
  if(disconnect){req.socket.destroy();return}
@@ -25,7 +27,8 @@ const server=createServer(async(req,res)=>{
  try{
   if(p==='/switch/catalogue-snapshot.json')return send(type['.json'],JSON.stringify(snapshot()));
   if(p==='/switch/catalogue-index.json')return send(type['.json'],JSON.stringify(discovery));
-  if(p==='/switch/cover-index.json')return send(type['.json'],JSON.stringify({schemaVersion:1,covers:[]}));
+  if(p==='/switch/cover-index.json')return send(type['.json'],JSON.stringify(coverIndex()));
+  if(p==='/switch/previews/broom.webp')return send(type['.webp'],fixtureCover);
   if(p==='/broom/offline-manifest.json')return send(type['.json'],JSON.stringify(release.manifest));
   if(p==='/broom/offline-worker.js')return send(type['.js'],worker);
   if(p.startsWith('/broom/')){
@@ -72,7 +75,7 @@ async function select(p,label,auto){
 async function download(p,auto=false){
  await select(p,'Offline options',auto);await select(p,'Download for offline play',auto);
  await title(p,'Confirm offline download');
- assert.match(await p.locator('#offline-text').innerText(),/bytes/);
+ assert.doesNotMatch(await p.locator('#offline-text').innerText(),/bytes/);
  assert.equal(await pointer(p),null);
  await select(p,'Confirm download',auto);await p.locator('#offline-text').filter({hasText:'Ready to play offline'}).waitFor();
  assert.equal((await pointer(p)).version,first.manifest.version);
@@ -87,6 +90,9 @@ async function checkGame(p,label='one'){
 try{
  const context=await browser.newContext({viewport:{width:1366,height:768}});await setup(context,false);
  let p=await context.newPage();await p.goto(entry);await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);await openCard(p);
+ await p.waitForFunction(()=>document.querySelector('#info-image').naturalWidth>0);
+ assert.match(await p.locator('#info-image').getAttribute('src'),/previews\/broom.webp\?asset=/);
+ assert.ok(await p.evaluate(async()=> (await (await caches.open('switch-hub-media-v1')).keys()).some(r=>r.url.includes('/previews/broom.webp?asset='))));
  // Explicit consent and cancellation before any package files are installed.
  await select(p,'Offline options',false);await select(p,'Download for offline play',false);await title(p,'Confirm offline download');
  await select(p,'Cancel',false);assert.equal(await pointer(p),null);assert.deepEqual(await versions(p),[]);
@@ -94,7 +100,7 @@ try{
  await select(p,'Download for offline play',false);await title(p,'Confirm offline download');
  delayFile=true;delayRequested=false;gate=new Promise(r=>{releaseFile=r});await select(p,'Confirm download',false);
  for(let n=0;n<300&&!delayRequested;n++)await p.waitForTimeout(30);assert.ok(delayRequested,'Expected an in-progress game file request: '+await p.locator('#offline-text').innerText());
- await select(p,'Cancel download',false);delayFile=false;releaseFile();
+ await select(p,'Cancel download',false);await title(p,'Cancel this download?');assert.equal(await p.locator('#offline-controls .scanned').count(),0);await select(p,'Yes, cancel download',false);delayFile=false;releaseFile();
  await button(p,'Download for offline play').waitFor();assert.equal(await pointer(p),null);assert.deepEqual(await versions(p),[]);
  await select(p,'Download for offline play',false);await select(p,'Confirm download',false);
  await p.locator('#offline-text').filter({hasText:'Ready to play offline'}).waitFor();
@@ -103,7 +109,12 @@ try{
  // Close the Hub before ever playing. Reopen with an actual hard-disconnected
  // host and offline network state; no pre-existing game page or game worker client.
  await p.close();disconnect=true;await context.setOffline(true);p=await context.newPage();await p.goto(entry);
- await p.locator('#menu [data-game=broom]').waitFor({timeout:35000});await openCard(p);await select(p,'Play offline',false);
+ await p.locator('#menu [data-game=broom]').waitFor({timeout:35000});await openCard(p);
+ // Cold network cut: retained game metadata has no cover hint, but the verified
+ // Hub preview was cached on the earlier online information screen.
+ await p.waitForFunction(()=>document.querySelector('#info-image').naturalWidth>0);
+ assert.match(await p.locator('#info-image').getAttribute('src'),/previews\/broom.webp$/);
+ await select(p,'Play offline',false);
  let journey=await checkGame(p);const key='switch-hub-save-v1:'+journey.profile+':broom:offline-fixture';
  await journey.g.locator('#score').click();await journey.g.locator('#exit').click();
  await p.locator('#menu [data-game=broom].scanned').waitFor();assert.equal(await p.evaluate(k=>localStorage.getItem(k),key),'1');
@@ -127,7 +138,7 @@ try{
  delayFile=true;delayRequested=false;gate=new Promise(r=>{releaseFile=r});
  await select(p,'Check for update',false);await select(p,'Update download',false);
  for(let n=0;n<300&&!delayRequested;n++)await p.waitForTimeout(30);assert.ok(delayRequested,'Expected an in-progress update file request');
- await select(p,'Cancel download',false);delayFile=false;releaseFile();
+ await select(p,'Cancel download',false);await title(p,'Cancel this download?');assert.equal(await p.locator('#offline-controls .scanned').count(),0);await select(p,'Yes, cancel download',false);delayFile=false;releaseFile();
  await button(p,'Check for update').waitFor();assert.equal((await pointer(p)).version,first.manifest.version);assert.deepEqual(await versions(p),[prefix+first.manifest.version]);
  corrupt=true;await select(p,'Check for update',false);await select(p,'Update download',false);
  await p.locator('#offline-text').filter({hasText:/verification failed|larger than expected|could not be reached/}).waitFor();
@@ -157,7 +168,13 @@ try{
  console.log('PASS verified download, consent/cancel, cold offline reopen, Library/Home/Recent, profile saves, local/no-local speech, cancelled/failed/successful update, cross-tab lock, version mismatch, eviction and removal');
  // Actual compact one-switch journey, including download confirmation and offline launch.
  release=first;const phone=await browser.newContext({viewport:{width:390,height:844}});await setup(phone,true);
- const mobile=await phone.newPage();await mobile.goto(entry);await mobile.waitForFunction(()=>navigator.serviceWorker.controller!==null);await openCard(mobile);await download(mobile,true);
+ const mobile=await phone.newPage();await mobile.goto(entry);await mobile.waitForFunction(()=>navigator.serviceWorker.controller!==null);await openCard(mobile);delayFile=true;delayRequested=false;gate=new Promise(r=>{releaseFile=r});
+ await select(mobile,'Offline options',true);await select(mobile,'Download for offline play',true);await title(mobile,'Confirm offline download');
+ await select(mobile,'Confirm download',true);await select(mobile,'Cancel download',true);await title(mobile,'Cancel this download?');
+ assert.equal(await pointer(mobile),null);assert.ok(delayRequested);
+ await select(mobile,'Keep downloading',true);await title(mobile,'Downloading');
+ delayFile=false;releaseFile();await mobile.locator('#offline-text').filter({hasText:'Ready to play offline'}).waitFor();
+ assert.equal((await pointer(mobile)).version,first.manifest.version);
  disconnect=true;await phone.setOffline(true);await select(mobile,'Play offline',true);journey=await checkGame(mobile);
  await journey.g.locator('#exit').click();await mobile.locator('#menu [data-game=broom].scanned').waitFor();await phone.close();
  console.log('PASS compact one-switch download and offline launch/return');

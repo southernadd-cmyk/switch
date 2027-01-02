@@ -110,6 +110,20 @@ self.addEventListener('fetch',e=>{
    const response=await fetch(req);
    if(response.ok&&response.type==='basic'&&optional)try{await cache.put(key,response.clone())}catch{}
    return response;
-  }catch{return Response.error()}
+  }catch{
+   // Offline catalogue records predate content-addressed cover hints. If the
+   // exact unversioned request was not cached, use the latest already-verified
+   // preview for this same game path. Never substitute another path or a
+   // different hash for a content-addressed request.
+   if(optional){
+    const media=await caches.open(MEDIA);
+    const matches=(await media.keys()).filter(key=>{
+     const candidate=new URL(key.url);
+     return candidate.origin===url.origin&&candidate.pathname===url.pathname&&/^[a-f0-9]{64}$/.test(candidate.searchParams.get('asset')??'');
+    });
+    if(matches.length){const hit=await media.match(matches.at(-1));if(hit)return hit}
+   }
+   return Response.error()
+  }
  })());
 });
