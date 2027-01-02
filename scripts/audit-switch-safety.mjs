@@ -933,7 +933,10 @@ try{
    await activate('support','Manage profiles');
    await panel('support','');
    await activate('support','Back to parents, teachers and carers');
+   // Exercise the first, asynchronous carers-module download rather than relying on localhost timing.
+   await page.route(/\/carers\.js(?:\?.*)?$/,async route=>{await new Promise(r=>setTimeout(r,250));await route.continue()});
    await activate('support','Research');
+   await page.locator('#support').getByRole('heading',{name:/^Research behind the hub(?: — \d+ of \d+)?$/}).waitFor();
    await panel('support','Research behind the hub');
    await activate('support','Play for its own sake');
    await page.locator('#support').getByRole('link',{name:/Open the source/}).waitFor();
