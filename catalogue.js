@@ -40,7 +40,7 @@ export function withHubPreviews(entries,index,origin){
   return entry;
  });
 }
-export const coverSources=game=>[(hubCoverIds.has(game.id)||game.image&&game.hubPreviewImage===game.image)&&'previews/'+game.id+'.webp'+(game.hubPreviewHash?'?asset='+game.hubPreviewHash:''),game.image].filter(Boolean);
+export const coverSources=game=>[(game.offlineInstalled||hubCoverIds.has(game.id)||game.image&&game.hubPreviewImage===game.image)&&'previews/'+game.id+'.webp'+(game.hubPreviewHash?'?asset='+game.hubPreviewHash:''),game.image].filter(Boolean);
 // Alphabetical, so a game keeps its place however it joined. A leading article is ignored: The Office is under O.
 const sortTitle=game=>game.title.replace(/^(?:the|an?)\s+/i,'');
 export const byTitle=(a,b)=>sortTitle(a).localeCompare(sortTitle(b),'en',{sensitivity:'base',numeric:true});

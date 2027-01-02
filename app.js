@@ -30,12 +30,12 @@ const profilePanel=document.querySelector('#profiles'),profileControls=document.
 const infoPanel=document.querySelector('#game-info'),infoControls=document.querySelector('#info-controls'),infoContent=document.querySelector('#info-content');
 const recentPanel=document.querySelector('#recent'),recentControls=document.querySelector('#recent-controls'),recentNote=document.querySelector('#recent-note');
 const supportPanel=document.querySelector('#support'),supportTitle=document.querySelector('#support-title'),supportText=document.querySelector('#support-text'),supportControls=document.querySelector('#support-controls');
-const offlinePanel=document.querySelector('#offline-game'),offlineTitle=document.querySelector('#offline-title'),offlineText=document.querySelector('#offline-text'),offlineControls=document.querySelector('#offline-controls'),offlineProgress=document.querySelector('#offline-progress');
+const offlinePanel=document.querySelector('#offline-game'),offlineTitle=document.querySelector('#offline-title'),offlineText=document.querySelector('#offline-text'),offlineControls=document.querySelector('#offline-controls'),offlineProgress=document.querySelector('#offline-progress'),downloadAnnouncement=document.querySelector('#download-announcement');
 let offlineManager;
 try{offlineManager=createOfflineManager({origin:location.origin,storage:window.caches,serviceWorker:navigator.serviceWorker,locks:navigator.locks,estimate:navigator.storage?.estimate?.bind(navigator.storage)})}catch{offlineManager=createOfflineManager({origin:location.origin})}
 let downloads=new Map(),offlineContext=null,offlineOperation=null,offlineRelease=null,catalogueOffline=false,downloadRefresh=0,downloadsPage=0,clearing=false;
 const offlineMode=()=>!navigator.onLine||catalogueOffline;
-function offlineStatus(){return [...downloads.values()].some(r=>r.ready)?'Offline — downloaded games and Hub settings are available.':'Offline — hub settings available; games require internet.'}
+function offlineStatus(){return [...downloads.values()].some(r=>r.ready)?'Offline — downloaded games and Hub settings are available. Reconnect to see the full library.':'Offline — hub settings available; games require internet.'}
 let catalogueLoading=true;
 let history=recentState(null),catalogue=[],catalogueIndex=0,catalogueGenre=null,genrePage=0,returnChoice=null,infoReturn=null;
 const genrePanel=document.querySelector("#genres"),genreControls=document.querySelector("#genre-controls");
@@ -776,7 +776,7 @@ function offlineCatalogue(){
  return base.sort(byTitle);
 }
 function offlineScreen(title,text,actions=[],{progress=null,speak=true}={}){
- offlineTitle.textContent=title;offlineText.textContent=text;
+ offlineTitle.textContent=title;offlineText.textContent=text;downloadAnnouncement.textContent='';
  offlineProgress.hidden=progress===null;if(progress!==null){offlineProgress.max=100;offlineProgress.value=progress}
  offlineControls.replaceChildren();
  for(const [id,label,run,description,spoken] of actions){
@@ -858,18 +858,34 @@ async function inspectDownload(){
   // Consent is tied to the exact manifest hash and byte size. No assets are
   // downloaded until the player explicitly selects the confirmation.
   const size=offlineSize(result.manifest.totalBytes),label=record?'Update download':'Confirm download';
-  offlineScreen('Confirm offline download',game.title+' requires '+size+' ('+result.manifest.totalBytes.toLocaleString('en-GB')+' bytes). Game files are stored on this browser for all players. '+(record?'Your previous working download stays available until the replacement is verified.':'Your game progress stays separate.'),[
+  offlineScreen('Confirm offline download',game.title+' requires '+size+'. Game files are stored on this browser for all players. '+(record?'Your previous working download stays available until the replacement is verified.':'Your game progress stays separate.'),[
    ['cancel','Cancel',()=>renderOfflineOptions()],['confirm',label,()=>installDownload(result.manifest.version,result.manifest.totalBytes),'Download '+size]
   ]);
  }catch(e){offlineOperation=null;if(offlineContext===context)renderOfflineOptions(controller.signal.aborted?'Download check cancelled.':e.message||'Download unavailable. Try again when connected.')}
 }
+function showTransfer(operation,{speak=true}={}){
+ if(offlineOperation!==operation||operation.controller.signal.aborted)return;
+ operation.confirming=false;
+ offlineScreen('Downloading '+operation.title,operation.text,[['cancel','Cancel download',()=>askCancelTransfer(operation)]],{progress:operation.percent,speak});
+}
+function askCancelTransfer(operation){
+ if(offlineOperation!==operation||operation.controller.signal.aborted||operation.confirming)return;
+ operation.confirming=true;
+ // The transfer continues while deciding. Keep downloading is first and the
+ // neutral stop is preserved; a repeated selection cannot abort the transfer.
+ offlineScreen('Cancel this download?','The download is still running. Cancelling discards this transfer. Any previous verified download and your saves are kept.',[
+  ['keep','Keep downloading',()=>showTransfer(operation)],
+  ['confirm-cancel','Yes, cancel download',()=>{if(offlineOperation!==operation||!operation.confirming)return;operation.confirming=false;cancelDownload();offlineScreen('Cancelling download','Cancelling. Any previous working download and your saves are kept.',[])}]
+ ]);
+}
 async function installDownload(version,total){
  if(!offlineContext||offlineOperation)return;
  const context=offlineContext,{game}=context,controller=new AbortController();
- offlineOperation={controller};downloadRefresh++;
- offlineScreen('Downloading '+game.title,'Downloading and verifying '+offlineSize(total)+'. Keep this page open.',[['cancel','Cancel download',cancelDownload]],{progress:0});
+ const operation={controller,title:game.title,text:'Downloading and verifying '+offlineSize(total)+'. Keep this page open.',percent:0,confirming:false};
+ offlineOperation=operation;downloadRefresh++;
+ showTransfer(operation);
  try{
-  let shownStage='',shownPercent=-1,shownVerified=-1,shownAt=-Infinity;
+  let shownStage='',shownPercent=-1,shownVerified=-1,shownAt=-Infinity,announcedPercent=0,announcedAt=performance.now(),announcedWorker=false;
   const record=await offlineManager.install(game.id,version,{signal:controller.signal,progress:({loaded,received,total,completed,fileCount,stage})=>{
    if(offlineContext!==context||controller.signal.aborted)return;
    // Show progress during a large asset, but only call it verified after
@@ -878,12 +894,22 @@ async function installDownload(version,total){
    const now=performance.now();
    if(stage===shownStage&&(percentage===shownPercent&&verified===shownVerified||now-shownAt<100))return;
    shownAt=now;shownStage=stage;shownPercent=percentage;shownVerified=verified;
-   offlineProgress.value=Math.min(completed===fileCount?100:99,percentage);
-   offlineText.textContent=stage==='worker'?'Files verified. Preparing offline play…':'Received '+percentage+'% ('+offlineSize(received)+' of '+offlineSize(total)+'). '+completed+' of '+fileCount+' files verified.';
+   operation.percent=Math.min(completed===fileCount?100:99,percentage);
+   operation.text=stage==='worker'?'Files verified. Preparing offline play…':'Received '+percentage+'% ('+offlineSize(received)+' of '+offlineSize(total)+'). '+completed+' of '+fileCount+' files verified.';
+   if(operation.confirming)return;
+   offlineProgress.value=operation.percent;offlineText.textContent=operation.text;
+   // Screen readers hear useful milestones, not every file or visual update.
+   // Do not interrupt the Hub narrator's selection speech.
+   if(stage==='worker'&&!announcedWorker){
+    announcedWorker=true;downloadAnnouncement.textContent='Files verified. Preparing offline play.';
+   }else if(stage==='download'&&percentage>announcedPercent&&now-announcedAt>=5000&&(percentage>=announcedPercent+10||now-announcedAt>=15000)){
+    announcedPercent=percentage;announcedAt=now;
+    downloadAnnouncement.textContent='Download '+percentage+' percent received. '+verified+' percent verified.';
+   }
   }});
   downloadRefresh++;downloads.set(game.id,{...record,ready:true});offlineOperation=null;
-  if(offlineContext===context)renderOfflineOptions('Download verified. Ready to play offline. '+offlineSize(record.totalBytes)+' stored.');
- }catch(e){offlineOperation=null;await refreshDownloads();if(offlineContext===context)renderOfflineOptions(controller.signal.aborted?'Download cancelled. Any previous working download is unchanged.':e.message||'Download failed. Please reconnect and try again.')}
+  if(offlineContext===context){renderOfflineOptions('Download verified. Ready to play offline. '+offlineSize(record.totalBytes)+' stored.');downloadAnnouncement.textContent='Download verified. Ready to play offline.';}
+ }catch(e){offlineOperation=null;await refreshDownloads();if(offlineContext===context){renderOfflineOptions(controller.signal.aborted?'Download cancelled. Any previous working download is unchanged.':e.message||'Download failed. Please reconnect and try again.');downloadAnnouncement.textContent=offlineText.textContent;}}
 }
 function confirmRemove(){
  if(!offlineContext||offlineOperation)return;

@@ -67,6 +67,7 @@ test('portrait paging keeps each game reachable exactly once, including filtered
 test('covers are asked for only where they exist',()=>{
  const image=origin+'/broom/cover.webp';
  assert.deepEqual(coverSources({id:'broom',image}),[image],'A discovered game uses its own cover');
+ assert.deepEqual(coverSources({id:'broom',image,offlineInstalled:true}),['previews/broom.webp',image],'An offline record without preview hints tries the cached Hub cover first');
  assert.deepEqual(coverSources({id:'taxi',image}),['previews/taxi.webp',image]);
  assert.deepEqual(coverSources({id:'broom',image:null}),[]);
  for(const file of readdirSync(new URL('../previews/',import.meta.url)))assert.equal(coverSources({id:file.replace('.webp','')})[0],'previews/'+file);
