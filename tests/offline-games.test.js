@@ -14,15 +14,15 @@ test('offline manifest canonical version, exact file records and safe encoded pa
  assert.equal(offlineFileUrl('https://example.test/broom/','assets/first image.png'),'https://example.test/broom/assets/first%20image.png');
  assert.ok(offlineSupported('broom'));assert.ok(offlineSupported('headswap'));assert.ok(offlineSupported('swamp-gate'));assert.equal(offlineSupported('__proto__'),false);assert.equal(offlineSupported('taxi'),true);assert.equal(offlineSupported('deadsignal'),true);assert.equal(offlineSupported('clockwork-nightingale'),true);
 });
-test('the ten latest release IDs retain exact scopes and reject aliases or mismatched game manifests',async()=>{
- for(const [id,path] of [['thornmoot','/thornmoot/'],['dr-gary-pringle','/afterstep-play/'],['merlin','/merlin/'],['unremembered','/scp/'],['deadsignal','/deadsignal/'],['ink-ember','/ink-ember-unity/'],['clockwork-nightingale','/clockwork-nightingale-playtest/'],['bass','/bass/'],['office','/wrestler/switch/'],['scrapzilla','/scrapzilla/']]){
+test('the eleven latest release IDs retain exact scopes and reject aliases or mismatched game manifests',async()=>{
+ for(const [id,path] of [['thornmoot','/thornmoot/'],['dr-gary-pringle','/afterstep-play/'],['merlin','/merlin/'],['unremembered','/scp/'],['deadsignal','/deadsignal/'],['ink-ember','/ink-ember-unity/'],['clockwork-nightingale','/clockwork-nightingale-playtest/'],['bass','/bass/'],['office','/wrestler/switch/'],['scrapzilla','/scrapzilla/'],['civ2','/civ2/']]){
   assert.equal(offlinePaths[id],path);
   const raw=make(records,{gameId:id});
   assert.equal((await validate(raw,id)).gameId,id);
   assert.equal(offlineFileUrl('https://example.test'+path,'index.html'),'https://example.test'+path+'index.html');
   await assert.rejects(()=>validate(raw,'broom'));
  }
- for(const id of ['Thornmoot','afterstep-play','drGaryPringle','Merlin','scp','dead-signal','ink-ember-unity','Unremembered','DeadSignal','Ink-Ember','dawn-chorus','DawnChorus','clockwork-nightingale-playtest','BASS','wrestler','the-office','Scrapzilla'])await assert.rejects(()=>validate(make(records,{gameId:id}),id));
+ for(const id of ['Thornmoot','afterstep-play','drGaryPringle','Merlin','scp','dead-signal','ink-ember-unity','Unremembered','DeadSignal','Ink-Ember','dawn-chorus','DawnChorus','clockwork-nightingale-playtest','BASS','wrestler','the-office','Scrapzilla','Civ2','Civilization II','openciv2'])await assert.rejects(()=>validate(make(records,{gameId:id}),id));
 });
 test('offline manifests reject unknown ids, mismatched versions and sums, no missing entry or config',async()=>{
  for(const raw of [make(records,{gameId:'taxi'}),make(records,{totalBytes:999}),make(records,{version:'0'.repeat(64)}),make(records,{entry:'game.html'}),make(records.filter(x=>x.path!=='hub.config.json')),make(records.filter(x=>x.path!=='index.html')),make([...records,records[0]])])await assert.rejects(()=>validate(raw));
