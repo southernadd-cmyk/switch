@@ -58,7 +58,7 @@ try{
   await hubGo(hubButton('#settings','Back to games'),'Space');
   await showGamePage(page,'merlin',more=>hubGo(more));
   await hubGo(card);
-  assert.match(await page.locator('#info-content').innerText(),/native keyboard mode supported/i);
+  assert.match(await page.locator('#info-content').innerText(),/Keyboard: Tab moves, Enter chooses/i);
   await hubGo(playButton);
   let frame=await page.locator('#game').elementHandle().then(el=>el.contentFrame());
   assert.ok(frame,'real Merlin iframe');

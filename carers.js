@@ -183,7 +183,7 @@ export const optionGuides=[
  ]},
  {id:'keyboard',title:'Keyboard, touch and mouse',description:'Playing without switches, or with a helper',pages:[
   'Touch and mouse always work in the hub, so a helper can point at a choice without changing the player’s settings. If you make left click a switch, hold Shift for an ordinary click.',
-  'Keyboard navigation is for people who use the Tab key or a screen reader. It stops the scanning highlight. It lasts until the page is reloaded, so it cannot leave a switch user stuck.'
+  'Open Accessibility settings → Keyboard navigation: On for a keyboard or screen reader. Tab moves, Shift + Tab goes back and Enter chooses. In games with a highlight, use Space to move it and Enter to choose. Shift + Escape returns to the Hub. Reload to restore switch scanning.'
  ]},
  {id:'players',title:'Players and games',description:'Where settings are saved and what games use',pages:[
   'Settings are saved for each player on this browser. There are four player slots, so people who share a device can each keep their own speed, voice and switches. Pick the right player before you change anything.',
